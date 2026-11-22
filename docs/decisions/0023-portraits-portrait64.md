@@ -1,0 +1,126 @@
+# ADR 0023 — Portraits : Portrait64 porté en TypeScript
+
+Statut : accepté · 22 novembre 2026 · tâche 2b.9. Conçu sur un prototype hors du dépôt (patch, planches et mesures dans le dossier de conception de 2b.9), puis revu par une critique sceptique dont les changements requis sont appliqués ici (§ 7). Le premier temps, le portage fidèle, est réalisé sur la branche `claude/2b-9-portraits` (commits fb569cf à d6cd95c) ; le second, l'intégration à l'individu, ses palettes, le cache, la fiche et l'abandon du générateur maison, l'est aussi (ADR 0024 ; commits ff1b8df à la documentation). Reste le perfectionnement (§ 4), qui refera captures, mesures et ce document ; les questions de la dernière section restent soumises à l'auteur, leurs choix par défaut réalisés. Chromium rend en logiciel (SwiftShader) : ses temps disent le coût du processeur de ce conteneur à quatre cœurs, rien d'un vrai appareil.
+
+## Contexte
+
+La consigne de l'auteur fait foi (`docs/design/corrections-phase-2.md`) : abandonner le générateur maison, porter en TypeScript Portrait64 (dépôt FrBaz/AvatarGenerator), assembler ses calques PNG à l'exécution, recolorés par palettes, mettre le résultat en cache, puis polir les yeux et les lunettes des bébés et des vieillards et les mèches qui débordent, à l'aide de relecteurs sceptiques, « jusqu'à ce qu'il soit parfait ». Le PRD demande des palettes par rôles recolorées à l'exécution (REN-09) et des atlas générés à la compilation (AST-04) ; CLAUDE.md, des générateurs purs dans `src/gen`, sans `Math.random`, `Math.sin` ni aucune fonction approchée, et aucun contenu de jeu dans le code.
+
+Portrait64 V3.1, au commit cf1ab81 :
+
+- `renderer.render` → `composer.render_layers` → `framing.place_layers` ; une configuration de 20 champs ; cinq gabarits (bébé, jeune, femme, homme, et vieux, l'homme aux rides marquées), sans vieille ni rang ;
+- des calques indexés de 64 × 64 à l'alpha binaire, chacun recoloré par sa table de rôles et des recettes (`anchor`, `literal`, `scale`, `mix`) sur les ancres des palettes de l'auteur ; des rééchantillonnages au plus proche (`warp`, `fit_hair`, mâchoire, cadrage du bébé et du vieux) ; des tracés de Pillow (chapeau, accessoires, rides, cicatrices, lunettes natives, cils) ; des taches tirées par MT19937 et SHA-256 ;
+- le rendu lit 229 PNG (213 303 octets : 209 indexés, 20 masques d'oreilles gris) et 132 JSON (2,8 Mo) ; leur palette PNG n'est qu'un aperçu non injectif : décodés par le navigateur, ils perdraient leurs indices ;
+- pièges : `round()` arrondit au pair (23 339 égalités sur les 411 cas de contrôle), `math.sin` dans les mâchoires, `int()` tronque, la rastérisation est celle de Pillow ;
+- beaucoup de contenu vit dans le code de Python plutôt que dans ses données : noms d'options (`chauve`, `rase`, `barbe_longue`, `marquees`), constantes de gabarit (épaules, base du cou, habit resserré du bébé), repères des bibliothèques, réglages du chapeau, des cheveux et du col, couleur du reflet ;
+- aucun fichier de licence ; le dépôt est celui de l'auteur, et il est public ; selon son README, les bases ont été « créées hors ligne avec un outil de génération d'images », puis corrigées et découpées à la résolution native.
+
+## Décision
+
+### 1. Les calques et les données, au build
+
+- **Un import, une fois, hors du build** : `tools/portrait64-import/import.py` (Python ≥ 3.10, Pillow de 10 à 13), lancé à la main sur un clone d'AvatarGenerator ; ni le build ni l'intégration continue ne l'exécutent. Il refuse un clone qui n'est pas au commit cf1ab81, une version de Pillow hors des bornes de Portrait64, et un Python qui ne retrouve pas les 411 empreintes de `review/rendered-cases.json` : une autre rastérisation changerait les tracés sans bruit. Il appelle les chargeurs mêmes de Portrait64 (`load_rig`, `normalize_metadata`, défauts des gabarits, registre des traits) : les détours des données sont résolus par Python, non réécrits. Il note les versions de Python et de Pillow, et met `data/portrait64.json` en forme par Prettier : un import refait donne les mêmes octets (vérifié). Il ne touche jamais `assets/portraits/retouched/` ni `tools/portrait64/divergences.json`, où vivront les retouches.
+- **Ce qui entre dans le dépôt** :
+  - `assets/portraits/portrait64/…` : les 229 PNG que lit le rendu, copiés octet pour octet ;
+  - `assets/portraits/drawn/<gabarit>/…` : les 57 tracés de Pillow, dessinés par Pillow avec une peau témoin puis rangés en calques indexés de rôles (contour, quatre ancres de la peau, 24 couleurs fixes des accessoires) ;
+  - `data/portrait64.json`, validé par `src/core/data/portrait64.ts` (`Portrait64Schema`, distinct du futur schéma de `data/portraits.json`) : choix et accessoires ; règles du choix du gabarit ; contrat des rôles ; groupes et ordre des calques ; gabarits résolus (repères, défauts, calques et groupes, traits, mâchoires tabulées par Python, cadrage, tracés, cils, et les constantes de gabarit) ; bibliothèques (coiffures et leur mode d'ajustement, habits, barbes et leur pointe) ; les réglages que le code de Python écrit en dur, transcrits par l'import avec leur fonction d'origine ; 32 tables de rôles (couleur d'yeux témoin écrite en couleurs), 144 recettes ; contour, reflet ; crédit, versions, SHA-256 des 286 calques et des 132 JSON sources. 166 Ko. Les 132 JSON d'origine n'entrent pas ;
+  - `tools/portrait64/reference.json`, près des tests : les palettes de l'auteur, les 411 cas de contrôle et leurs empreintes, l'extension et l'oracle libre (§ 3) ; `tools/portrait64/divergences.json`, le registre des écarts, vide.
+- **Décodage** : `tools/png.ts` gagne `decodeIndexed` (types 0 et 3, 8 bits, non entrelacés), qui rend l'octet brut de chaque pixel, sans lire `PLTE` ni `tRNS` ; `decodeRgba` partage le défiltrage.
+- **Atlas** : `tools/portrait-atlas.ts`, extension de Vite, module virtuel `virtual:portrait-atlas` (`src/render/portrait-atlas.d.ts`). Il valide les données, décode les 286 calques, refuse un rôle qu'une table ne déclare pas, un masque non binaire, un calque non indexé, et range chaque calque par sa boîte, un calque identique à un autre une seule fois (233 boîtes distinctes). Le jeu ne reçoit que les données du compositeur, sans provenance : 186 Ko, 41 Ko gzip, 34 Ko brotli, construits en 0,13 s. Le module ne se construit pas si `CREDITS.md` ne cite pas Portrait64, ni si `data/portraits.json` nomme une option, un accessoire ou un trait que les calques n'ont pas (ADR 0024, § 1). Au premier temps, aucun code du jeu ne l'importait : le paquet principal et celui du worker restaient identiques, octet pour octet, à ceux de 50288d5, et seul `licenses.txt` changeait. Depuis l'intégration, le moteur des portraits (`src/render/portraitEngine.ts`) l'importe, dans un bloc à part que le jeu charge au repos (ADR 0024, § 3) : 197,95 ko, 48,80 ko gzip ; chaque build du jeu le construit donc, et échoue sans le crédit (vérifié : « CREDITS.md ne cite pas Portrait64 », code de sortie 1).
+
+### 2. Le compositeur
+
+- `src/gen/portrait64/` : `types.ts`, `canvas.ts` (toile à l'alpha binaire : composer, c'est écraser), `recipes.ts` (recoloration), `sampling.ts` (interpolations, `warp`, `fit_hair`, mâchoire), `framing.ts` (cadrage), `compose.ts` (`composePortrait`, `renderLayers`, `probePortrait`, `validateConfig`, `chooseRig`), `atlas.ts` (calques dépliés de leurs boîtes à leur premier emploi). Il suit Python fonction par fonction.
+- **Aucun état caché** (requis 1) : une table de couleurs se calcule pour un atlas et des palettes, et ne se garde que le temps d'un portrait. Le cache du prototype, indexé par le seul objet palettes, redonnait les couleurs d'un premier atlas à un second ; un test le refuse désormais. Si l'intégration veut garder des tables d'un portrait à l'autre, elle les garde elle-même dans `src/render`, indexées par l'atlas et les identifiants des palettes, et bornées comme le cache des portraits. Le dépliage des calques reste dans l'atlas qui l'a fait : il ne dépend que des boîtes et de leurs octets.
+- **Rien du contenu dans le code** (requis 2) : options, repères, constantes de gabarit, réglages et couleurs viennent de `data/portrait64.json`. Restent dans le code, chacun pour sa raison :
+  - la toile de 64 × 64, format des calques (les données l'énoncent ; le schéma exige 64), et son milieu, axe du cadrage ;
+  - l'arithmétique de Python et les procédures elles-mêmes (`warp`, `fit_hair`, `_jaw`, cartes du cadrage, recherche des reflets, sous-peint du col, enchaînement de `render_layers`) : c'est l'algorithme porté, dont les paramètres sont des données ;
+  - le rôle 0 transparent, convention des PNG indexés ;
+  - la grammaire que le schéma déclare : conditions de l'ordre (`hairChanged`, `hairKept`), sortes de tracés (`eyelashes`, `details`, `neck`, `head`), modes d'ajustement (`none`, `volume`, `scanline`) ;
+  - les noms des calques que le compositeur crée lui-même (`underpainting`, `native_<accessoire>`, `NN_framed_collar`) et le préfixe `NN_` des autres, repris de Python, dont dépend le masque de la tête ;
+  - le nombre d'ancres de chaque matière (4, 3, 4, 1), interface des palettes ;
+  - le nom du flux des taches, `portrait.freckles` (ADR 0003) ;
+  - dans les tests seulement : noms de gabarits et d'accessoires de Portrait64, rôle 40 de la pupille, seuils des invariants.
+- **Clé canonique** (second temps, facultatif 3 de la critique de l'intégration) : `portraitKey` donne la clé d'une configuration (choix dans l'ordre des données, accessoires triés, taches, graine effective), et `effectiveSeed` sa graine effective : celle de la configuration si le compositeur tire des taches (taches voulues, gabarit sans taches dessinées), 0 sinon. Le rendu et la clé partagent cette règle (`drawsFreckles`) ; le cache des portraits n'en recopie rien (ADR 0024, § 3).
+- **Recoloration** : `scale` borne à 0..255, `mix` et `scale` arrondissent au pair ; des yeux autres que ceux du témoin d'une table, comparés par leurs couleurs, changent ses rôles 44 et 45, et 46 en iris clair (écart écrit, ou mêlé au reflet), comme dans Python ; le contour vient des données, sauf s'il est donné avec les palettes.
+- **Entrée validée** : une option inconnue, un accessoire inconnu ou en double, des taches ou une graine mal typées, des palettes au mauvais nombre d'ancres, un trait absent du gabarit lèvent une erreur qui les nomme, choix possibles compris.
+- **La sonde** (`probePortrait`) : les mêmes calques, rééchantillonnages et ordre que le portrait, chaque pixel portant le rôle et le groupe du calque qui l'a posé, calques en mode sonde compris ; de quoi mesurer les défauts (§ 4).
+
+### 3. Les pièges, tranchés
+
+- **`round()`** : `roundHalfEven` dans `src/core/dmath.ts` (plancher et soustraction exacts en IEEE 754), partout où Python arrondit. Arrondir au demi supérieur change 352 des 411 cas.
+- **Mâchoires** : les décalages de chaque rangée, par gabarit et par forme, sont calculés par Python à l'import et rangés en données : le compositeur n'a pas de sinus.
+- **`int()`** : `Math.trunc` ; `math.floor(v + .5)` devient `Math.floor(v + 0.5)` ; les rapports que Python écrit en fraction (19/24 du ras) restent des fractions dans les données, pour garder ses égalités.
+- **Tracés de Pillow, cuits en calques** : aucune rastérisation à cloner ; le compositeur les empile dans l'ordre où Python les dessine et masque les détails par la tête.
+- **Taches** : un flux de `src/core/rng.ts` tire 5 des 21 points de chaque joue et leur ton, au lieu de MT19937 et SHA-256 : un seul générateur (ADR 0003). Comme dans Python, le masque de la tête efface celles qui tombent hors du visage : il en reste au plus cinq par joue.
+- **Fidélité obtenue** : au pixel près sur les 411 cas de contrôle (les 8 aux taches tirées comparés sans elles, à l'empreinte que Python donne sans elles) ; sur l'extension, 1 185 configurations écrites par leur écart au défaut de leur gabarit (les 128 jeux d'accessoires de chaque gabarit, rides × cicatrices, coiffures × chapeau et lunettes, habits × collier et foulard, formes × couleurs d'yeux, barbes × coiffures) ; sur l'oracle libre (facultatif 3), 200 configurations aux ancres hors des palettes de l'auteur (crans de gris du jeu, tons tirés au hasard), dont 31 aux taches tirées ; et sur les 411 cas rendus depuis le module de l'atlas. Aucune autre exception.
+
+### 4. Le perfectionnement (second temps)
+
+- **Ordre** (requis 3) : le perfectionnement vient avant la documentation finale et les captures. Après le dernier tour, mesures, captures avant et après (zooms 1, 2, 4 et 8 sur trois graines, carte inchangée prouvée au pixel près) et ADR se refont : l'« après » de la PR est le générateur final. Les ADR 0023 et 0024 sont acceptés pour ce qui est réalisé, le portage et l'intégration ; les questions qui bloquent le perfectionnement (colonne « Étape bloquée » des deux tableaux) attendent la réponse de l'auteur avant son premier tour, et leurs choix par défaut restent réalisés jusque-là.
+- **Invariants automatiques** (requis 4) : `tools/portrait64/invariants.test.ts` mesure sur la sonde, pour 2 979 configurations (le défaut de chaque gabarit et chacune de ses options, chaque accessoire, chaque coiffure sous le chapeau et avec des lunettes, l'extension, soit 1 266 au premier temps ; puis, depuis l'intégration, celles que permet `data/portraits.json` : pour chaque classe d'âge et chaque sexe, le produit des habits, coiffures, barbes, bijoux et signes des rangs de chaque style, chaque trait tiré ou hérité, les rides légères et les taches, `dataSamples`) : (a) au moins 2 pixels d'iris et une pupille par œil, un pixel d'écart au plus ; (b) le centre de chaque verre à un demi-pixel au plus du centre de l'œil, les deux à la même hauteur, sur le visage ; (c) aucun cheveu au bord gauche, au bord droit ni en haut ; (d) aucune mèche avant sur l'œil (rôles 40 à 46), ni sur les joues du vieux ; (e) aucun fragment de cheveux de moins de 3 pixels (huit voisins, barbe comprise) ; (f) aucune couleur hors des palettes. Les échecs de Portrait64 au commit cf1ab81 sont rangés dans `tools/portrait64/invariants-known.json` : au premier temps, iris 264 (dont 204 chez le vieux), lunettes 53, bords 441, mèches 109, fragments 571, couleurs 0 ; avec les configurations des données, iris 970, lunettes 53, bords 696, mèches 959, fragments 1 383, couleurs 0, sans qu'aucun échec du premier temps ne disparaisse. Le test exige cette liste exacte : un échec nouveau est une régression, un échec corrigé oblige à la refaire (`UPDATE_INVARIANTS=1`).
+- **Critère d'arrêt** : les invariants verts (la liste vide, ou ses restes acceptés par l'auteur), puis un tour de relecteurs qui ne confirme aucun défaut ; après cinq tours, l'auteur tranche.
+- **Planches**, refaites à chaque tour par `tools/portrait-plates/`, que le perfectionnement versera (l'intégration a fait les siennes hors du dépôt : les mêmes individus avant et après à ×1, ×2, ×4 et ×8 sur trois graines, ADR 0024, § Mesures) : (a) les cinq gabarits à leur défaut, les filles, aînées et vieux, et la grille « l'âge se lit » (requis 6) ; (b) chaque option depuis le défaut de chaque gabarit ; (c) bébés et vieux de près, yeux et lunettes ; (d) les coiffures sur les gabarits, le bord de la toile marqué ; (e) 48 individus d'une vraie partie ; (f) pour chaque correction, avant et après, pixels changés marqués ; (g) palettes du jeu : chaque gabarit à son défaut croisé avec les 6 peaux, les 4 allèles de cheveux, les 4 crans de gris, les 3 couleurs d'yeux et chaque tissu porté ; (h) le produit des styles de `data/portraits.json` par gabarit et par sexe ; (i) les portraits à l'échelle de la fiche, sur PC (×2) et sur Pixel 5 (×5) (requis 5). Toute planche qui sert à un verdict est à ×8 au moins ; ses libellés gardent leurs accents (facultatif 7).
+- **Tours** : trois relecteurs sceptiques par tour, avec une grille : deux yeux visibles et semblables, pupille et reflet ; lunettes centrées sur les yeux, dans le visage ; aucune mèche coupée par la toile, aucun fragment isolé, rien sur l'œil ; cou et col continus ; chapeau et cheveux accordés ; aucune couleur hors des palettes ; l'âge se lit. Chaque défaut cite sa planche, son portrait et ses pixels ; un coordinateur le confirme à ×8, ou le rejette.
+- **Registre des écarts** (`tools/portrait64/divergences.json`) : chaque correction a un nom, sa raison, ses calques retouchés (rangés sous `assets/portraits/retouched/`, ancienne et nouvelle SHA-256) et ses cas, chacun avec sa nouvelle empreinte. Le test de fidélité refuse un cas qui diffère de Python hors du registre, une entrée périmée (le cas rend de nouveau Python) et un cas inconnu.
+- **Lunettes posées sur les yeux réels** (facultatif 5) : reporté à la première correction, car il change l'image de Python : une règle d'ancrage dans les données (calque d'accessoire décalé d'un nombre entier de pixels vers le centre des rôles 40 à 46 après cadrage), mesurée par l'invariant (b).
+- **Registre par zones** (facultatif 4) : reporté à la première entrée du registre, qui seule pourra l'exercer ; chaque entrée déclarera alors ses gabarits et sa zone, et le test vérifiera qu'hors de la zone les pixels restent ceux du compositeur fidèle, ses calques d'origine gardés pour référence.
+
+### 5. Crédits
+
+- Le dépôt AvatarGenerator est celui de l'auteur du jeu (consigne du 15 novembre) : ce point est acquis, comme les planches l'ont été en 2b.5. Son lien est public (vérifié). `CREDITS.md`, section « Portraits » : « Portrait64 », générateur de portraits de l'auteur du jeu, <https://github.com/FrBaz/AvatarGenerator>, commit cf1ab81 ; calques copiés, puis retouchés selon `tools/portrait64/divergences.json` (aucune retouche à ce jour) ; tables de rôles, recettes et réglages en données ; tracés cuits ; compositeur porté. Licence : dépôt de l'auteur du jeu, sans fichier de licence ; aucun terme n'est ajouté.
+- **Contrôle** : le module de l'atlas ne se construit pas sans le lien dans `CREDITS.md` ; `licenses.txt` nomme Portrait64, chaque asset avec sa propre phrase (`AssetCredit.use`) ; `tools/credits.test.ts` vérifie la ligne et l'absence de tout terme de licence.
+
+### 6. Tests du portage
+
+- `tools/png.test.ts` : `decodeIndexed` sous les cinq filtres, indexé et gris ; deux palettes, l'une non injective, mêmes indices ; refus du RGB, du RGBA, du 16 bits, de l'entrelacé.
+- `src/core/dmath.test.ts` : `roundHalfEven` aux égalités, à un ulp de la moitié, −0, grands entiers.
+- `src/core/data/data.test.ts` : le schéma refuse clé inconnue, recette inconnue, ancre hors de sa palette, recette trop profonde, renvoi absent, option et gabarit inconnus, règle finale conditionnelle, mâchoire incomplète, chemin sorti.
+- `src/gen/portrait64/*.test.ts` : recettes et arrondis, iris témoin et iris remplacé, deux atlas aux mêmes palettes ; interpolations, `warp`, mâchoire ; configurations refusées, gabarit par les règles des données ; sur le module de l'atlas : alpha binaire et couleurs permises, mâchoire bornée à ses rangées, taches, sonde, trait absent.
+- `tools/portrait-atlas.test.ts` : SHA-256 des PNG égales à celles de l'import hors du registre ; masques et rôles ; boîtes redépliées à l'identique ; empreinte et poids bornés ; construction refusée sans le crédit.
+- `tools/portrait64/fidelity.test.ts`, `registry.test.ts`, `invariants.test.ts` : § 3 et § 4. Chaque test a été vérifié en retirant ou en faussant ce qu'il protège : il échoue.
+
+### 7. Ce que la critique a changé
+
+| Point | Suite donnée |
+|---|---|
+| Requis 1 : cache des tables dans `src/gen` | appliqué : aucun état ; test des deux atlas |
+| Requis 2 : contenu dans le code, `portrait64.json` dans `assets/` | appliqué : `data/portrait64.json`, schéma propre, réglages transcrits ; restes listés au § 2 |
+| Requis 3 : perfectionner avant de documenter et de capturer | consigné au § 4, pour le second temps |
+| Requis 4 : invariants mesurables, critère d'arrêt | appliqué : six invariants, échecs connus, critère au § 4 |
+| Requis 5 : planches des palettes du jeu, des styles, à taille réelle | consigné au § 4 (planches g, h et i ; ×8) |
+| Requis 6 : l'âge doit se lire | question bloquante pour l'auteur (ADR 0024), options et planches remises avec le compte rendu du premier temps ; « l'âge se lit » dans la grille et la planche (a) |
+| Facultatif 1 : licence acquise, lien, « retouchés » | appliqué (§ 5) |
+| Facultatif 2 : questions classées | appliqué (tableaux de cet ADR et de l'ADR 0024) |
+| Facultatif 3 : oracle aux palettes du jeu | appliqué : 200 cas aux ancres libres |
+| Facultatif 4 : registre par zones | reporté à la première entrée du registre (§ 4), faute d'entrée qui l'exerce |
+| Facultatif 5 : lunettes sur les yeux réels | reporté au perfectionnement (§ 4) : c'est une correction |
+| Facultatif 6 : import reproductible | appliqué : auto-contrôle, versions, retouches à part |
+| Facultatif 7 : planches lisibles | adopté pour `tools/portrait-plates/` (second temps) |
+
+## Mesures du premier temps
+
+- **Fidélité** : 411 cas sur 411, 1 185 sur 1 185, 200 sur 200, au pixel près ; 411 sur 411 depuis le module de l'atlas.
+- **Temps** (Node, processeur de ce conteneur) : l'atlas se décode (base64 et boîtes) en 0,2 ms ; le premier portrait coûte 8 ms (code froid, calques dépliés à leur premier emploi) ; puis, sur 1 596 configurations (cas de contrôle et extension), 1,6 ms en moyenne, 0,9 ms en médiane, 95 % sous 4,5 ms, tables de couleurs recalculées à chaque portrait. Python : 36 ms par portrait.
+- **Poids** : calques copiés 213 303 octets, 57 tracés cuits ; `data/portrait64.json` 166 Ko ; module de l'atlas 186 Ko, 41 Ko gzip, 34 Ko brotli. Paquet principal inchangé (1 899,55 kB, 396,84 kB gzip) tant que l'atlas n'est pas branché.
+- **Invariants** : 1 266 configurations mesurées en 6,4 s au premier temps ; 2 979 en 20 s depuis l'intégration ; échecs connus au § 4.
+- **Second temps** : le coût d'un portrait dans le jeu, le cache, le poids des paquets et les essais dans Chromium sont dans l'ADR 0024 (§ Mesures).
+
+## Conséquences
+
+- Python au commit cf1ab81 reste l'oracle tant que le registre des écarts ne dit pas autre chose ; une évolution d'AvatarGenerator n'atteint le jeu que par un nouvel import.
+- Retoucher Portrait64, c'est retoucher un calque ou une valeur de `data/portrait64.json`, puis inscrire l'écart au registre : le code ne change pas pour un réglage.
+- Le portrait calcule des couleurs (rampes des recettes, iris clair, ombre du chapeau, sous-peint du col) des ancres des palettes, à l'inverse des humains de la carte (ADR 0016).
+- Le portrait reste un rendu : aucune empreinte de l'état ne change.
+
+## À décider par l'auteur
+
+| Question | Étape bloquée | Choix par défaut | Coût d'un refus |
+|---|---|---|---|
+| Couleurs dérivées dans les portraits (rampes, iris clair, ombre du chapeau, sous-peint), quand la carte n'en calcule aucune | intégration (palettes) | garder celles de Portrait64 | élevé : refaire les recettes et les tables de tous les calques |
+| Contour des portraits : #141318 de Portrait64, ou celui de la carte (`appearance.outline`, #2b211b) | intégration (palettes) | #141318 | faible : une donnée, ou le contour passé avec les palettes |
+| Fin du perfectionnement : invariants verts et un tour sans défaut confirmé, cinq tours au plus | perfectionnement | ce critère | faible |
+| Atlas chargé au repos une fois le monde affiché (requis 5 de la critique de l'intégration), ou à la première fiche | aucune (réalisé) | au repos | faible |
+| Mention, dans les crédits, de l'outil de génération d'images d'où viennent les bases (README d'AvatarGenerator ; AST-03) | aucune | ne rien ajouter | faible : une phrase de `CREDITS.md` |
+| Taches tirées par `src/core/rng.ts` plutôt que par MT19937 | aucune (réalisé) | `src/core/rng.ts` | faible : porter MT19937 et le créditer |
+| Tracés cuits en calques, import en Python hors du build | aucune (réalisé) | tels quels | moyen : porter les tracés de Pillow, rastérisation comprise |

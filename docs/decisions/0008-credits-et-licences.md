@@ -1,6 +1,6 @@
 # ADR 0008 — Crédits et avis de licence
 
-Statut : accepté · 9 novembre 2026 · tâche 0.13
+Statut : accepté · 9 novembre 2026 · tâche 0.13 ; révisé le 22 novembre 2026 (crédit d'un asset contrôlé par le build : Portrait64, tâche 2b.9, ADR 0023)
 
 ## Contexte
 
@@ -20,5 +20,5 @@ Or le jeu publié sur GitHub Pages est minifié, et le code produit ne contient 
 
 - Ajouter une bibliothèque distribuée, même par dépendance indirecte, demande d'en créditer les auteurs : sinon le build échoue, et avec lui l'intégration continue.
 - Une bibliothèque qui ne fournit pas son texte de licence apparaît dans `licenses.txt` avec sa seule licence déclarée. C'est le cas de `@pixi/colord`.
-- Les assets tiers autres que du code (sprites, polices, sons) ne passent pas par le bundle : leur crédit reste à la charge de qui les intègre.
+- Les assets tiers autres que du code (sprites, polices, sons) ne passent pas par le bundle : leur crédit reste à la charge de qui les intègre. *Depuis la tâche 2b.9 (ADR 0023), un asset rangé par une extension du build peut s'y faire contrôler : le module de l'atlas des portraits ne se construit pas si `CREDITS.md` ne cite pas le dépôt de Portrait64, et chaque build du jeu le construit, puisque le moteur des portraits l'importe (`tools/credits.test.ts` garde cette chaîne) ; `licenses.txt` nomme chaque asset avec sa propre phrase (`AssetCredit.use`).*
 - Un paquet de CSS désigné par son seul nom (`@import 'normalize.css'`), que Vite résout par son champ `style`, est contrôlé ; les feuilles qu'il importe à son tour ne sont pas suivies, et son crédit doit citer les paquets qu'elles incluent.
