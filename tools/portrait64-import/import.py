@@ -645,8 +645,14 @@ data = {
 
 # --- 6. Références : contrôle, extension, oracle libre --------------------------------------------
 
-reference = {'commit': COMMIT, 'pillow': PIL.__version__, 'cases': [], 'bases': {}, 'extension': [],
-             'free': []}
+# Les palettes de l'auteur (portrait64/palettes.py) : celles des cas de contrôle et de
+# l'extension, que le test de fidélité donne au compositeur.
+reference = {'commit': COMMIT, 'pillow': PIL.__version__,
+             'palettes': {'skin': {k: [hex_norm(c) for c in v] for k, v in pal.SKIN.items()},
+                          'hair': {k: [hex_norm(c) for c in v] for k, v in pal.HAIR.items()},
+                          'cloth': {k: [hex_norm(c) for c in v] for k, v in pal.CLOTH.items()},
+                          'eyes': {k: [hex_norm(c) for c in v] for k, v in pal.EYES.items()}},
+             'cases': [], 'bases': {}, 'extension': [], 'free': []}
 for case in control['cases']:
     config = PortraitConfig.from_dict(case['config'])
     item = {'label': case['label'], 'group': case['group'], 'config': case['config'],
@@ -783,6 +789,7 @@ lines = ['{']
 scalars = [key for key, value in reference.items() if not isinstance(value, (list, dict))]
 for key in scalars:
     lines.append(f'{compact(key)}:{compact(reference[key])},')
+lines.append(f'"palettes":{compact(reference["palettes"])},')
 lines.append(f'"bases":{{')
 lines.append(',\n'.join(f'{compact(name)}:{compact(base)}' for name, base in reference['bases'].items()))
 lines.append('},')
