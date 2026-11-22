@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import altitudeLevelsJson from '../../../data/altitude-levels.json';
 import biomesJson from '../../../data/biomes.json';
+import portrait64Raw from '../../../data/portrait64.json?raw';
 import seasonsJson from '../../../data/seasons.json';
 import fr from '../../i18n/fr.json';
 import { catalogOf, DataError, loadCatalog } from './catalog';
@@ -21,6 +22,7 @@ import {
   MAX_ACTIVITIES,
 } from './activities';
 import { DecorSchema, FloraLookSchema } from './decor';
+import { MAX_RECIPE_DEPTH, Portrait64Schema, type Recipe } from './portrait64';
 import {
   FaunaFileSchema,
   FaunaListSchema,
@@ -1925,5 +1927,104 @@ describe('activités : data/activities.json (ADR 0021, ADR 0022)', () => {
       const found = issues(FaunaSpeciesSchema, { ...deer, ...change });
       expect(found.join(' | '), JSON.stringify(change)).toMatch(expected);
     }
+  });
+});
+
+describe('Portrait64 : data/portrait64.json (ADR 0023)', () => {
+  type Mutable = Record<string, unknown> & {
+    tables: { roles: [number, number][] }[];
+    recipes: Recipe[];
+    layers: { file: string }[];
+    hair: Record<string, unknown>;
+    select: { rig: string; when: Record<string, string> }[];
+    rigs: Record<
+      string,
+      {
+        parts: { table: number; layer: number }[];
+        defaults: Record<string, unknown>;
+        jaw: { deltas: Record<string, number[]> };
+        drawn: { head: Record<string, number> };
+      }
+    >;
+  };
+  const original = JSON.parse(portrait64Raw) as Mutable;
+  /** Les messages du refus d'une copie que `change` a modifiée. */
+  const refusal = (change: (data: Mutable) => void): string => {
+    const copy = structuredClone(original);
+    change(copy);
+    const result = Portrait64Schema.safeParse(copy);
+    return result.success ? '' : result.error.issues.map((issue) => issue.message).join(' | ');
+  };
+  const adult = (data: Mutable) => data.rigs.adult;
+
+  it('est valide, ses cinq gabarits et ses 286 calques compris', () => {
+    const data = Portrait64Schema.parse(original);
+    expect(Object.keys(data.rigs).sort()).toEqual(['adult', 'elder', 'toddler', 'woman', 'youth']);
+    expect(data.layers).toHaveLength(286);
+    expect(data.select.at(-1)?.when).toEqual({});
+  });
+
+  it('refuse une clé inconnue, une recette inconnue, une ancre hors de sa palette', () => {
+    expect(refusal((data) => (data.extra = 1))).toMatch(/unrecognized|inconnu/i);
+    expect(
+      refusal((data) => data.recipes.push({ op: 'tint', value: '#000000' } as unknown as Recipe)),
+    ).not.toBe('');
+    expect(
+      refusal((data) => data.recipes.push({ op: 'anchor', material: 'hair', slot: 3 })),
+    ).toMatch(/ancre hors de sa palette/);
+    expect(refusal((data) => data.recipes.push({ op: 'literal', value: '#ABCDEF' }))).toMatch(
+      /#rrggbb/,
+    );
+  });
+
+  it('refuse une recette trop profonde', () => {
+    let deep: Recipe = { op: 'anchor', material: 'skin', slot: 0 };
+    for (let i = 0; i < MAX_RECIPE_DEPTH; i++) deep = { op: 'scale', factor: 1, value: deep };
+    expect(refusal((data) => data.recipes.push(deep))).toMatch(/trop profonde/);
+  });
+
+  it('refuse un renvoi vers une table, une recette ou un calque absents', () => {
+    expect(
+      refusal((data) => (adult(data).parts[0] = { ...adult(data).parts[0], table: 99 } as never)),
+    ).toMatch(/table 99 absente/);
+    expect(refusal((data) => data.tables[0]?.roles.push([255, 9999]))).toMatch(
+      /recette 9999 absente/,
+    );
+    expect(refusal((data) => (adult(data).drawn.head.chapeau = 9999))).toMatch(
+      /calque 9999 absent/,
+    );
+    expect(refusal((data) => data.tables[0]?.roles.reverse())).toMatch(/croissants/);
+  });
+
+  it('refuse une option qu’aucun choix ne déclare, un gabarit inconnu, une règle finale conditionnelle', () => {
+    expect(refusal((data) => (adult(data).defaults.hairstyle = 'perruque'))).toMatch(
+      /option inconnue : hairstyle perruque/,
+    );
+    expect(refusal((data) => (data.hair.perruque = { fit: 'none' }))).toMatch(/option inconnue/);
+    expect(refusal((data) => delete data.hair.court)).toMatch(/coiffure sans entrée : court/);
+    expect(refusal((data) => data.select.unshift({ rig: 'vieille', when: {} }))).toMatch(
+      /gabarit inconnu : vieille/,
+    );
+    expect(
+      refusal((data) => {
+        const last = data.select.at(-1);
+        if (last !== undefined) last.when = { sex: 'male' };
+      }),
+    ).toMatch(/sans condition/);
+    expect(refusal((data) => (adult(data).drawn.head.couronne = 0))).toMatch(
+      /accessoire inconnu : couronne/,
+    );
+  });
+
+  it('refuse une mâchoire sans une valeur par rangée, un chemin de calque sorti', () => {
+    expect(refusal((data) => adult(data).jaw.deltas.carre.pop())).toMatch(/une valeur par rangée/);
+    expect(refusal((data) => delete adult(data).jaw.deltas.carre)).toMatch(
+      /mâchoire sans décalages/,
+    );
+    expect(
+      refusal((data) => {
+        data.layers[0].file = 'portrait64/../../secret.png';
+      }),
+    ).toMatch(/chemin sorti/);
   });
 });
