@@ -13,6 +13,7 @@
  * (f) toutes les couleurs sont permises par les palettes.
  */
 import { roundHalfEven } from '../../src/core/dmath';
+import { bodyRig, SEXES, styleOf, type Portraits } from '../../src/core/data/portraits';
 import { entryOf } from '../../src/gen/portrait64/atlas';
 import { packRgb, unpackRgb } from '../../src/gen/portrait64/canvas';
 import { chooseRig, composePortrait, probePortrait } from '../../src/gen/portrait64/compose';
@@ -356,4 +357,76 @@ export function samples<C extends Portrait64Config>(
   }
   for (const { rig, config } of extension) add(rig, config);
   return [...found].map(([key, config]) => ({ key, config }));
+}
+
+/**
+ * Les configurations que permet data/portraits.json (ADR 0024, § 5), sur le défaut du gabarit de
+ * chaque classe d'âge et de chaque sexe : pour le style de chaque tenue, le produit de ses habits,
+ * de ses coiffures (la calvitie comprise là où elle peut venir), de ses barbes, de ses bijoux et
+ * des signes de chaque rang ; puis chaque trait tiré ou hérité, les rides légères et les taches.
+ * `grown` : les classes d'âge où viennent la barbe, la calvitie et les rides légères.
+ */
+export function dataSamples<C extends Portrait64Config>(
+  atlas: PortraitAtlas,
+  portraits: Portraits,
+  bases: Readonly<Record<string, C>>,
+  grown: readonly string[],
+): { rig: string; config: C }[] {
+  const out: { rig: string; config: C }[] = [];
+  const none = portraits.none;
+  const ranks = [{}, ...Object.values(portraits.ranks)] as {
+    accessories?: readonly string[];
+    clothing?: string;
+  }[];
+  for (const [stage, bySex] of Object.entries(portraits.bodies)) {
+    for (const sex of SEXES) {
+      const body = bySex[sex];
+      const rig = bodyRig(portraits, atlas, body);
+      const base = rig === undefined ? undefined : entryOf(bases, rig);
+      if (rig === undefined || base === undefined) throw new Error(`sans gabarit : ${stage}`);
+      const start: C = {
+        ...base,
+        age: body.age,
+        sex: body.sex,
+        wrinkles: body.wrinkles ?? none.wrinkles,
+        beard: none.beard,
+        scar: none.scar,
+        freckles: false,
+        accessories: [],
+      };
+      const adult = grown.includes(stage);
+      const add = (change: Partial<Portrait64Config>) => {
+        out.push({ rig, config: { ...start, ...change } });
+      };
+      for (const outfit of ['', ...Object.keys(portraits.outfits)]) {
+        const style = outfit === '' ? portraits.style : styleOf(portraits, outfit);
+        const hair = Object.keys(entryOf(style.hairstyles, stage)?.[sex] ?? {});
+        if (adult && sex === 'male') hair.push(portraits.baldness.hairstyle);
+        const beards = adult && sex === 'male' ? Object.keys(style.beards) : [none.beard];
+        const jewels = style.jewels.stages.includes(stage)
+          ? style.jewels[sex].map((set) => set.items)
+          : [[]];
+        for (const rank of ranks) {
+          const clothing = rank.clothing ?? style.clothing[sex];
+          for (const hairstyle of hair) {
+            for (const beard of beards) {
+              for (const items of jewels) {
+                const accessories = [...new Set([...items, ...(rank.accessories ?? [])])];
+                add({ clothing, hairstyle, beard, accessories });
+              }
+            }
+          }
+        }
+      }
+      for (const [field, weights] of Object.entries(portraits.drawn)) {
+        for (const option of Object.keys(weights[sex])) add({ [field]: option });
+      }
+      for (const gene of Object.values(portraits.genes)) {
+        for (const option of Object.values(gene.alleles)) add({ [gene.field]: option });
+      }
+      if (adult && body.wrinkles === undefined) add({ wrinkles: portraits.lightWrinkles.option });
+      add({ freckles: true });
+    }
+  }
+  return out;
 }

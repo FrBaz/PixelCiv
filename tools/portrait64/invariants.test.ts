@@ -1,6 +1,7 @@
 // Invariants des défauts nommés de Portrait64 (tâche 2b.9, ADR 0023, § 4 ; requis 4 de la
-// critique) : sur le défaut de chaque gabarit, chacune de ses options et l'extension, chaque
-// invariant ne manque que là où le dit la liste des échecs connus,
+// critique) : sur le défaut de chaque gabarit, chacune de ses options, l'extension et les
+// configurations que permet data/portraits.json (ADR 0024, § 5), chaque invariant ne manque que
+// là où le dit la liste des échecs connus,
 // tools/portrait64/invariants-known.json. Le portage étant fidèle, cette liste est celle des
 // défauts de Portrait64 au commit cf1ab81 ; le perfectionnement doit la vider. Une correction
 // qui en retire des échecs fait échouer ce test tant que la liste n'est pas refaite :
@@ -9,9 +10,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { loadPortraits } from '../portrait-atlas';
 import {
   allowedColors,
   components,
+  dataSamples,
   lensInteriors,
   measure,
   samples,
@@ -46,12 +49,14 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
   it('ne manquent que là où la liste des échecs connus le dit', () => {
     const atlas = loadAtlas();
     const reference = loadReference();
-    const list = samples(
-      atlas,
-      reference.bases,
-      reference.extension.map((item) => ({ rig: item.rig, config: extensionConfig(item) })),
-    );
-    expect(list.length).toBe(1266);
+    // Le défaut de chaque gabarit et chacune de ses options, l'extension, et les configurations
+    // que permet data/portraits.json (ADR 0024, § 5), la barbe et la calvitie aux adultes et aux
+    // aînés.
+    const list = samples(atlas, reference.bases, [
+      ...reference.extension.map((item) => ({ rig: item.rig, config: extensionConfig(item) })),
+      ...dataSamples(atlas, loadPortraits(root), reference.bases, ['adult', 'elder']),
+    ]);
+    expect(list.length).toBe(2993);
     const failures: Known = {
       iris: [],
       lunettes: [],
