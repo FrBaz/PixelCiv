@@ -54,6 +54,14 @@ export function DebugToggle() {
   );
 }
 
+/** Le libellé de chaque état du moteur des portraits (ADR 0024, § 3). */
+const PORTRAIT_STATUS: Readonly<Record<'idle' | 'loading' | 'ready' | 'failed', MessageKey>> = {
+  idle: 'debug.portraits.idle',
+  loading: 'debug.portraits.loading',
+  ready: 'debug.portraits.ready',
+  failed: 'debug.portraits.failed',
+};
+
 export function DebugPanel() {
   if (!debugOpen.value) return null;
   const info = debugInfo.value;
@@ -167,7 +175,7 @@ export function DebugPanel() {
       info?.portraits === undefined
         ? t('debug.unavailable')
         : t('debug.portraitsValue', {
-            status: t(`debug.portraits.${info.portraits.status}`),
+            status: t(PORTRAIT_STATUS[info.portraits.status]),
             cached: info.portraits.cached,
             kib: round(info.portraits.bytes / 1024),
             load: round(info.portraits.loadMs ?? 0, 1),
