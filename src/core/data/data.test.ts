@@ -820,7 +820,7 @@ describe('humains des planches et leurs tenues (ADR 0016)', () => {
     expect(found).toContain('fabrics.5.onSkin.medium : leather se remplace lui-même sur medium');
   });
 
-  it('relève une tenue sur une région inconnue, des cheveux sans tons, ou trop d’apparences possibles', () => {
+  it('relève une tenue sur une région inconnue, des cheveux ou des yeux sans tons, ou trop d’apparences possibles', () => {
     const outfits = appearance.outfits.map((outfit, index) =>
       index === 0 ? { ...outfit, male: [{ fabric: 'linen', regions: ['hips', 'tail'] }] } : outfit,
     );
@@ -840,6 +840,17 @@ describe('humains des planches et leurs tenues (ADR 0016)', () => {
         },
       }),
     ).toContain('data/appearance.json (hair) : allèles inconnus : green');
+    // Les yeux du portrait (ADR 0024, § 2) : une palette par allèle du rôle « eyes », et rien de plus.
+    const { blue: _blue, ...eyes } = appearance.eyes;
+    expect(checkContent({ ...data, appearance: { ...appearance, eyes } })).toEqual([
+      'data/appearance.json (eyes) : allèles sans tons : blue',
+    ]);
+    expect(
+      checkContent({
+        ...data,
+        appearance: { ...appearance, eyes: { ...appearance.eyes, violet: ['#8000ff', '#400080'] } },
+      }),
+    ).toEqual(['data/appearance.json (eyes) : allèles inconnus : violet']);
     // Seize tenues, huit peaux, seize allèles de cheveux : 32 768 apparences possibles.
     const letters = 'abcdefghijklmnop';
     const template = appearance.outfits.at(0);

@@ -401,6 +401,17 @@ export function checkAppearance(data: GameData): string[] {
   if (extra.length > 0) {
     problems.push(`data/appearance.json (hair) : allèles inconnus : ${extra.join(', ')}`);
   }
+  const eyes = genetics.loci.at(geneRoles(genetics).loci.eyes)?.alleles ?? [];
+  const blind = eyes.filter((allele) => !Object.hasOwn(appearance.eyes, allele.id));
+  if (blind.length > 0) {
+    problems.push(
+      `data/appearance.json (eyes) : allèles sans tons : ${blind.map((a) => a.id).join(', ')}`,
+    );
+  }
+  const strange = Object.keys(appearance.eyes).filter((id) => !eyes.some((a) => a.id === id));
+  if (strange.length > 0) {
+    problems.push(`data/appearance.json (eyes) : allèles inconnus : ${strange.join(', ')}`);
+  }
   if (hair.length > 1 << LOOK_BITS.hair) {
     problems.push(
       `data/genetics.json : ${String(1 << LOOK_BITS.hair)} allèles des cheveux au plus`,

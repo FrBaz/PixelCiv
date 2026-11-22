@@ -6,10 +6,11 @@ import { loadGameData } from '../src/core/data';
 import { fabricTones } from '../src/render/looks';
 
 // Les couleurs des humains sont des palettes de l'auteur, sans couleur nouvelle (ADR 0016) :
-// SKIN et HAIR de son carnet, versé dans le dépôt (sprites/sprite_converter.ipynb), et CLOTH de
-// Portrait64, que 2b.9 portera (avatargenerator/portrait64/palettes.py, « Palettes fournies par
-// l'utilisateur, conservées sans modification »), recopié ici tel quel. Les palettes de l'auteur
-// rangent leurs tons base, ombre, ombre profonde, lumière ; les données, lumière d'abord.
+// SKIN et HAIR de son carnet, versé dans le dépôt (sprites/sprite_converter.ipynb), CLOTH et EYES
+// de Portrait64 (avatargenerator/portrait64/palettes.py, « Palettes fournies par l'utilisateur,
+// conservées sans modification »), recopiés ici tels quels ; les yeux, pour le portrait depuis
+// 2b.9 (ADR 0024, § 2). Les palettes de l'auteur rangent leurs tons base, ombre, ombre profonde,
+// lumière ; les données, lumière d'abord. Les yeux gardent l'ordre de l'auteur : iris, ombre.
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const data = loadGameData();
@@ -50,6 +51,17 @@ const CLOTH = pythonPalettes(
   'CLOTH',
 );
 
+const EYES = pythonPalettes(
+  `EYES = {
+    "vert": ("#6E8153", "#354733"),
+    "bleu": ("#709CAF", "#354F6B"),
+    "marron": ("#A47743", "#50352A"),
+    "noisette": ("#AB9A58", "#605034"),
+    "gris": ("#A5AAA3", "#535B61"),
+}`,
+  'EYES',
+);
+
 /** Le nom de l'auteur de chaque rampe des données. */
 const SKIN_OF: Record<string, string> = {
   xlight: 'tres_claire',
@@ -77,6 +89,7 @@ const CLOTH_OF: Record<string, string> = {
   leather: 'cuir',
   charcoal: 'charbon',
 };
+const EYES_OF: Record<string, string> = { brown: 'marron', green: 'vert', blue: 'bleu' };
 /**
  * Écarts déclarés : rampes des données qui ne sont pas des palettes de l'auteur, chacune nommée
  * dans la dernière section de l'ADR 0016. Aucune aujourd'hui.
@@ -118,6 +131,16 @@ describe('palettes de l’auteur (ADR 0016)', () => {
       if (DEVIATIONS.has(name)) continue;
       expect(CLOTH_OF[fabric.id], name).toBeDefined();
       expect(fabric.tones, name).toEqual(byRank(CLOTH[CLOTH_OF[fabric.id] ?? ''] ?? []));
+    }
+  });
+
+  it('prend les yeux du portrait chez l’auteur, iris puis ombre, un allèle par palette', () => {
+    expect(Object.keys(EYES)).toHaveLength(5);
+    expect(Object.keys(appearance.eyes).sort()).toEqual(Object.keys(EYES_OF).sort());
+    for (const [id, tones] of Object.entries(appearance.eyes)) {
+      const name = `eyes.${id}`;
+      if (DEVIATIONS.has(name)) continue;
+      expect(tones, name).toEqual(EYES[EYES_OF[id] ?? '']);
     }
   });
 

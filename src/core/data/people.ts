@@ -762,6 +762,11 @@ export const AppearanceSchema = z
           .strict(),
       )
       .length(GREYING_STEPS),
+    /**
+     * Yeux du portrait (ADR 0024, § 2), par allèle du locus du rôle « eyes » : l'iris et son
+     * ombre, les palettes EYES de Portrait64, comme les cheveux ont leur rampe ici.
+     */
+    eyes: z.record(IdSchema, z.tuple([ColorSchema, ColorSchema])),
     fabrics: uniqueIds(
       z
         .object({
