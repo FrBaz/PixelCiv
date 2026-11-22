@@ -148,4 +148,15 @@ describe('crédits des portraits (AST-02, ADR 0023)', () => {
     );
     expect(section).toContain('aucun terme n’est ajouté'.replace('’', "'"));
   });
+
+  it('sont vérifiés par chaque build du jeu, qui construit l’atlas des portraits (ADR 0024)', () => {
+    // Le jeu charge le moteur des portraits par un import() dynamique, et le moteur importe le
+    // module de l'atlas : le build construit donc ce module, qui refuse de se construire sans le
+    // lien de Portrait64 dans CREDITS.md (tools/portrait-atlas.ts, vérifié par son test).
+    const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
+    expect(read('src/render/portraits.ts')).toContain("import('./portraitEngine')");
+    expect(read('src/render/portraitEngine.ts')).toMatch(/from 'virtual:portrait-atlas';/);
+    expect(read('src/app/main.ts')).toMatch(/from '\.\.\/render\/portraits';/);
+    expect(section).toContain('fiche');
+  });
 });
