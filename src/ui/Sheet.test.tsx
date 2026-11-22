@@ -53,6 +53,7 @@ function person(overrides: Partial<PersonView> = {}): PersonView {
     pregnant: false,
     children: [],
     siblings: [],
+    leads: false,
     ...overrides,
   };
 }

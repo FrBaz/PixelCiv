@@ -194,6 +194,7 @@ export function personView(
     children: list(childrenOf(people, id)),
     siblings: list(siblings),
     ...optional('group', record.alive ? groupSummary(state, groupId, groupList) : undefined),
+    leads: record.alive && state.society.groups.get(groupId)?.leader === id,
   };
 }
 

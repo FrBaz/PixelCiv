@@ -123,6 +123,19 @@ describe('fiches (tâche 2.10 ; IHM-02)', () => {
     expect(groupView(state, testData, 999)).toBeUndefined();
   });
 
+  it('dit de son seul meneur qu’il mène le groupe, et plus de lui une fois mort (protocole 10)', () => {
+    const state = testState();
+    const group = spawned(state, 12);
+    const members = groupMembers(state.people).get(group.id) ?? [];
+    const ids = members.map((slot) => state.people.get('id', slot));
+    const leading = ids.filter((id) => personView(state, testData, id)?.leads === true);
+    expect(leading).toEqual([group.leader]);
+    // Mort, il ne mène plus rien, même avant que le groupe se donne un autre meneur.
+    state.tick = 24;
+    state.people.remove(state.people.slotOf(group.leader) ?? -1, state.tick, 'accident');
+    expect(personView(state, testData, group.leader)?.leads).toBe(false);
+  });
+
   it("répond à une demande de fiche, et ne donne rien pour une cible qui n'existe pas", () => {
     const state = testState();
     const group = spawned(state);

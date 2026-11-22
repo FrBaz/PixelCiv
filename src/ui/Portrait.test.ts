@@ -51,6 +51,7 @@ function person(age: number, alleles: ReadonlyMap<string, string> = new Map()): 
     pregnant: false,
     children: [],
     siblings: [],
+    leads: false,
   };
 }
 
