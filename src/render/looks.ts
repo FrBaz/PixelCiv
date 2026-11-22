@@ -1,9 +1,10 @@
 /**
  * Tons d'un individu (tâche 2b.5, ADR 0016 ; REN-09) : sa palette de peau, ses cheveux au cran
  * de leur grisonnement, sa tenue et ses tissus, tirés des palettes de l'auteur que range
- * data/appearance.json. La carte (src/render/humans.ts) et le portrait (src/ui/Portrait.tsx) les
- * prennent ici, pour s'accorder : même palette de peau au même code de teint, mêmes cheveux,
- * même premier tissu. Aucune couleur n'est calculée : chaque ton est un ton des données.
+ * data/appearance.json. La carte (src/render/humans.ts) et le portrait (src/render/portraitLooks.ts,
+ * depuis 2b.9 celui de Portrait64) les prennent ici, pour s'accorder : même palette de peau au
+ * même code de teint, mêmes cheveux, même premier tissu porté. Aucune couleur n'est calculée ici :
+ * chaque ton est un ton des données.
  */
 import type { Appearance, BodyKind, Piece, Ramp4 } from '../core/data';
 import { GREY_LEVELS } from '../core/visual';
@@ -91,9 +92,9 @@ export function fabricTones(
 
 /**
  * Le tissu qui porte la couleur d'une tenue : celui de sa première pièce, pour une femme, sur la
- * palette de peau `palette`, ou tel quel sans palette. Le portrait le prend, jusqu'à 2b.9, sur sa
- * palette de peau, pour l'habit ; la bannière d'un groupe, tel que le porte le plus grand nombre
- * de ses membres (bannerFabric).
+ * palette de peau `palette`, ou tel quel sans palette. La bannière d'un groupe le prend, tel que
+ * le porte le plus grand nombre de ses membres (bannerFabric) ; le portrait prend le premier tissu
+ * de la tenue de son corps, tel qu'il le porte (src/render/portraitLooks.ts).
  */
 export function outfitColor(
   appearance: Appearance,

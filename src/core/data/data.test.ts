@@ -35,11 +35,9 @@ import {
 } from './fauna';
 import {
   AppearanceSchema,
-  FACE_BOUNDS,
   GeneticsSchema,
   geneRoles,
   NomadsSchema,
-  NOSE_BOUNDS,
   SpeciesSchema,
   type Nomads,
 } from './people';
@@ -487,80 +485,29 @@ describe('rôles des gènes et formes des allèles (D-6, A-10, W-12)', () => {
     expect(problems(unknown).at(0)).toMatch(/^loci\.0\.role : /);
   });
 
-  it('refuse un allèle de visage ou de nez sans forme, et des cheveux colorés hors de leurs rampes', () => {
-    const faceless = withLocus('face', (locus) => ({
+  it('refuse un paramètre de dessin dans un allèle : tons et formes sont dans d’autres fichiers', () => {
+    // Les tons des yeux et des cheveux sont dans data/appearance.json, ce que le portrait fait
+    // du visage et du nez dans data/portraits.json (ADR 0024) : une seule source par allèle.
+    const colored = withLocus('eyes', (locus) => ({
+      ...locus,
+      alleles: locus.alleles.map((allele, index) =>
+        index === 0 ? { ...allele, color: '#5b3a1e' } : allele,
+      ),
+    }));
+    expect(problems(colored)).toEqual(['loci.0.alleles.0 : Unrecognized key: "color"']);
+    const shaped = withLocus('face', (locus) => ({
+      ...locus,
+      alleles: locus.alleles.map((allele, index) =>
+        index === 1 ? { ...allele, face: { width: 12, height: 16, power: 2, jaw: 0.2 } } : allele,
+      ),
+    }));
+    expect(problems(shaped)).toEqual(['loci.2.alleles.1 : Unrecognized key: "face"']);
+    // Un allèle de plus, sans paramètre, se valide : son dessin vient des autres fichiers.
+    const heart = withLocus('face', (locus) => ({
       ...locus,
       alleles: [...locus.alleles, { id: 'heart', name: 'gene.face.oval', dominance: 0 }],
     }));
-    expect(problems(faceless)).toEqual(['loci.2.alleles.4.face : demandé par le rôle face']);
-    const noseless = withLocus('nose', (locus) => ({
-      ...locus,
-      alleles: locus.alleles.map((allele, index) =>
-        index === 1 ? { ...allele, nose: undefined } : allele,
-      ),
-    }));
-    expect(problems(noseless)).toEqual(['loci.3.alleles.1.nose : demandé par le rôle nose']);
-    // Les tons des cheveux sont dans data/appearance.json, une seule source par allèle.
-    const colored = withLocus('hair', (locus) => ({
-      ...locus,
-      alleles: locus.alleles.map((allele) => ({ ...allele, color: '#1f1b19' })),
-    }));
-    expect(problems(colored)).toHaveLength(4);
-    expect(problems(colored).at(0)).toBe('loci.1.alleles.0.color : sans emploi pour le rôle hair');
-    // Une forme hors de son rôle, ou hors des bornes du portrait.
-    const misplaced = withLocus('eyes', (locus) => ({
-      ...locus,
-      alleles: locus.alleles.map((allele, index) =>
-        index === 0 ? { ...allele, face: { width: 12, height: 16, power: 2, jaw: 0.2 } } : allele,
-      ),
-    }));
-    expect(problems(misplaced)).toEqual(['loci.0.alleles.0.face : sans emploi pour le rôle eyes']);
-    const roleless = withLocus('eyes', ({ role: _role, ...locus }) => locus);
-    expect(problems(roleless)).toContain(
-      'loci.0.alleles.0.color : sans emploi pour un locus sans rôle',
-    );
-  });
-
-  it('borne les formes à ce que le portrait sait dessiner', () => {
-    /** Les problèmes d'une forme donnée au premier allèle du visage, ou du nez. */
-    const shaped = (role: 'face' | 'nose', shape: object) =>
-      problems(
-        withLocus(role, (locus) => ({
-          ...locus,
-          alleles: locus.alleles.map((allele, index) =>
-            index === 0 ? { ...allele, [role]: { ...allele[role], ...shape } } : allele,
-          ),
-        })),
-      );
-    const { width, height, jaw } = FACE_BOUNDS;
-    for (const shape of [
-      { width: width[0], height: height[0], power: 4, jaw: jaw[1] },
-      { width: width[1], height: height[1], power: 2, jaw: jaw[0] },
-    ]) {
-      expect(shaped('face', shape)).toEqual([]);
-    }
-    for (const shape of [
-      { width: width[0] - 1 },
-      { width: width[1] + 1 },
-      { height: height[0] - 1 },
-      { height: height[1] + 1 },
-      { jaw: jaw[1] + 0.01 },
-      { jaw: -0.01 },
-      { power: 3 },
-      { width: 12.5 },
-    ]) {
-      expect(shaped('face', shape), JSON.stringify(shape)).toHaveLength(1);
-    }
-    const { length, wing } = NOSE_BOUNDS;
-    expect(shaped('nose', { length: length[1], wing: wing[1] })).toEqual([]);
-    for (const shape of [
-      { length: length[0] - 1 },
-      { length: length[1] + 1 },
-      { wing: wing[0] - 1 },
-      { wing: wing[1] + 1 },
-    ]) {
-      expect(shaped('nose', shape), JSON.stringify(shape)).toHaveLength(1);
-    }
+    expect(problems(heart)).toEqual([]);
   });
 });
 

@@ -72,24 +72,16 @@ export function decodeVisual(code: number): Visual {
 
 /**
  * Rôles de teinte des sources pixel art (AST-04, REN-09) : le caractère qui désigne chacun
- * dans une source (assets/pixel/), dans l'ordre de leur code.
+ * dans une source (assets/pixel/), dans l'ordre de leur code. Depuis 2b.9, le portrait est
+ * Portrait64 (ADR 0023) : seuls restent les rôles des icônes de la carte, contour et habit.
  */
-export const ROLE_CHARACTERS = '.oSszHhyCcxewm';
+export const ROLE_CHARACTERS = '.oCcx';
 
 /** Codes des rôles de teinte. */
 export const ROLE = {
   transparent: 0,
   outline: 1,
-  skinShadow: 2,
-  skin: 3,
-  skinLight: 4,
-  hairShadow: 5,
-  hair: 6,
-  hairLight: 7,
-  clothShadow: 8,
-  cloth: 9,
-  clothLight: 10,
-  eye: 11,
-  white: 12,
-  mouth: 13,
+  clothShadow: 2,
+  cloth: 3,
+  clothLight: 4,
 } as const;

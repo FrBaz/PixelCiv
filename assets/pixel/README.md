@@ -15,12 +15,9 @@ Au build, et au lancement du serveur de développement, `tools/pixel-atlas.ts` l
 |---|---|
 | `.` | transparent |
 | `o` | contour, pieds |
-| `S`, `s`, `z` | peau : ombre, base, lumière |
-| `H`, `h`, `y` | cheveux : ombre, base, lumière |
 | `C`, `c`, `x` | vêtement : ombre, base, lumière |
-| `e` | iris |
-| `w` | blanc (œil, dents) |
-| `m` | bouche |
+
+Les rôles de la peau, des cheveux, de l'iris, du blanc et de la bouche ne servaient qu'au portrait maison ; depuis que le portrait est Portrait64 (tâche 2b.9, ADR 0023), ils ne sont plus.
 
 ## Contenu
 

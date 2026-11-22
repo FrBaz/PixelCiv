@@ -6,13 +6,7 @@
  * 0024) ; et les âges de la vie de l'espèce changent d'un même pas la carte et les fiches.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  checkContent,
-  loadGameData,
-  type FaceShape,
-  type Genetics,
-  type Species,
-} from '../core/data';
+import { checkContent, loadGameData, type Genetics, type Species } from '../core/data';
 import { loadCatalog, loadSettings } from '../core/data/catalog';
 import {
   AppearanceSchema,
@@ -40,9 +34,6 @@ import { expand, findAll, textOf } from '../ui/testing';
 
 const data = loadGameData();
 
-/** Un visage en cœur, inconnu du code : sa forme est sa seule description. */
-const HEART: FaceShape = { width: 13, height: 16, power: 2, jaw: 0.45 };
-
 /**
  * Les fichiers de data/, tels qu'un auteur de contenu les changerait : un allèle de visage
  * « en cœur », que data/portraits.json dessine de la mâchoire « large » de Portrait64, et une
@@ -58,10 +49,7 @@ function editedContent() {
       locus === faceLocus
         ? {
             ...locus,
-            alleles: [
-              ...locus.alleles,
-              { id: 'heart', name: 'gene.face.oval', dominance: 3, face: HEART },
-            ],
+            alleles: [...locus.alleles, { id: 'heart', name: 'gene.face.oval', dominance: 3 }],
           }
         : locus,
     ),
