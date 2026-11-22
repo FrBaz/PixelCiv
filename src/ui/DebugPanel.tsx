@@ -163,6 +163,19 @@ export function DebugPanel() {
           }),
     ],
     [
+      'debug.portraits',
+      info?.portraits === undefined
+        ? t('debug.unavailable')
+        : t('debug.portraitsValue', {
+            status: t(`debug.portraits.${info.portraits.status}`),
+            cached: info.portraits.cached,
+            kib: round(info.portraits.bytes / 1024),
+            load: round(info.portraits.loadMs ?? 0, 1),
+            last: round(info.portraits.lastMs ?? 0, 2),
+            failures: info.portraits.failures,
+          }),
+    ],
+    [
       'debug.memory',
       info?.memoryMb === undefined
         ? t('debug.unavailable')

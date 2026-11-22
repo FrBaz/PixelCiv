@@ -88,6 +88,44 @@ export function chooseRig(atlas: PortraitAtlas, config: Portrait64Config): strin
   throw new Error('aucun gabarit ne convient à la configuration');
 }
 
+/**
+ * Le compositeur tire-t-il des taches pour cette configuration ? Oui si elle en veut et que son
+ * gabarit n'en a pas de dessinées : la femme et le bébé ont les leurs, que la graine ne change pas
+ * (composer._details).
+ */
+function drawsFreckles(
+  atlas: PortraitAtlas,
+  rig: Portrait64Rig,
+  config: Portrait64Config,
+): boolean {
+  const group = atlas.groups.freckles;
+  const authored = rig.parts.some((part) => part.group === group) && !rig.cleared.includes(group);
+  return config.freckles && !authored;
+}
+
+/**
+ * La graine que le portrait emploie vraiment : celle de la configuration si le compositeur tire
+ * des taches, 0 sinon (facultatif 3 de la critique de 2b.9). Deux configurations qui ne diffèrent
+ * que par une graine sans emploi donnent le même portrait.
+ */
+export function effectiveSeed(atlas: PortraitAtlas, config: Portrait64Config): number {
+  const rig = entryOf(atlas.rigs, chooseRig(atlas, config));
+  return rig !== undefined && drawsFreckles(atlas, rig, config) ? config.seed : 0;
+}
+
+/**
+ * La clé canonique d'une configuration : ses choix dans l'ordre des données, ses accessoires
+ * triés, ses taches et sa graine effective. Deux configurations de même clé donnent le même
+ * portrait, aux mêmes palettes ; le cache des portraits (src/render/portraits.ts) la prend, avec
+ * les identifiants des palettes, sans recopier la règle des taches.
+ */
+export function portraitKey(atlas: PortraitAtlas, config: Portrait64Config): string {
+  const choices = CHOICE_FIELDS.map((field) => String(fieldOf(config, field)));
+  const accessories = [...config.accessories].sort();
+  const freckles = config.freckles ? 1 : 0;
+  return [...choices, accessories.join('+'), freckles, effectiveSeed(atlas, config)].join('|');
+}
+
 const pad2 = (value: number) => String(value).padStart(2, '0');
 
 /** Une coiffure de la bibliothèque, ajustée au crâne du gabarit (composer._hair). */
@@ -358,8 +396,7 @@ function render(
             .filter(({ name }) => groups.headMask.some((term) => name.includes(term)))
             .map(({ image }) => image),
         );
-        const authored = (refs.get(groups.freckles) ?? []).length > 0;
-        const drawFreckles = config.freckles && !authored;
+        const drawFreckles = drawsFreckles(atlas, rig, config);
         const wrinkles = entryOf(rig.drawn.wrinkles, config.wrinkles);
         const scar = entryOf(rig.drawn.scar, config.scar);
         if (!drawFreckles && wrinkles === undefined && scar === undefined) break;

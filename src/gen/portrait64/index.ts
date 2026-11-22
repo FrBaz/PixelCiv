@@ -7,11 +7,14 @@ export { composeLayers, toBytes } from './canvas';
 export {
   chooseRig,
   composePortrait,
+  effectiveSeed,
+  portraitKey,
   probePortrait,
   renderLayers,
   validateConfig,
   type PortraitProbe,
 } from './compose';
+export { genomeSeed, portraitConfig, type PortraitAges, type PortraitSubject } from './config';
 export { anchorsOf, colorTable, evaluateRecipe, irisColors, parseColor } from './recipes';
 export type {
   ComposeOptions,

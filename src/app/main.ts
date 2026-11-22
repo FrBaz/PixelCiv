@@ -34,6 +34,7 @@ import { FINGER_SLOP, POINTER_SLOP } from '../render/crowd';
 import { PeopleLayer, stepDuration } from '../render/people';
 import { DECOR_ATLAS, DecorSource } from '../render/decor';
 import { FAUNA_ATLAS, FaunaLayer } from '../render/fauna';
+import { portraits, preloadWhenIdle } from '../render/portraits';
 import { previewPixels } from '../render/preview';
 import { SPAWN_COUNT } from '../sim/commands';
 import { walkCost } from '../sim/terrain';
@@ -585,6 +586,7 @@ async function main(): Promise<void> {
       decorChunks: decor?.stats.chunksBuilt,
       decorBuildMs: decor?.stats.buildMs,
       faunaDrawn: game?.stats.drawn,
+      portraits: portraits.stats(),
     };
     refreshInspected();
     // La fiche ouverte suit la vie de l'individu ou du groupe, chaque seconde, sauf si une
@@ -674,6 +676,8 @@ async function main(): Promise<void> {
         if (at.length === 2 && at.every(Number.isFinite)) {
           controls.aim(((at[0] ?? 0) + 0.5) * TILE_PX, ((at[1] ?? 0) + 0.5) * TILE_PX);
         }
+        // Le moteur des portraits se charge au repos, le monde affiché (ADR 0024, § 3).
+        preloadWhenIdle();
         time.value = message.time;
         clock.reset(message.time, performance.now());
         shownIndex = dayIndex(message.time);

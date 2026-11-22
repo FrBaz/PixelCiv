@@ -5,7 +5,14 @@ import { roundHalfEven } from '../../core/dmath';
 import { Portrait64Schema } from '../../core/data/portrait64';
 import { atlasFromBoxes, atlasFromLayers, entryOf } from './atlas';
 import { packRgb, unpackRgb } from './canvas';
-import { chooseRig, composePortrait, probePortrait, validateConfig } from './compose';
+import {
+  chooseRig,
+  composePortrait,
+  effectiveSeed,
+  portraitKey,
+  probePortrait,
+  validateConfig,
+} from './compose';
 import { anchorsOf, colorTable, parseColor } from './recipes';
 import type { Portrait64Config, Portrait64Palettes, Rgb } from './types';
 
@@ -220,5 +227,29 @@ describe('portraits composés depuis le module de l’atlas (virtual:portrait-at
     const first = composePortrait(full, rig.defaults, palettes);
     expect(composePortrait(red, rig.defaults, palettes)).not.toEqual(first);
     expect(composePortrait(full, rig.defaults, palettes)).toEqual(first);
+  });
+
+  it('donne une même clé à deux configurations qui ne diffèrent que par une graine sans emploi', () => {
+    // Facultatif 3 de la critique : la graine ne compte que si des taches sont tirées, c'est-à-dire
+    // voulues par un gabarit qui n'en a pas de dessinées (la femme et le bébé ont les leurs).
+    const tried: string[] = [];
+    for (const [name, rig] of Object.entries(full.rigs)) {
+      for (const freckles of [false, true]) {
+        const one = { ...rig.defaults, freckles, seed: 1 };
+        const two = { ...one, seed: 2 };
+        const same = portraitKey(full, one) === portraitKey(full, two);
+        const pixels = composePortrait(full, one, palettes);
+        expect(composePortrait(full, two, palettes).every((v, i) => v === pixels[i])).toBe(same);
+        expect(effectiveSeed(full, two)).toBe(same ? 0 : 2);
+        if (!same) tried.push(name);
+      }
+    }
+    expect(tried.sort()).toEqual(['adult', 'elder', 'youth']);
+    // Ni l'ordre des accessoires ni un champ hors des choix ne changent la clé.
+    const base = full.rigs.adult.defaults;
+    const both = { ...base, accessories: ['chapeau', 'collier'] };
+    const swapped = { ...base, accessories: ['collier', 'chapeau'] };
+    expect(portraitKey(full, both)).toBe(portraitKey(full, swapped));
+    expect(portraitKey(full, { ...base, nose: 'large' })).not.toBe(portraitKey(full, base));
   });
 });
