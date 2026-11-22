@@ -9,11 +9,13 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import { portraitOptionProblems, type Portraits } from '../src/core/data/portraits';
 import { BOX_FIELDS, unfoldBox } from '../src/gen/portrait64/atlas';
 import {
   boxOf,
   buildPortraitModule,
   checkPortraitSources,
+  loadPortraits,
   loadPortraitSources,
   portraitModuleSource,
 } from './portrait-atlas';
@@ -109,13 +111,69 @@ describe('module de l’atlas des portraits (virtual:portrait-atlas)', () => {
   it('ne se construit pas sans le crédit de Portrait64 dans CREDITS.md (ADR 0008)', () => {
     const copy = mkdtempSync(join(tmpdir(), 'pixelciv-portraits-'));
     try {
-      cpSync(join(root, 'data/portrait64.json'), join(copy, 'data/portrait64.json'));
+      for (const file of ['data/portrait64.json', 'data/portraits.json']) {
+        cpSync(join(root, file), join(copy, file));
+      }
       cpSync(join(root, 'assets/portraits'), join(copy, 'assets/portraits'), { recursive: true });
       const credits = readFileSync(join(root, 'CREDITS.md'), 'utf8');
       writeFileSync(join(copy, 'CREDITS.md'), credits);
       expect(portraitModuleSource(copy)).toMatch(/^export default /);
       writeFileSync(join(copy, 'CREDITS.md'), credits.replaceAll(sources.data.source.url, ''));
       expect(() => buildPortraitModule(copy)).toThrow(/CREDITS\.md ne cite pas Portrait64/);
+    } finally {
+      rmSync(copy, { recursive: true, force: true });
+    }
+  });
+
+  it('refuse une option de data/portraits.json que Portrait64 n’a pas, ou sans calque dans son gabarit (ADR 0024)', () => {
+    const portraits = loadPortraits(root);
+    const data = sources.data;
+    expect(portraitOptionProblems(portraits, data)).toEqual([]);
+    const problems = (change: (copy: Portraits) => void) => {
+      const copy = structuredClone(portraits);
+      change(copy);
+      return portraitOptionProblems(copy, data);
+    };
+    expect(
+      problems((copy) => {
+        copy.style.hairstyles.adult = { female: { perruque: 1 }, male: { court: 1 } };
+      }),
+    ).toEqual(['data/portraits.json : hairstyle : option inconnue « perruque »']);
+    expect(
+      problems((copy) => {
+        copy.ranks.leader = { accessories: ['couronne'] };
+      }),
+    ).toEqual(['data/portraits.json : accessoire inconnu « couronne »']);
+    expect(
+      problems((copy) => {
+        copy.genes.face = { field: 'hairstyle', alleles: { oval: 'court' } };
+      }),
+    ).toContain(
+      'data/portraits.json : hairstyle : champ réglé par la configuration, pas par un gène',
+    );
+    expect(
+      problems((copy) => {
+        delete copy.drawn.ears;
+      }),
+    ).toEqual(['data/portraits.json : ears : choix de Portrait64 que rien ne règle']);
+    // Un trait que le gabarit du bébé n'a pas, quand les données le permettent au bébé.
+    const toddler = structuredClone(data);
+    const eyes = toddler.rigs.toddler.features.eyes;
+    delete eyes['bridés'];
+    expect(portraitOptionProblems(portraits, toddler)).toEqual([
+      'data/portraits.json : eyes « bridés » : sans calque dans le gabarit toddler (baby)',
+    ]);
+    // Le build le refuse.
+    const copy = mkdtempSync(join(tmpdir(), 'pixelciv-portraits-'));
+    try {
+      for (const file of ['data/portrait64.json', 'CREDITS.md']) {
+        cpSync(join(root, file), join(copy, file));
+      }
+      cpSync(join(root, 'assets/portraits'), join(copy, 'assets/portraits'), { recursive: true });
+      const broken = structuredClone(portraits);
+      broken.style.clothing.male = 'toge';
+      writeFileSync(join(copy, 'data/portraits.json'), JSON.stringify(broken));
+      expect(() => buildPortraitModule(copy)).toThrow(/clothing : option inconnue « toge »/);
     } finally {
       rmSync(copy, { recursive: true, force: true });
     }

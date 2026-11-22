@@ -23,6 +23,7 @@ import {
 } from './activities';
 import { DecorSchema, FloraLookSchema } from './decor';
 import { MAX_RECIPE_DEPTH, Portrait64Schema, type Recipe } from './portrait64';
+import { PortraitsSchema, type Portraits } from './portraits';
 import {
   FaunaFileSchema,
   FaunaListSchema,
@@ -2026,5 +2027,127 @@ describe('Portrait64 : data/portrait64.json (ADR 0023)', () => {
         data.layers[0].file = 'portrait64/../../secret.png';
       }),
     ).toMatch(/chemin sorti/);
+  });
+});
+
+describe('portrait d’un individu : data/portraits.json (ADR 0024)', () => {
+  const data = loadGameData();
+  const original = data.portraits;
+  /** Les messages du refus d'une copie que `change` a modifiée. */
+  const refusal = (change: (copy: Record<string, unknown> & Portraits) => void): string => {
+    const copy = structuredClone(original) as Record<string, unknown> & Portraits;
+    change(copy);
+    const result = PortraitsSchema.safeParse(copy);
+    return result.success ? '' : result.error.issues.map((issue) => issue.message).join(' | ');
+  };
+  /** Les problèmes de cohérence d'une copie (portraits et génétique) que `change` a modifiée. */
+  const problems = (change: (copy: GameData) => void): string[] => {
+    const copy = {
+      ...data,
+      portraits: structuredClone(data.portraits),
+      genetics: structuredClone(data.genetics),
+    };
+    change(copy);
+    return checkContent(copy);
+  };
+
+  it('est valide, et cohérent avec les autres fichiers', () => {
+    expect(PortraitsSchema.parse(structuredClone(original))).toEqual(original);
+    expect(checkContent(data)).toEqual([]);
+    expect(Object.keys(original.outfits).sort()).toEqual(
+      data.appearance.outfits.map((outfit) => outfit.id).sort(),
+    );
+  });
+
+  it('refuse un poids nul ou négatif, une table vide, un bijou en double, une clé inconnue', () => {
+    expect(
+      refusal((copy) => {
+        copy.style.beards = { aucune: 0 };
+      }),
+    ).toMatch(/too_small|>0|positi|Too small/i);
+    expect(
+      refusal((copy) => {
+        copy.style.beards = { aucune: -1 };
+      }),
+    ).not.toBe('');
+    expect(
+      refusal((copy) => {
+        copy.style.beards = {};
+      }),
+    ).toBe('au moins une option');
+    expect(
+      refusal((copy) => {
+        copy.style.jewels.female = [{ items: ['collier', 'collier'], weight: 1 }];
+      }),
+    ).toBe('bijou en double');
+    expect(
+      refusal((copy) => {
+        copy.titles = {};
+      }),
+    ).toMatch(/titles/);
+    expect(
+      refusal((copy) => {
+        copy.baldness.share = 1.5;
+      }),
+    ).not.toBe('');
+  });
+
+  it('refuse un champ de Portrait64 réglé à la fois par un gène et par un tirage', () => {
+    expect(
+      refusal((copy) => {
+        copy.drawn.nose = { female: { droit: 1 }, male: { droit: 1 } };
+      }),
+    ).toBe('nose réglé deux fois : le gène nose et un tirage');
+  });
+
+  it('relève une tenue sans style, des coiffures sans classe d’âge, un locus ou un allèle inconnus', () => {
+    expect(
+      problems((copy) => {
+        delete copy.portraits.outfits.furs;
+      }),
+    ).toEqual(['data/portraits.json (tenues) : manquent furs']);
+    expect(
+      problems((copy) => {
+        delete copy.portraits.style.hairstyles.child;
+      }),
+    ).toEqual(['data/portraits.json (coiffures du style) : manquent child']);
+    expect(
+      problems((copy) => {
+        copy.portraits.genes.tail = { field: 'ears', alleles: {} };
+      }),
+    ).toEqual(['data/portraits.json (gènes) : rôle inconnu tail']);
+    expect(
+      problems((copy) => {
+        const face = copy.portraits.genes.face;
+        face.alleles = { ...face.alleles, heart: 'rond' };
+      }),
+    ).toEqual(['data/portraits.json (allèles du rôle face) : inconnus heart']);
+  });
+
+  it('relève un allèle sans option, une palette de peau ou une classe d’âge inconnues', () => {
+    expect(
+      problems((copy) => {
+        const face = copy.genetics.loci.find((locus) => locus.role === 'face');
+        const first = face?.alleles[0];
+        if (face !== undefined && first !== undefined) {
+          face.alleles.push({ ...first, id: 'heart', name: first.name });
+        }
+      }),
+    ).toEqual(['data/portraits.json (allèles du rôle face) : manquent heart']);
+    expect(
+      problems((copy) => {
+        copy.portraits.freckles.blue = 0.5;
+      }),
+    ).toEqual(['data/portraits.json (taches) : palettes de peau inconnues blue']);
+    expect(
+      problems((copy) => {
+        copy.portraits.style.jewels.stages = ['adult', 'ancient'];
+      }),
+    ).toEqual(['data/portraits.json (bijoux du style) : classes d’âge inconnues ancient']);
+    expect(
+      problems((copy) => {
+        copy.portraits.lightWrinkles.from = 'chin';
+      }),
+    ).toEqual(["data/portraits.json (rides) : human n'a pas d'âge des rides « chin »"]);
   });
 });

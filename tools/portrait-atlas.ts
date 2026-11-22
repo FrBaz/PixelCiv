@@ -10,10 +10,12 @@
  * src/gen/portrait64/, déplie les boîtes (atlasFromBoxes).
  *
  * Le build échoue si les données sont fausses, si un calque manque ou emploie un rôle que sa
- * table ne déclare pas, ou si CREDITS.md ne cite pas Portrait64 (AST-02, ADR 0008).
+ * table ne déclare pas, si data/portraits.json (la configuration d'un individu, ADR 0024) nomme
+ * une option ou un accessoire que Portrait64 n'a pas, ou un trait sans calque dans le gabarit qui
+ * le tire, ou si CREDITS.md ne cite pas Portrait64 (AST-02, ADR 0008).
  *
- * Ce module n'importe du jeu que le schéma (qui n'importe que zod) : la configuration de Vite le
- * charge, et son chargeur exige l'extension des imports relatifs.
+ * Ce module n'importe du jeu que les schémas (qui n'importent que zod) : la configuration de Vite
+ * le charge, et son chargeur exige l'extension des imports relatifs.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,6 +25,11 @@ import {
   Portrait64Schema,
   type Portrait64Data,
 } from '../src/core/data/portrait64.ts';
+import {
+  portraitOptionProblems,
+  PortraitsSchema,
+  type Portraits,
+} from '../src/core/data/portraits.ts';
 import { decodeIndexed } from './png.ts';
 
 /** Les données et les calques décodés, un octet par pixel. */
@@ -55,6 +62,19 @@ export function loadPortrait64(root: string): Portrait64Data {
       .slice(0, 10)
       .map((issue) => `${issue.path.join('.')} : ${issue.message}`);
     throw new Error(`data/portrait64.json :\n${issues.join('\n')}`);
+  }
+  return parsed.data;
+}
+
+/** Lit et valide data/portraits.json, la configuration du portrait d'un individu (ADR 0024). */
+export function loadPortraits(root: string): Portraits {
+  const raw: unknown = JSON.parse(readFileSync(join(root, 'data/portraits.json'), 'utf8'));
+  const parsed = PortraitsSchema.safeParse(raw);
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .slice(0, 10)
+      .map((issue) => `${issue.path.join('.')} : ${issue.message}`);
+    throw new Error(`data/portraits.json :\n${issues.join('\n')}`);
   }
   return parsed.data;
 }
@@ -173,6 +193,7 @@ export function boxOf(layer: Uint8Array): [number, number, number, number] {
 export function buildPortraitModule(root: string): PortraitAtlasModule {
   const sources = loadPortraitSources(root);
   const problems = checkPortraitSources(sources);
+  problems.push(...portraitOptionProblems(loadPortraits(root), sources.data));
   if (!portraitCredited(root, sources.data)) {
     problems.push(`CREDITS.md ne cite pas Portrait64 : ${sources.data.source.url} (ADR 0008)`);
   }
@@ -209,12 +230,14 @@ export function portraitModuleSource(root: string): string {
 
 /**
  * Extension de Vite : le module virtuel de l'atlas des portraits, refait quand un calque,
- * data/portrait64.json ou CREDITS.md change ; en développement, la page se recharge alors.
+ * data/portrait64.json, data/portraits.json ou CREDITS.md change ; en développement, la page se
+ * recharge alors.
  */
 export function portraitAtlas(root: string): Plugin {
   const watched = (path: string) =>
     path.includes('/assets/portraits/') ||
     path.endsWith('/data/portrait64.json') ||
+    path.endsWith('/data/portraits.json') ||
     path.endsWith('/CREDITS.md');
   return {
     name: 'pixelciv-portrait-atlas',
@@ -223,7 +246,7 @@ export function portraitAtlas(root: string): Plugin {
     },
     load(id) {
       if (id !== RESOLVED) return undefined;
-      for (const file of ['data/portrait64.json', 'CREDITS.md']) {
+      for (const file of ['data/portrait64.json', 'data/portraits.json', 'CREDITS.md']) {
         this.addWatchFile(join(root, file));
       }
       for (const { file } of loadPortrait64(root).layers) {

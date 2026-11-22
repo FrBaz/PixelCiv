@@ -1,0 +1,110 @@
+{
+  "none": { "beard": "aucune", "wrinkles": "aucune", "scar": "aucune" },
+  "bodies": {
+    "baby": {
+      "female": { "age": "0-3", "sex": "female" },
+      "male": { "age": "0-3", "sex": "male" }
+    },
+    "child": {
+      "female": { "age": "3-15", "sex": "female" },
+      "male": { "age": "3-15", "sex": "male" }
+    },
+    "adult": {
+      "female": { "age": "15+", "sex": "female" },
+      "male": { "age": "15+", "sex": "male" }
+    },
+    "elder": {
+      "female": { "age": "15+", "sex": "male", "wrinkles": "marquees" },
+      "male": { "age": "15+", "sex": "male", "wrinkles": "marquees" }
+    }
+  },
+  "lightWrinkles": { "from": "forehead", "option": "legeres" },
+  "genes": {
+    "face": {
+      "field": "jaw",
+      "alleles": { "oval": "ovale", "round": "rond", "square": "carre", "long": "pointu" }
+    },
+    "nose": {
+      "field": "nose",
+      "alleles": { "straight": "droit", "broad": "large", "aquiline": "aquilin", "small": "petit" }
+    }
+  },
+  "drawn": {
+    "eyes": {
+      "female": { "amande": 4, "ronds": 2, "tombants": 2, "etroits": 1, "bridés": 1 },
+      "male": { "amande": 4, "ronds": 2, "tombants": 2, "etroits": 1, "bridés": 1 }
+    },
+    "eyebrows": {
+      "female": { "naturels": 3, "fins": 3, "arques": 3, "droits": 1, "epais": 1 },
+      "male": { "naturels": 4, "epais": 3, "droits": 2, "fins": 1, "arques": 1 }
+    },
+    "mouth": {
+      "female": { "neutre": 3, "sourire": 3, "levres": 2, "serieuse": 2, "large_sourire": 1 },
+      "male": { "neutre": 4, "sourire": 3, "serieuse": 3, "large_sourire": 1 }
+    },
+    "ears": {
+      "female": { "normales": 5, "petites": 2, "grandes": 2, "decollees": 1 },
+      "male": { "normales": 5, "petites": 2, "grandes": 2, "decollees": 1 }
+    }
+  },
+  "style": {
+    "clothing": { "female": "tunique", "male": "tunique" },
+    "hairstyles": {
+      "baby": {
+        "female": { "court": 2, "boucle": 2, "carre": 1, "herisse": 1 },
+        "male": { "court": 3, "herisse": 2, "boucle": 1 }
+      },
+      "child": {
+        "female": { "long": 3, "tresse": 3, "carre": 2, "boucle": 2, "court": 1 },
+        "male": { "court": 3, "herisse": 3, "boucle": 1, "carre": 1, "long": 1 }
+      },
+      "adult": {
+        "female": { "long": 3, "tresse": 3, "carre": 2, "boucle": 2, "court": 1 },
+        "male": {
+          "court": 4,
+          "herisse": 2,
+          "boucle": 1,
+          "carre": 1,
+          "long": 1,
+          "tresse": 1,
+          "rase": 1
+        }
+      },
+      "elder": {
+        "female": { "carre": 3, "boucle": 2, "court": 2, "long": 1, "tresse": 1 },
+        "male": { "court": 3, "herisse": 1, "boucle": 1, "carre": 1, "long": 1, "rase": 1 }
+      }
+    },
+    "beards": { "aucune": 3, "barbe_courte": 3, "barbe_longue": 2, "bouc": 1, "moustache": 1 },
+    "jewels": {
+      "stages": ["adult", "elder"],
+      "female": [
+        { "items": [], "weight": 3 },
+        { "items": ["boucles"], "weight": 3 },
+        { "items": ["collier"], "weight": 1 },
+        { "items": ["boucles", "collier"], "weight": 1 }
+      ],
+      "male": [
+        { "items": [], "weight": 6 },
+        { "items": ["collier"], "weight": 1 },
+        { "items": ["boucles"], "weight": 1 }
+      ]
+    }
+  },
+  "outfits": {
+    "tunic": { "clothing": { "female": "tunique", "male": "tunique" } },
+    "loincloth": { "clothing": { "female": "tunique", "male": "tunique" } },
+    "furs": {
+      "clothing": { "female": "capuche", "male": "capuche" },
+      "beards": { "barbe_longue": 3, "barbe_courte": 2, "aucune": 1 }
+    },
+    "robe": { "clothing": { "female": "robe", "male": "tunique" } },
+    "dyed": { "clothing": { "female": "chemise", "male": "chemise" } },
+    "wrap": { "clothing": { "female": "tunique", "male": "tunique" } },
+    "mantle": { "clothing": { "female": "capuche", "male": "capuche" } },
+    "sash": { "clothing": { "female": "chemise", "male": "chemise" } }
+  },
+  "baldness": { "share": 0.5, "hairstyle": "chauve" },
+  "freckles": { "xlight": 0.35, "light": 0.2, "medium": 0.08 },
+  "ranks": { "leader": { "accessories": ["diademe"] } }
+}

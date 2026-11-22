@@ -15,6 +15,7 @@ import {
 } from '../core/data';
 import { loadCatalog, loadSettings } from '../core/data/catalog';
 import { GeneticsSchema, geneRoles, SpeciesListSchema } from '../core/data/people';
+import { PortraitsSchema } from '../core/data/portraits';
 import { ageClass } from '../core/life';
 import { AGE_CLASSES, decodeVisual } from '../core/visual';
 import { portraitRoles } from '../gen/portrait';
@@ -37,8 +38,9 @@ const HEART: FaceShape = { width: 13, height: 16, power: 2, jaw: 0.45 };
 
 /**
  * Les fichiers de data/, tels qu'un auteur de contenu les changerait : un allèle de visage
- * « en cœur », et une sous-espèce des hautes terres, en tête de liste, qui le porte toujours.
- * Ils passent par les mêmes schémas que les données livrées.
+ * « en cœur », que data/portraits.json dessine de la mâchoire « large » de Portrait64, et une
+ * sous-espèce des hautes terres, en tête de liste, qui le porte toujours. Ils passent par les
+ * mêmes schémas que les données livrées.
  */
 function editedContent() {
   const faceLocus = data.genetics.loci.at(geneRoles(data.genetics).loci.face);
@@ -74,13 +76,21 @@ function editedContent() {
   const species = loadCatalog('variante de data/species.json', SpeciesListSchema, [
     { ...human, subspecies: [highland, ...human.subspecies.slice(0, 3)] } satisfies Species,
   ]);
-  return { genetics, species };
+  const face = data.portraits.genes.face;
+  const portraits = loadSettings('variante de data/portraits.json', PortraitsSchema, {
+    ...data.portraits,
+    genes: {
+      ...data.portraits.genes,
+      face: { ...face, alleles: { ...face.alleles, heart: 'large' } },
+    },
+  });
+  return { genetics, species, portraits };
 }
 
 describe('contenu en données : rien à coder pour une sous-espèce ou un allèle de visage', () => {
   it('se valide, vit, se dessine, se montre et se choisit', () => {
-    const { genetics, species } = editedContent();
-    expect(checkContent({ ...data, genetics, species })).toEqual([]);
+    const { genetics, species, portraits } = editedContent();
+    expect(checkContent({ ...data, genetics, species, portraits })).toEqual([]);
     const content: SimContent = { ...data, genetics, species };
 
     // L'outil d'apparition la propose, et la prend d'abord : elle est la première des données.
