@@ -12,3 +12,5 @@ assets/source/
 
 # Empreintes de Portrait64 rendues par Python (tools/portrait64-import/import.py), une entrée par ligne.
 tools/portrait64/reference.json
+# Échecs connus des invariants de Portrait64, réécrits par leur test (UPDATE_INVARIANTS=1).
+tools/portrait64/invariants-known.json

@@ -469,6 +469,11 @@ export interface PortraitProbe {
   /** Le groupe de chaque pixel : son rang dans `names` plus un, 0 où il est transparent. */
   readonly groups: Uint8Array;
   readonly names: readonly string[];
+  /**
+   * Les calques en mode sonde, dans l'ordre, cadrage compris : chaque pixel opaque porte le rôle
+   * dans son rouge et le code de son groupe (rang dans `names` plus un) dans son vert.
+   */
+  readonly layers: readonly Layer[];
 }
 
 /**
@@ -484,7 +489,8 @@ export function probePortrait(
   options: ComposeOptions = {},
 ): PortraitProbe {
   const probe = createProbe();
-  const image = composeLayers(render(atlas, config, palettes, options, probe).map((l) => l.image));
+  const layers = render(atlas, config, palettes, options, probe);
+  const image = composeLayers(layers.map((l) => l.image));
   const roles = new Uint8Array(PIXELS);
   const groups = new Uint8Array(PIXELS);
   for (let i = 0; i < PIXELS; i++) {
@@ -495,5 +501,5 @@ export function probePortrait(
   }
   const names: string[] = [];
   for (const [group, code] of probe.codes) names[code - 1] = group;
-  return { roles, groups, names };
+  return { roles, groups, names, layers };
 }
