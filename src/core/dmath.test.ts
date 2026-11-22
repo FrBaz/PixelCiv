@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cos, exp, log, pow, sin } from './dmath';
+import { cos, exp, log, pow, roundHalfEven, sin } from './dmath';
 import { Rng } from './rng';
 
 /** Écart en ulp entre deux doubles de même signe ou nuls. */
@@ -199,5 +199,47 @@ describe('valeurs particulières', () => {
     expect(pow(0.5, -1024)).toBe(Infinity);
     expect(pow(-2, 1025)).toBe(-Infinity);
     expect(pow(2, 1023)).toBe(2 ** 1023);
+  });
+});
+
+describe('roundHalfEven, le round() de Python (tâche 2b.9)', () => {
+  it('arrondit au pair les égalités, positives et négatives', () => {
+    // Valeurs que rend round() de Python 3.
+    const python: readonly (readonly [number, number])[] = [
+      [0.5, 0],
+      [1.5, 2],
+      [2.5, 2],
+      [3.5, 4],
+      [-0.5, 0],
+      [-1.5, -2],
+      [-2.5, -2],
+      [9.5, 10],
+      [10.5, 10],
+      [228 / 24, 10],
+    ];
+    for (const [value, expected] of python)
+      expect(roundHalfEven(value), String(value)).toBe(expected);
+  });
+
+  it('arrondit au plus proche hors des égalités, à un ulp près de la moitié', () => {
+    expect(roundHalfEven(0.49999999999999994)).toBe(0);
+    expect(roundHalfEven(0.5000000000000001)).toBe(1);
+    expect(roundHalfEven(2.4999999999999996)).toBe(2);
+    expect(roundHalfEven(-2.5000000000000004)).toBe(-3);
+    expect(roundHalfEven(1.2)).toBe(1);
+    expect(roundHalfEven(-1.7)).toBe(-2);
+  });
+
+  it('rend 0 et non −0, comme un entier de Python', () => {
+    for (const value of [-0, -0.4, -0.5, 0, 0.4])
+      expect(Object.is(roundHalfEven(value), 0)).toBe(true);
+  });
+
+  it('garde les grands entiers, et l’égalité juste sous 2^52', () => {
+    expect(roundHalfEven(2 ** 53)).toBe(2 ** 53);
+    expect(roundHalfEven(-(2 ** 53))).toBe(-(2 ** 53));
+    // 2^52 − 0,5 est représentable : son plancher est impair, l'égalité monte au pair.
+    expect(roundHalfEven(2 ** 52 - 0.5)).toBe(2 ** 52);
+    expect(roundHalfEven(2 ** 52 - 1.5)).toBe(2 ** 52 - 2);
   });
 });
