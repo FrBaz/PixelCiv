@@ -15,6 +15,7 @@ const content: SheetContent = {
   species: data.species.entries,
   genetics: data.genetics,
   appearance: data.appearance,
+  portraits: data.portraits,
 };
 const human = data.species.entries[0] ?? missing();
 

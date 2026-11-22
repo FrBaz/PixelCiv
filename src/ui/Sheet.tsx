@@ -5,7 +5,6 @@
  * en haut, son titre au focus (U-8, U-14) ; Échap la ferme, même quand le focus a quitté la
  * fiche, après un glisser sur la carte (escape.ts).
  */
-import type { Appearance, Genetics, Species } from '../core/data';
 import { DRAWN_TRAIT_ROLES } from '../core/data/people';
 import { isMinor } from '../core/life';
 import type {
@@ -16,6 +15,7 @@ import type {
   PersonView,
 } from '../core/protocol';
 import { ofName, t, tKey, type MessageKey } from '../i18n';
+import type { PortraitContent } from '../render/portraitLooks';
 import { formatDate } from './calendar';
 import { DialogFocus } from './dialog';
 import { Portrait } from './Portrait';
@@ -25,11 +25,11 @@ import { sheet, type Sheet, type UiActions } from './store';
  * Ce que les fiches et les portraits lisent des données : espèces et sous-espèces, leurs
  * âges, la génétique et ses rôles, les couleurs des portraits.
  */
-export interface SheetContent {
-  readonly species: readonly Species[];
-  readonly genetics: Genetics;
-  readonly appearance: Appearance;
-}
+/**
+ * Les données que lit la fiche : espèces, génétique, apparence, et la configuration des portraits
+ * (data/portraits.json, ADR 0024), celles du portrait d'un individu.
+ */
+export type SheetContent = PortraitContent;
 
 /**
  * « femme, 24 ans », « garçon, 6 ans », « nourrisson, 1 an » : selon la classe d'âge que

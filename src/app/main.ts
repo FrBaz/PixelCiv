@@ -868,6 +868,7 @@ async function main(): Promise<void> {
     species: data.species.entries,
     genetics: data.genetics,
     appearance: data.appearance,
+    portraits: data.portraits,
   };
   render(h(App, { actions, setup, creator, content }), uiElement);
   // Échap qu'aucun panneau n'a pris, le focus sur la carte par exemple : il ferme le panneau
