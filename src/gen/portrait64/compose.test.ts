@@ -5,9 +5,11 @@ import { atlasFromLayers } from './atlas';
 import { chooseRig, validateConfig } from './compose';
 import type { Portrait64Config } from './types';
 
-const { source: _source, layers: _layers, ...meta } = Portrait64Schema.parse(
-  JSON.parse(portrait64Raw),
-);
+const {
+  source: _source,
+  layers: _layers,
+  ...meta
+} = Portrait64Schema.parse(JSON.parse(portrait64Raw));
 const atlas = atlasFromLayers(meta, []);
 const adult: Portrait64Config = meta.rigs.adult.defaults;
 

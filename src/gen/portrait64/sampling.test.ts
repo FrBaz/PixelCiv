@@ -5,9 +5,11 @@ import { atlasFromLayers } from './atlas';
 import { packRgb, PIXELS, SIZE } from './canvas';
 import { interpolate, inverse, jaw, lerp, nearest, warp } from './sampling';
 
-const { source: _source, layers: _layers, ...meta } = Portrait64Schema.parse(
-  JSON.parse(portrait64Raw),
-);
+const {
+  source: _source,
+  layers: _layers,
+  ...meta
+} = Portrait64Schema.parse(JSON.parse(portrait64Raw));
 const atlas = atlasFromLayers(meta, []);
 
 describe('interpolations de Portrait64', () => {
@@ -61,7 +63,8 @@ describe('mâchoire (composer._jaw)', () => {
   const rig: Portrait64Rig = meta.rigs.adult;
   /** Une tête pleine, rangées 10 à 50, colonnes 20 à 44. */
   const head = new Uint32Array(PIXELS);
-  for (let y = 10; y <= 50; y++) for (let x = 20; x <= 44; x++) head[y * SIZE + x] = packRgb(x, y, 1);
+  for (let y = 10; y <= 50; y++)
+    for (let x = 20; x <= 44; x++) head[y * SIZE + x] = packRgb(x, y, 1);
   const width = (image: Uint32Array, y: number) => {
     let count = 0;
     for (let x = 0; x < SIZE; x++) if ((image[y * SIZE + x] ?? 0) !== 0) count++;
