@@ -119,3 +119,33 @@ describe('crédits du pack de sprites (AST-02, ADR 0016)', () => {
     expect(row).toContain('`sprites/humans/skin/`');
   });
 });
+
+describe('crédits des portraits (AST-02, ADR 0023)', () => {
+  const credits = readFileSync(path.join(root, 'CREDITS.md'), 'utf8');
+  const section = credits.split('\n## Portraits\n')[1]?.split('\n## ')[0] ?? '';
+  const portrait64 = JSON.parse(readFileSync(path.join(root, 'data/portrait64.json'), 'utf8')) as {
+    source: { title: string; author: string; url: string; commit: string };
+  };
+
+  it('nomment Portrait64, son auteur, son dépôt et son commit, dès son intégration', () => {
+    expect(section.startsWith('\nIntégré')).toBe(true);
+    const { title, author, url, commit } = portrait64.source;
+    for (const value of [title, author, url, commit]) expect(section).toContain(value);
+    // La ligne du tableau : titre, auteur, lien, licence, emplacement des calques.
+    const row = section.split('\n').find((line) => line.startsWith(`| ${title}`));
+    expect(row).toBeDefined();
+    expect(row).toContain(author);
+    expect(row).toContain(url);
+    expect(row).toContain('`assets/portraits/`');
+  });
+
+  it('n’inventent aucun terme de licence : le dépôt de l’auteur n’en a pas', () => {
+    const row = section.split('\n').find((line) => line.startsWith(`| ${portrait64.source.title}`));
+    const licence = row?.split('|')[4]?.trim();
+    expect(licence).toBe("dépôt de l'auteur du jeu, sans fichier de licence");
+    expect(section).not.toMatch(
+      /\b(MIT|Apache|GPL|LGPL|BSD|ISC|MPL|CC[- ]?BY|CC0|Creative Commons|Unlicense)\b|domaine public|licence libre/i,
+    );
+    expect(section).toContain('aucun terme n’est ajouté'.replace('’', "'"));
+  });
+});

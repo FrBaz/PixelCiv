@@ -15,6 +15,7 @@
     "tools",
     "src/render/human-atlas.d.ts",
     "src/render/decor-atlas.d.ts",
-    "src/render/fauna-atlas.d.ts"
+    "src/render/fauna-atlas.d.ts",
+    "src/render/portrait-atlas.d.ts"
   ]
 }

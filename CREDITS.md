@@ -16,6 +16,14 @@ Le jeu part des deux planches de base, `Male Skin1.png` et `Female Skin1.png`. I
 
 Les palettes de peau, de cheveux et de tissus que le jeu pose sur ces planches sont celles de l'auteur du jeu (`sprites/sprite_converter.ipynb`, et Portrait64), sous la licence du dépôt. Les mini-sprites de la tâche 2.9 ne servent plus (ADR 0016) ; les bannières des groupes restent dessinées pour le jeu (`assets/pixel/icons/`).
 
+## Portraits
+
+Intégré à la tâche 2b.9 (ADR 0023) : « Portrait64 », le générateur de portraits pixel art de l'auteur du jeu, dépôt FrBaz/AvatarGenerator, <https://github.com/FrBaz/AvatarGenerator>, au commit `cf1ab81`. Le jeu en reprend les calques indexés (`assets/portraits/portrait64/`), copiés, puis retouchés selon `tools/portrait64/divergences.json` (aucune retouche à ce jour) ; ses tables de rôles, ses recettes de couleurs et les réglages de ses gabarits (`data/portrait64.json`) ; il en cuit les tracés de Pillow en calques (`assets/portraits/drawn/`), le tout versé par `tools/portrait64-import/import.py`, et en porte le compositeur en TypeScript (`src/gen/portrait64/`). Le dépôt AvatarGenerator est celui de l'auteur du jeu : il n'a pas de fichier de licence, et aucun terme n'est ajouté ici (`docs/design/corrections-phase-2.md`). Le jeu publié nomme Portrait64 dans `licenses.txt`, jusqu'à l'écran des crédits (IHM-08).
+
+| Titre | Auteur | Lien | Licence | Emplacement |
+|---|---|---|---|---|
+| Portrait64 (AvatarGenerator, commit cf1ab81) | FrBaz, l'auteur du jeu | [GitHub](https://github.com/FrBaz/AvatarGenerator) | dépôt de l'auteur du jeu, sans fichier de licence | `assets/portraits/`, `data/portrait64.json` |
+
 ## Bibliothèques distribuées avec le jeu
 
 Ces bibliothèques font partie du jeu publié. Le build échoue si l'une d'elles manque ici ou si sa licence n'est pas admise, et il joint au jeu leurs textes de licence, dans `licenses.txt` (`tools/bundle-licenses.ts`, ADR 0008).

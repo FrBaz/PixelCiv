@@ -433,10 +433,26 @@ describe('bundleLicenses', () => {
 });
 
 describe('assets tiers dans l’avis de licence (AST-02, ADR 0016)', () => {
-  it('nomme chaque asset distribué, son auteur et son lien, après les bibliothèques', () => {
-    const asset = { title: 'Planches', author: 'Une autrice', url: 'https://example.org/pack' };
-    const notice = licenseNotice([], () => undefined, [asset]);
-    expect(notice).toContain('« Planches », de Une autrice : https://example.org/pack.');
+  it('nomme chaque asset distribué, son auteur, son lien et ce que le jeu en fait', () => {
+    const sheets = {
+      title: 'Planches',
+      author: 'Une autrice',
+      url: 'https://example.org/pack',
+      use: 'Le jeu en distribue les pixels.',
+    };
+    const layers = {
+      title: 'Calques',
+      author: 'Un auteur',
+      url: 'https://example.org/calques',
+      use: 'Le jeu en compose les calques.',
+    };
+    const notice = licenseNotice([], () => undefined, [sheets, layers]);
+    expect(notice).toContain(
+      '« Planches », de Une autrice : https://example.org/pack. Le jeu en distribue les pixels.',
+    );
+    expect(notice).toContain(
+      '« Calques », de Un auteur : https://example.org/calques. Le jeu en compose les calques.',
+    );
     expect(licenseNotice([], () => undefined)).not.toContain('Assets');
   });
 });
