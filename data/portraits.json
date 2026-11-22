@@ -71,7 +71,7 @@
         }
       },
       "elder": {
-        "female": { "carre": 3, "boucle": 2, "court": 2, "long": 1, "tresse": 1 },
+        "female": { "carre": 3, "boucle": 2, "long": 1, "tresse": 1 },
         "male": { "court": 3, "herisse": 1, "boucle": 1, "carre": 1, "long": 1, "rase": 1 }
       }
     },

@@ -56,7 +56,7 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
       ...reference.extension.map((item) => ({ rig: item.rig, config: extensionConfig(item) })),
       ...dataSamples(atlas, loadPortraits(root), reference.bases, ['adult', 'elder']),
     ]);
-    expect(list.length).toBe(2993);
+    expect(list.length).toBe(2979);
     const failures: Known = {
       iris: [],
       lunettes: [],
