@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Portrait64Schema } from '../../src/core/data/portrait64';
 import { atlasFromLayers } from '../../src/gen/portrait64/atlas';
 import { parseColor } from '../../src/gen/portrait64/recipes';
 import type {
@@ -14,7 +15,8 @@ import type {
   Portrait64Palettes,
   PortraitAtlas,
 } from '../../src/gen/portrait64/types';
-import { loadPortraitSources } from '../portrait-atlas';
+import { loadPortrait64, loadPortraitSources } from '../portrait-atlas';
+import { revertData, type Registry } from './registry';
 
 export const root = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -84,6 +86,24 @@ export function loadReference(): Reference {
 /** L'atlas tel que les données et les calques du dépôt le donnent. */
 export function loadAtlas(base = root): PortraitAtlas {
   const { data, layers } = loadPortraitSources(base);
+  const { source: _source, layers: _files, ...meta } = data;
+  return atlasFromLayers(meta, layers);
+}
+
+/** Le registre des écarts, tools/portrait64/divergences.json. */
+export function loadRegistry(base = root): Registry {
+  return JSON.parse(
+    readFileSync(join(base, 'tools/portrait64/divergences.json'), 'utf8'),
+  ) as Registry;
+}
+
+/**
+ * L'atlas de l'import fidèle : les données et les calques du dépôt, le registre des écarts défait
+ * (valeurs et calques d'origine). Il doit rendre chaque cas comme Python.
+ */
+export function loadFaithfulAtlas(base = root): PortraitAtlas {
+  const data = Portrait64Schema.parse(revertData(loadPortrait64(base), loadRegistry(base)));
+  const { layers } = loadPortraitSources(base, data);
   const { source: _source, layers: _files, ...meta } = data;
   return atlasFromLayers(meta, layers);
 }

@@ -19,34 +19,31 @@ import {
   loadPortraitSources,
   portraitModuleSource,
 } from './portrait-atlas';
+import { loadRegistry } from './portrait64/oracle';
+import { revertData } from './portrait64/registry';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const sha256 = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
-
-/** Les calques que le registre des écarts déclare retouchés. */
-function retouched(): Set<string> {
-  const registry = JSON.parse(
-    readFileSync(join(root, 'tools/portrait64/divergences.json'), 'utf8'),
-  ) as { entries: { layers?: { file: string }[] }[] };
-  return new Set(registry.entries.flatMap((entry) => (entry.layers ?? []).map((l) => l.file)));
-}
 
 describe('calques des portraits (ADR 0023)', () => {
   const sources = loadPortraitSources(root);
   const { data } = sources;
 
-  it('gardent chaque PNG tel que l’import l’a écrit, hors du registre des écarts', () => {
-    const kept = retouched();
+  it('gardent chaque PNG tel que l’import l’a écrit, et les retouches du registre des écarts', () => {
     const changed = data.layers
-      .filter(({ file }) => !kept.has(file))
       .filter(({ file, sha256: expected }) => {
         return sha256(readFileSync(join(root, 'assets/portraits', file))) !== expected;
       })
       .map(({ file }) => file);
     expect(changed).toEqual([]);
-    const copied = data.layers.filter(({ file }) => file.startsWith('portrait64/'));
-    expect(copied).toHaveLength(229);
-    expect(data.layers.filter(({ file }) => file.startsWith('drawn/'))).toHaveLength(57);
+    // Les retouches remplacent des calques de l'import ; défaites, elles rendent ses 229 PNG
+    // copiés et ses 57 tracés cuits, encore présents sous assets/portraits/.
+    const registry = loadRegistry(root);
+    const faithful = revertData(data, registry);
+    expect(faithful.layers.filter(({ file }) => file.startsWith('portrait64/'))).toHaveLength(229);
+    expect(faithful.layers.filter(({ file }) => file.startsWith('drawn/'))).toHaveLength(57);
+    const added = registry.entries.flatMap((e) => e.layers ?? []).filter((l) => l.from === null);
+    expect(data.layers).toHaveLength(faithful.layers.length + added.length);
   });
 
   it('sont des calques indexés aux seuls rôles de leurs tables, et des masques binaires', () => {

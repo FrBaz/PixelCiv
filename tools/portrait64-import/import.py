@@ -25,8 +25,12 @@ Il écrit, dans la racine de PixelCiv :
   (1 185 configurations rangées par leur écart au défaut de leur gabarit) ; l'oracle libre
   (configurations sur des ancres hors des palettes de l'auteur, ancres comprises).
 
-Il ne touche jamais à assets/portraits/retouched/ ni à tools/portrait64/divergences.json : les
-retouches du perfectionnement y vivent, et un nouvel import ne les écrase pas.
+Il n'écrit jamais dans assets/portraits/retouched/ ni dans tools/portrait64/divergences.json : les
+retouches du perfectionnement et leur registre y vivent (ADR 0023, § 4). Il lit le registre et
+l'applique à ce que donne Python : chaque calque retouché remplace son calque d'origine (qui reste
+copié), chaque calque ajouté se range à la fin, chaque valeur changée prend sa valeur corrigée,
+après vérification de sa valeur d'origine. Défait, le registre rend l'import fidèle ; le test de
+fidélité le vérifie.
 """
 import sys
 
@@ -769,6 +773,38 @@ for kind, config in free:
 
 data['source']['files'] = {str(path.relative_to(CLONE)): sha256_bytes(path.read_bytes())
                            for path in sorted(json_read)}
+
+# --- 7. Registre des écarts (ADR 0023, § 4) --------------------------------------------------------
+
+# Le perfectionnement corrige Portrait64 par le registre, que l'import lit sans l'écrire. Une valeur
+# d'origine qui n'est plus celle de Python, un calque retouché dont la SHA-256 n'est plus celle du
+# registre : l'import refuse, plutôt que d'appliquer une correction à autre chose que ce qu'elle
+# corrige.
+MISSING = object()
+registry = json.loads((REPO / 'tools' / 'portrait64' / 'divergences.json').read_text(encoding='utf-8'))
+for entry in registry['entries']:
+    for layer in entry.get('layers', []):
+        digest = sha256_bytes((REPO / 'assets' / 'portraits' / layer['file']).read_bytes())
+        if digest != layer['after']:
+            raise SystemExit(f'{layer["file"]} : SHA-256 {digest}, le registre dit {layer["after"]}.')
+        if layer['from'] is None:
+            data['layers'].append({'file': layer['file'], 'sha256': digest})
+            continue
+        matches = [item for item in data['layers'] if item['file'] == layer['from']]
+        if len(matches) != 1 or matches[0]['sha256'] != layer['before']:
+            raise SystemExit(f'{layer["from"]} : calque d’origine absent, ou changé depuis le registre.')
+        matches[0].update(file=layer['file'], sha256=digest)
+    for change in entry.get('data', []):
+        node = data
+        for key in change['path'][:-1]:
+            node = node[key]
+        last = change['path'][-1]
+        present = isinstance(node, list) or last in node
+        current = node[last] if present else MISSING
+        if current != change.get('from', MISSING):
+            raise SystemExit(f'{".".join(map(str, change["path"]))} : la valeur d’origine a changé '
+                             f'(correction « {entry["name"]} »).')
+        node[last] = change['to']
 
 (REPO / 'data' / 'portrait64.json').write_text(
     json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

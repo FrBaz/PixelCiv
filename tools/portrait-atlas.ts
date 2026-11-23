@@ -79,9 +79,14 @@ export function loadPortraits(root: string): Portraits {
   return parsed.data;
 }
 
-/** Les données et leurs calques décodés. */
-export function loadPortraitSources(root: string): Portrait64Sources {
-  const data = loadPortrait64(root);
+/**
+ * Les données et leurs calques décodés : celles de data/portrait64.json, ou d'autres données de
+ * même forme (celles de l'import fidèle, le registre des écarts défait).
+ */
+export function loadPortraitSources(
+  root: string,
+  data: Portrait64Data = loadPortrait64(root),
+): Portrait64Sources {
   const layers: Uint8Array[] = [];
   const colors: (0 | 3)[] = [];
   for (const { file } of data.layers) {
