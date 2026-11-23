@@ -64,11 +64,48 @@ Portrait64 V3.1, au commit cf1ab81 :
 - **Tours** : trois relecteurs sceptiques par tour, avec une grille : deux yeux visibles et semblables, pupille et reflet ; lunettes centrées sur les yeux, dans le visage ; aucune mèche coupée par la toile, aucun fragment isolé, rien sur l'œil ; cou et col continus ; chapeau et cheveux accordés ; aucune couleur hors des palettes ; l'âge se lit. Chaque défaut cite sa planche, son portrait et ses pixels ; un coordinateur le confirme à ×8, ou le rejette.
 - **Registre des écarts** (`tools/portrait64/divergences.json`) : chaque correction a un nom, sa raison, ses calques retouchés (rangés sous `assets/portraits/retouched/`, ancienne et nouvelle SHA-256) et ses cas, chacun avec sa nouvelle empreinte. Le test de fidélité refuse un cas qui diffère de Python hors du registre, une entrée périmée (le cas rend de nouveau Python) et un cas inconnu.
 - **Lunettes posées sur les yeux réels** (facultatif 5) : reporté à la première correction, car il change l'image de Python : une règle d'ancrage dans les données (calque d'accessoire décalé d'un nombre entier de pixels vers le centre des rôles 40 à 46 après cadrage), mesurée par l'invariant (b).
-- **Registre par zones** (facultatif 4) : reporté à la première entrée du registre, qui seule pourra l'exercer ; chaque entrée déclarera alors ses gabarits et sa zone, et le test vérifiera qu'hors de la zone les pixels restent ceux du compositeur fidèle, ses calques d'origine gardés pour référence.
+- **Registre par zones** (facultatif 4) : réalisé au premier tour (ci-dessous) ; chaque entrée déclare ses gabarits et ses zones, et le test de fidélité vérifie qu'hors de ses zones chaque cas qu'elle change garde les pixels du compositeur fidèle, rendu par les données et les calques d'origine.
+
+### 4 bis. Premier tour du perfectionnement (corrections)
+
+Le premier tour a confirmé 21 défauts ; tous sont corrigés sur la branche `claude/2b-9-portraits` (commits 36ced65 à 15ee152), chacun par un calque retouché ou une règle déclarée en données, puis inscrit au registre. Le compositeur fidèle ne change pas : chaque règle est une clé facultative de `data/portrait64.json`, absente de l'import, sans effet quand elle manque ; défait, le registre rend l'image de Python pour les 1 796 cas de contrôle (vérifié à chaque commit), et un import refait redonne `data/portrait64.json` octet pour octet (vérifié à la fin du tour, 55 s).
+
+- **Le registre, défaisable** (`tools/portrait64/registry.ts`) : une entrée par correction (nom, raison, gabarits, zones, calques retouchés ou ajoutés avec leurs SHA-256 avant et après, valeurs changées avec leur valeur d'origine), et l'empreinte de chaque cas changé, rangée à part : un cas peut changer par plusieurs corrections. `import.py` applique le registre après avoir vérifié chaque origine ; `revertData` le défait.
+- **Les règles du perfectionnement** (`src/gen/portrait64/polish.ts`), appliquées une fois tout posé, cadrage compris, dans cet ordre :
+  - `beardClip` : moustache et favoris rognés à la silhouette de la tête, des oreilles et de la barbe pleine, élargie d'un pixel (défaut 16) ;
+  - `groups.yieldsTo` : la peau des sourcils, du nez, de la bouche et des taches dessinées ne se pose pas sur l'encre des yeux (défaut 3) ;
+  - `eyesOverHair` : là où la mèche avant est au-dessus de tout et où l'encre des yeux ou des cils se verrait sans elle, cette encre se repose juste après la mèche, sous les accessoires (défaut 4, et les cils) ;
+  - `hairCleanup` : les composantes visibles des cheveux détachées de la masse se retirent si elles font moins de 3 pixels, si une coiffure de la bibliothèque les laisse sous la ligne des yeux, ou si la coiffure du gabarit, dessinée sur son habit, les laisse sous la bouche (8 pixels au plus) sur un autre habit ; le ras n'est pas nettoyé (défauts 6, 13, 15) ;
+  - `holeFill` : un trou enclos de 5 pixels au plus, qui borde le visage et seulement le visage ou les cheveux, prend l'ombre de la peau du crâne (rôle 107) (défaut 14) ;
+  - et, hors de cet ordre : `frame.eyes` et `frame.eyelashes`, les yeux et les cils du bébé et du vieux tracés à la taille finale, qui remplacent au cadrage les calques réduits (défaut 2) ; `drawnClip`, le diadème cuit rogné au crâne, aux oreilles et aux cheveux déjà posés (défaut 21). Les calques des groupes que relisent ces règles gardent leurs rôles (`Layer.roles`), échantillonnés au cadrage par la même carte que leur image.
+- **Le registre au premier tour** (gabarits ; cas changés en entrant) :
+
+| Correction | Défauts | Moyen | Gabarits | Cas |
+|---|---|---|---|---|
+| vieux : peau sous la barbe d'origine | 1 | calque `elder/20_head` retouché, cinq trous du rôle majoritaire de leurs voisins | vieux | 353 |
+| visage : trous des raccords bouchés | 14 | `holeFill` | tous | 299 |
+| jeune : ombre de la frange avec sa coiffure | 10 | groupe `hair_shadow_top` (dans `groups.hair` et `groups.hatCut`) | jeune | 175 |
+| bébé et vieux : yeux natifs | 2 | 10 calques d'yeux et 5 de cils ajoutés, `frame.eyes`, `frame.eyelashes` | bébé, vieux | 713 |
+| traits : peau sous l'encre des yeux | 3 | `groups.yieldsTo` | tous | 608 |
+| yeux et cils devant la mèche | 4 | `eyesOverHair` | tous | 212 |
+| yeux « etroits » : pupille de l'œil droit | (a) | trois calques retouchés (homme, femme, jeune) | homme, femme, jeune | 49 |
+| mèches : sommets sous le bord haut | 12 | quatre calques retouchés (femme, jeune, homme, crête) | tous | 598 |
+| boucle : extrémités des boucles refermées | 11 | calque de la bibliothèque retouché | tous | 58 |
+| femme : taches de contour du coin bas | 20 | calque `woman/20_barehead` retouché | femme | 345 |
+| cheveux : fragments détachés retirés | 6, 13, 15 | `hairCleanup` | tous | 824 |
+| boucles d'oreilles : pendues aux lobes | 5, 19 | deux tracés cuits retouchés (vieux, homme) | vieux, homme | 143 |
+| jeune : lunettes sur les yeux | 9 | tracé cuit remonté d'une rangée | jeune | 101 |
+| bébé et vieux : lunettes autour des yeux natifs | 7, 8 | lunettes natives retracées (bébé en gris) | bébé, vieux | 190 |
+| moustache et favoris : rognés au visage | 16 | `beardClip` | tous | 68 |
+| diadème : rogné au crâne | 21 | `drawnClip` | tous | 140 |
+
+  En tout, 1 784 des 1 796 cas de contrôle ont une empreinte du registre (`tools/portrait64/divergences.json`) ; chaque entrée y dit sa raison. Les défauts 17 et 18 tiennent aux palettes du jeu, non à Portrait64 (ADR 0024, § 2).
+- **Les invariants**, refaits ou ajoutés : (a) chaque œil montre au moins 4 pixels d'encre, une pupille, un reflet si sa forme d'origine en a un ; les deux yeux ont tous deux de l'iris ou aucun, au plus 2 pixels d'encre d'écart, leurs centres à un pixel en hauteur ; (b) les verres suivent la pente des yeux (même hauteur, ou penchés comme eux) ; (d) s'étend aux paupières et aux cils de la fille ; (e) comptait les pixels transparents comme des cheveux quand le portrait n'avait pas de barbe (code de groupe 0) : corrigé, ce qui a révélé 282 fragments, puis étendu aux amas détachés sous les yeux d'une coiffure de la bibliothèque ; le ras en est exempté ; (g) aucun trou enclos du visage ; (h) aucune encre de l'œil sous la peau d'un autre trait ; (i) rien d'opaque hors de la silhouette principale. Échecs connus, du premier temps à la fin du tour : iris 970 → 0, lunettes 53 → 19, bords 696 → 0, mèches 959 → 365, fragments 1 383 (1 665 une fois (e) corrigé) → 0, couleurs 0, trous 0, peau 0, îlots 0. Restent : les joues du vieux sous les cheveux longs (mèches, 361 cas du vieux et 4 de l'homme aux rides marquées, hors des défauts confirmés de ce tour) et des cheveux longs vus dans un verre de lunettes (19, aucun en jeu). Tests ajoutés : trous du visage sur les 2 925 combinaisons mâchoire × oreilles × barbe × coiffure ; yeux sur 525 configurations (gabarits, sexes des enfants, formes, coiffures, sourcils) ; cheveux aux bords et mèches orphelines sur 378 coiffures × habits ; boucles, lunettes, diadème et moustache.
+- **Remarques hors liste**, non traitées : les sourcils du bébé restent décimés par le cadrage (points épars) ; le coût d'un portrait passe d'environ 1,8 à 5,7 ms en moyenne (§ Mesures du premier tour), que le cache des portraits absorbe.
 
 ### 5. Crédits
 
-- Le dépôt AvatarGenerator est celui de l'auteur du jeu (consigne du 15 novembre) : ce point est acquis, comme les planches l'ont été en 2b.5. Son lien est public (vérifié). `CREDITS.md`, section « Portraits » : « Portrait64 », générateur de portraits de l'auteur du jeu, <https://github.com/FrBaz/AvatarGenerator>, commit cf1ab81 ; calques copiés, puis retouchés selon `tools/portrait64/divergences.json` (aucune retouche à ce jour) ; tables de rôles, recettes et réglages en données ; tracés cuits ; compositeur porté. Licence : dépôt de l'auteur du jeu, sans fichier de licence ; aucun terme n'est ajouté.
+- Le dépôt AvatarGenerator est celui de l'auteur du jeu (consigne du 15 novembre) : ce point est acquis, comme les planches l'ont été en 2b.5. Son lien est public (vérifié). `CREDITS.md`, section « Portraits » : « Portrait64 », générateur de portraits de l'auteur du jeu, <https://github.com/FrBaz/AvatarGenerator>, commit cf1ab81 ; calques copiés, puis retouchés selon `tools/portrait64/divergences.json` (retouches sous `assets/portraits/retouched/`) ; tables de rôles, recettes et réglages en données ; tracés cuits ; compositeur porté. Licence : dépôt de l'auteur du jeu, sans fichier de licence ; aucun terme n'est ajouté.
 - **Contrôle** : le module de l'atlas ne se construit pas sans le lien dans `CREDITS.md` ; `licenses.txt` nomme Portrait64, chaque asset avec sa propre phrase (`AssetCredit.use`) ; `tools/credits.test.ts` vérifie la ligne et l'absence de tout terme de licence.
 
 ### 6. Tests du portage
@@ -98,6 +135,12 @@ Portrait64 V3.1, au commit cf1ab81 :
 | Facultatif 6 : import reproductible | appliqué : auto-contrôle, versions, retouches à part |
 | Facultatif 7 : planches lisibles | adopté pour `tools/portrait-plates/` (second temps) |
 
+## Mesures du premier tour du perfectionnement
+
+- **Fidélité** : l'import fidèle (le registre défait) rend toujours les 1 796 cas de Python au pixel près ; 1 784 cas ont l'empreinte du registre, chacun changé seulement dans les gabarits et les zones des corrections qui le nomment.
+- **Temps** (Node, processeur de ce conteneur, 1 596 configurations des cas de contrôle et de l'extension, après deux tours de chauffe) : 5,7 ms en moyenne par portrait, 5,2 ms en médiane, 95 % sous 9,4 ms, contre 1,8 ms en moyenne (1,0 ms en médiane) pour le compositeur du premier temps, mesuré de même ; les trous et le nettoyage des cheveux en prennent la plus grande part, de l'ordre de 1,5 ms chacun.
+- **Empreintes** : module de l'atlas `c06d5baa…` (245 boîtes distinctes, 301 calques dont 15 ajoutés) ; les 134 portraits de la partie de référence, `f25095d2` (palettes comprises). Les empreintes de l'état (`src/sim/state.test.ts`) ne changent pas : le portrait reste un rendu.
+
 ## Mesures du premier temps
 
 - **Fidélité** : 411 cas sur 411, 1 185 sur 1 185, 200 sur 200, au pixel près ; 411 sur 411 depuis le module de l'atlas.
@@ -124,3 +167,6 @@ Portrait64 V3.1, au commit cf1ab81 :
 | Mention, dans les crédits, de l'outil de génération d'images d'où viennent les bases (README d'AvatarGenerator ; AST-03) | aucune | ne rien ajouter | faible : une phrase de `CREDITS.md` |
 | Taches tirées par `src/core/rng.ts` plutôt que par MT19937 | aucune (réalisé) | `src/core/rng.ts` | faible : porter MT19937 et le créditer |
 | Tracés cuits en calques, import en Python hors du build | aucune (réalisé) | tels quels | moyen : porter les tracés de Pillow, rastérisation comprise |
+| Les yeux devant la mèche avant (premier tour, défaut 4), plutôt que la mèche découpée autour des yeux, ou le retrait de « boucle » des bébés | aucune (réalisé) | les yeux devant | faible : une clé des données (`eyesOverHair`) |
+| Les yeux natifs du bébé et du vieux, tracés à la main à la taille finale (6 pixels de large, à une même rangée ; le vieux de l'auteur penche d'une rangée) | aucune (réalisé) | tels que tracés | faible : des calques retouchés |
+| La monture des lunettes du bébé dans le gris de la monture d'origine plutôt qu'au contour | aucune (réalisé) | le gris | faible : un calque retouché |

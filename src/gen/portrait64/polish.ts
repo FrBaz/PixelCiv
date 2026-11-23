@@ -183,27 +183,29 @@ export interface HairContext {
   readonly mouthRow: number;
 }
 
-/** Les composantes à huit voisins d'un ensemble de pixels. */
-function components8(pixels: ReadonlySet<number>): number[][] {
-  const seen = new Set<number>();
+/** Les composantes à huit voisins des pixels marqués (1) d'un masque, en ordre de la toile. */
+function components8(mask: Uint8Array): number[][] {
+  const seen = new Uint8Array(PIXELS);
+  const stack = new Int32Array(PIXELS);
   const result: number[][] = [];
-  for (const start of pixels) {
-    if (seen.has(start)) continue;
+  for (let start = 0; start < PIXELS; start++) {
+    if (mask[start] !== 1 || seen[start] === 1) continue;
     const part: number[] = [];
-    const stack = [start];
-    seen.add(start);
-    while (stack.length > 0) {
-      const i = stack.pop() ?? 0;
+    let top = 0;
+    stack[top++] = start;
+    seen[start] = 1;
+    while (top > 0) {
+      const i = stack[--top] ?? 0;
       part.push(i);
       const x = i % SIZE;
-      for (let dy = -1; dy <= 1; dy++) {
+      for (let dy = -SIZE; dy <= SIZE; dy += SIZE) {
         for (let dx = -1; dx <= 1; dx++) {
+          const j = i + dy + dx;
           const nx = x + dx;
-          const j = i + dy * SIZE + dx;
-          if (nx < 0 || nx >= SIZE || j < 0 || j >= PIXELS || seen.has(j) || !pixels.has(j))
-            continue;
-          seen.add(j);
-          stack.push(j);
+          if (nx < 0 || nx >= SIZE || j < 0 || j >= PIXELS) continue;
+          if (mask[j] !== 1 || seen[j] === 1) continue;
+          seen[j] = 1;
+          stack[top++] = j;
         }
       }
     }
@@ -229,17 +231,26 @@ export function hairCleanup(
   const rule = atlas.hairCleanup;
   if (rule === undefined || context.scanline) return [...layers];
   const owner = owners(layers);
-  const hair = new Set<number>();
-  const linked = new Set<number>();
+  const isHair = layers.map((layer) => rule.hair.includes(layer.group));
+  const isLinked = layers.map(
+    (layer, index) => (isHair[index] ?? false) || rule.joins.includes(layer.group),
+  );
+  const hair = new Uint8Array(PIXELS);
+  const linked = new Uint8Array(PIXELS);
+  let count = 0;
   for (let i = 0; i < PIXELS; i++) {
-    const group = layers[owner[i] ?? -1]?.group ?? '';
-    if (rule.hair.includes(group)) hair.add(i);
-    if (rule.hair.includes(group) || rule.joins.includes(group)) linked.add(i);
+    const index = owner[i] ?? -1;
+    if (index < 0) continue;
+    if (isHair[index] ?? false) {
+      hair[i] = 1;
+      count++;
+    }
+    if (isLinked[index] ?? false) linked[i] = 1;
   }
-  if (hair.size === 0) return [...layers];
+  if (count === 0) return [...layers];
   const parts = components8(linked).map((part) => ({
     part,
-    hair: part.filter((i) => hair.has(i)),
+    hair: part.filter((i) => hair[i] === 1),
   }));
   // La masse principale : la composante qui a le plus de cheveux.
   const main = parts.reduce((best, item) => (item.hair.length > best.hair.length ? item : best));
@@ -310,9 +321,15 @@ export function enclosedHoles(
       }
     }
   }
+  const steps = [-1, 1, -SIZE, SIZE];
   while (stack.length > 0) {
     const i = stack.pop() ?? 0;
-    for (const j of neighbours(i)) {
+    const x = i % SIZE;
+    for (const step of steps) {
+      const j = i + step;
+      if (j < 0 || j >= PIXELS || (step === -1 && x === 0) || (step === 1 && x === SIZE - 1)) {
+        continue;
+      }
       if ((owner[j] ?? 0) < 0 && outside[j] === 0) {
         outside[j] = 1;
         stack.push(j);
