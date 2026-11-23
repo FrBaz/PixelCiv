@@ -3,23 +3,34 @@
  * critique) : ce que l'auteur a nommé (yeux et lunettes des bébés et des vieillards, mèches qui
  * débordent), mesuré sur les rôles et le groupe de chaque pixel (probePortrait), et non à l'œil :
  *
- * (a) chaque œil montre au moins IRIS_MIN pixels d'iris (rôles de l'iris) et une pupille, et les
- *     deux yeux n'en montrent pas plus d'un pixel d'écart ;
+ * (a) chaque œil montre au moins INK_MIN pixels d'encre (contour, pupille, iris), une pupille, et
+ *     un reflet si sa forme en a un ; les deux yeux ont tous deux de l'iris ou aucun, au plus
+ *     INK_GAP pixels d'encre d'écart, et leurs centres à un pixel au plus en hauteur (défaut 2 du
+ *     premier tour) ;
  * (b) le centre de chaque verre des lunettes est à un demi-pixel au plus du centre de son œil, les
  *     deux verres à la même hauteur, sur le visage ;
  * (c) aucun cheveu ne touche le bord gauche, le bord droit ni le haut de la toile ;
- * (d) aucune mèche avant ne couvre un œil, ni les joues du vieux ;
+ * (d) aucune mèche avant ne couvre un œil ni sa paupière, ni les joues du vieux ; les cils d'une
+ *     fille se voient aux deux yeux ou à aucun ;
  * (e) aucun fragment de cheveux de moins de FRAGMENT_MIN pixels (huit voisins) ;
  * (f) toutes les couleurs sont permises par les palettes ;
  * (g) aucun trou enclos (pixels transparents qu'aucun chemin de quatre voisins ne relie au bord)
  *     ne borde que le visage, et aucun de HOLE_MAX pixels au plus ne borde que le visage et les
- *     cheveux : le fond de la fiche s'y verrait (défauts 1 et 14 du premier tour).
+ *     cheveux : le fond de la fiche s'y verrait (défauts 1 et 14 du premier tour) ;
+ * (h) aucune encre de l'œil (contour, rôles 40 à 46) n'est sous la peau d'un autre trait
+ *     (défaut 3 du premier tour : le contexte de peau des sourcils effaçait le haut des yeux).
  */
 import { roundHalfEven } from '../../src/core/dmath';
 import { bodyRig, SEXES, styleOf, type Portraits } from '../../src/core/data/portraits';
 import { entryOf } from '../../src/gen/portrait64/atlas';
 import { packRgb, unpackRgb } from '../../src/gen/portrait64/canvas';
-import { chooseRig, composePortrait, probePortrait } from '../../src/gen/portrait64/compose';
+import {
+  chooseRig,
+  composePortrait,
+  probePortrait,
+  type PortraitProbe,
+} from '../../src/gen/portrait64/compose';
+import { EYES_OVER_HAIR } from '../../src/gen/portrait64/polish';
 import { anchorsOf, colorTable } from '../../src/gen/portrait64/recipes';
 import type {
   Portrait64Config,
@@ -31,8 +42,14 @@ import type {
 export const SIZE = 64;
 const MIDDLE = SIZE / 2;
 
-/** Pixels d'iris qu'un œil doit montrer au moins (a). */
-export const IRIS_MIN = 2;
+/** Pixels d'encre (contour, pupille, iris) qu'un œil doit montrer au moins (a). */
+export const INK_MIN = 4;
+/** Écart le plus grand d'encre entre les deux yeux (a). */
+export const INK_GAP = 2;
+/** L'encre d'un œil : contour, pupille, iris (a). */
+const INK_ROLES = [1, 40, 44, 45, 46];
+/** Le reflet (runtime.py : rôle 42). */
+const GLINT = 42;
 /** Taille d'un fragment de cheveux en dessous de laquelle il est isolé (e). */
 export const FRAGMENT_MIN = 3;
 /** La pupille (runtime.py : rôle 40). */
@@ -62,7 +79,7 @@ const HAIR_GROUPS = ['hair_front', 'hair_back'];
 export const HOLE_MAX = 5;
 
 export type Invariant =
-  'iris' | 'lunettes' | 'bords' | 'mèches' | 'fragments' | 'couleurs' | 'trous';
+  'iris' | 'lunettes' | 'bords' | 'mèches' | 'fragments' | 'couleurs' | 'trous' | 'peau';
 
 /** Les échecs d'une configuration : chaque invariant manqué, et ce qui le montre. */
 export type Failures = Partial<Record<Invariant, string>>;
@@ -222,7 +239,66 @@ export function faceHoles(probe: {
     .flatMap(({ pixels }) => pixels);
 }
 
-/** Mesure les sept invariants d'une configuration ; rend les échecs. */
+/**
+ * Les problèmes des yeux d'un portrait (a) : l'encre, la pupille, le reflet et l'iris de chaque
+ * œil, leur écart et leur hauteur.
+ */
+export function eyeProblems(
+  atlas: PortraitAtlas,
+  config: Portrait64Config,
+  probe: PortraitProbe,
+): string[] {
+  const eyes = probe.names.indexOf(atlas.groups.eyes) + 1;
+  const { base, dark, light } = atlas.roles.iris;
+  const glints = glintsOf(atlas, config);
+  const sides = [0, 1].map((side) => {
+    const own = (i: number) => probe.groups[i] === eyes && (i % SIZE < MIDDLE ? 0 : 1) === side;
+    // La boîte de l'œil : ses rôles 40 à 46, élargie d'un pixel pour les coins du contour.
+    const core: number[] = [];
+    for (let i = 0; i < SIZE * SIZE; i++) {
+      if (own(i) && EYE_ROLES.includes(probe.roles[i] ?? 0)) core.push(i);
+    }
+    const xs = core.map((i) => i % SIZE);
+    const ys = core.map((i) => Math.floor(i / SIZE));
+    const [x0, x1] = [Math.min(...xs) - 1, Math.max(...xs) + 1];
+    const [y0, y1] = [Math.min(...ys) - 1, Math.max(...ys) + 1];
+    const ink: number[] = [];
+    let pupil = false;
+    let glint = false;
+    let iris = false;
+    for (let i = 0; i < SIZE * SIZE; i++) {
+      const x = i % SIZE;
+      const y = Math.floor(i / SIZE);
+      if (!own(i) || x < x0 || x > x1 || y < y0 || y > y1) continue;
+      const role = probe.roles[i] ?? 0;
+      if (INK_ROLES.includes(role)) ink.push(i);
+      if (role === PUPIL) pupil = true;
+      if (role === GLINT) glint = true;
+      if (role === base || role === dark || role === light) iris = true;
+    }
+    const inkYs = ink.map((i) => Math.floor(i / SIZE));
+    const middle = ink.length === 0 ? NaN : (Math.min(...inkYs) + Math.max(...inkYs)) / 2;
+    return { ink: ink.length, pupil, glint, iris, middle };
+  });
+  const [left, right] = sides;
+  const problems: string[] = [];
+  sides.forEach((eye, side) => {
+    const name = side === 0 ? 'gauche' : 'droit';
+    if (eye.ink < INK_MIN) problems.push(`œil ${name} : ${String(eye.ink)} pixels d'encre`);
+    if (!eye.pupil) problems.push(`œil ${name} sans pupille`);
+    if (glints[side] && !eye.glint) problems.push(`œil ${name} sans reflet`);
+  });
+  if (left.iris !== right.iris) problems.push('de l’iris d’un seul côté');
+  if (Math.abs(left.ink - right.ink) > INK_GAP) {
+    problems.push(`encre ${String(left.ink)}/${String(right.ink)}`);
+  }
+  if (!(Math.abs(left.middle - right.middle) <= 1)) {
+    problems.push(`centres à ${String(left.middle)} et ${String(right.middle)}`);
+  }
+  return problems;
+}
+
+/** Mesure les huit invariants d'une configuration ; rend les échecs. */
 export function measure(
   atlas: PortraitAtlas,
   config: Portrait64Config,
@@ -232,7 +308,6 @@ export function measure(
   const failures: Failures = {};
   const probe = probePortrait(atlas, config, palettes, { freckles: false });
   const code = (group: string) => probe.names.indexOf(group) + 1;
-  const eyes = code(atlas.groups.eyes);
   const hairFront = code(atlas.groups.hairLayers.front);
   const hairBack = code(atlas.groups.hairLayers.back);
   const isHair = (i: number) => {
@@ -240,28 +315,11 @@ export function measure(
     return group !== 0 && (group === hairFront || group === hairBack);
   };
 
-  // (a) l'iris et la pupille de chaque œil ; le cache-œil couvre un œil à dessein.
+  // (a) l'encre, la pupille, le reflet et l'iris de chaque œil ; le cache-œil couvre un œil à
+  // dessein.
   if (!config.accessories.includes('cache_oeil')) {
-    const iris = [0, 0];
-    const pupil = [false, false];
-    const { base, dark, light } = atlas.roles.iris;
-    for (let i = 0; i < SIZE * SIZE; i++) {
-      if (probe.groups[i] !== eyes) continue;
-      const side = i % SIZE < MIDDLE ? 0 : 1;
-      const role = probe.roles[i];
-      if (role === base || role === dark || role === light) iris[side] = (iris[side] ?? 0) + 1;
-      if (role === PUPIL) pupil[side] = true;
-    }
-    const [left = 0, right = 0] = iris;
-    if (
-      left < IRIS_MIN ||
-      right < IRIS_MIN ||
-      Math.abs(left - right) > 1 ||
-      !pupil[0] ||
-      !pupil[1]
-    ) {
-      failures.iris = `iris ${String(left)}/${String(right)}, pupilles ${String(pupil[0])}/${String(pupil[1])}`;
-    }
+    const problems = eyeProblems(atlas, config, probe);
+    if (problems.length > 0) failures.iris = problems.join(', ');
   }
 
   // (b) les verres, sur le calque des lunettes seul.
@@ -331,16 +389,10 @@ export function measure(
   }
   if (border > 0) failures.bords = `${String(border)} pixels de cheveux au bord`;
 
-  // (d) les mèches avant sur les yeux, et sur les joues du vieux.
-  // L'œil lui-même (rôles 40 à 46), non le contexte de peau que portent ses calques.
-  const eyeLayers = probe.layers.filter(({ group }) => group === atlas.groups.eyes);
-  let covered = 0;
-  for (let i = 0; i < SIZE * SIZE; i++) {
-    const inEye = eyeLayers.some(
-      ({ image }) => image[i] >>> 24 !== 0 && EYE_ROLES.includes(image[i] & 255),
-    );
-    if (inEye && probe.groups[i] === hairFront) covered++;
-  }
+  // (d) les mèches avant sur les yeux et leurs paupières, et sur les joues du vieux.
+  // L'œil lui-même (contour et rôles 40 à 46), non le contexte de peau que portent ses calques.
+  const covered = eyesUnderHair(atlas, probe);
+  const lashes = lashSides(probe);
   let cheeks = 0;
   if (chooseRig(atlas, config) === 'elder' && config.hairstyle !== 'chauve') {
     const bald = probePortrait(atlas, { ...config, hairstyle: 'chauve' }, palettes, {
@@ -354,9 +406,10 @@ export function measure(
       if (bald.groups[i] === skull && probe.groups[i] === hairFront) cheeks++;
     }
   }
-  if (covered > 0 || cheeks > 0) {
+  if (covered > 0 || cheeks > 0 || lashes[0] > 0 !== lashes[1] > 0) {
     failures['mèches'] =
-      `${String(covered)} pixels d'œil et ${String(cheeks)} de joue sous les mèches`;
+      `${String(covered)} pixels d'œil et ${String(cheeks)} de joue sous les mèches, ` +
+      `cils ${String(lashes[0])}/${String(lashes[1])}`;
   }
 
   // (e) les fragments de cheveux isolés : la barbe, aux tons des cheveux, compte avec eux.
@@ -390,7 +443,101 @@ export function measure(
       .map((i) => `(${String(i % SIZE)},${String(Math.floor(i / SIZE))})`);
     failures.trous = `${String(holes.length)} pixels transparents enclos, ${at.join(' ')}`;
   }
+
+  // (h) l'encre des yeux sous la peau d'un autre trait.
+  const buried = eyesUnderSkin(atlas, probe);
+  if (buried > 0) failures.peau = `${String(buried)} pixels d'œil sous la peau d'un trait`;
   return failures;
+}
+
+/** Les calques des yeux d'une sonde, sans l'encre reposée devant la mèche. */
+function eyeLayersOf(atlas: PortraitAtlas, probe: PortraitProbe) {
+  return probe.layers.filter(
+    ({ group, name }) => group === atlas.groups.eyes && name !== EYES_OVER_HAIR,
+  );
+}
+
+/** Le pixel d'un calque est-il de l'encre de l'œil (contour, rôles 40 à 46) ? */
+const eyeInk = (pixel: number) =>
+  pixel >>> 24 !== 0 && ((pixel & 255) === 1 || EYE_ROLES.includes(pixel & 255));
+
+/**
+ * Les pixels d'encre des yeux (contour et rôles 40 à 46) que la mèche avant couvre (d) : ceux qui,
+ * sans elle, se verraient (l'encre des sourcils couvre l'œil à dessein).
+ */
+export function eyesUnderHair(atlas: PortraitAtlas, probe: PortraitProbe): number {
+  const front = atlas.groups.hairLayers.front;
+  const hairFront = probe.names.indexOf(front) + 1;
+  if (hairFront === 0) return 0;
+  const eyes = new Set(eyeLayersOf(atlas, probe));
+  let covered = 0;
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    if (probe.groups[i] !== hairFront) continue;
+    // Le calque visible sans la mèche avant.
+    const below = probe.layers.findLast(
+      (layer) => layer.group !== front && layer.image[i] >>> 24 !== 0,
+    );
+    if (below !== undefined && eyes.has(below) && eyeInk(below.image[i] ?? 0)) covered++;
+  }
+  return covered;
+}
+
+/** Les pixels visibles des cils, à gauche et à droite (d). */
+export function lashSides(probe: PortraitProbe): [number, number] {
+  const code = probe.names.indexOf('eyelashes') + 1;
+  const sides: [number, number] = [0, 0];
+  if (code === 0) return sides;
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    if (probe.groups[i] === code) sides[i % SIZE < MIDDLE ? 0 : 1]++;
+  }
+  return sides;
+}
+
+/**
+ * Les pixels d'encre des yeux que la peau d'un autre trait recouvre (h) : le contexte de peau des
+ * sourcils, du nez, de la bouche et des taches dessinées. Les tracés (cicatrices, rides) passent
+ * sur l'œil à dessein.
+ */
+export function eyesUnderSkin(atlas: PortraitAtlas, probe: PortraitProbe): number {
+  const traits = new Set(
+    [...atlas.groups.features, atlas.groups.freckles]
+      .filter((group) => group !== atlas.groups.eyes)
+      .map((group) => probe.names.indexOf(group) + 1)
+      .filter((code) => code !== 0),
+  );
+  const layers = eyeLayersOf(atlas, probe);
+  const skin = (role: number) => atlas.roles.skin.some(([a, b]) => role >= a && role <= b);
+  let buried = 0;
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    if (!traits.has(probe.groups[i] ?? 0) || !skin(probe.roles[i] ?? 0)) continue;
+    if (layers.some(({ image }) => eyeInk(image[i] ?? 0))) buried++;
+  }
+  return buried;
+}
+
+/**
+ * La forme des yeux d'une configuration a-t-elle un reflet, à gauche et à droite ? Les calques
+ * d'origine de la forme le disent (les yeux « etroits » de l'auteur n'en ont pas).
+ */
+function glintsOf(atlas: PortraitAtlas, config: Portrait64Config): [boolean, boolean] {
+  const rig = entryOf(atlas.rigs, chooseRig(atlas, config));
+  const found: [boolean, boolean] = [false, false];
+  if (rig === undefined) return found;
+  const shapes = entryOf(rig.features, 'eyes');
+  const feature = shapes === undefined ? undefined : entryOf(shapes, config.eyes);
+  const layers =
+    config.eyes === rig.defaults.eyes
+      ? rig.parts.filter((part) => part.group === atlas.groups.eyes).map((part) => part.layer)
+      : feature === undefined
+        ? []
+        : [feature.layer];
+  for (const index of layers) {
+    const roles = atlas.layer(index);
+    for (let i = 0; i < SIZE * SIZE; i++) {
+      if (roles[i] === GLINT) found[i % SIZE < MIDDLE ? 0 : 1] = true;
+    }
+  }
+  return found;
 }
 
 /** Une configuration à mesurer : sa clé (gabarit et écart à son défaut) et elle-même. */

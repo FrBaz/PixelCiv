@@ -1916,10 +1916,12 @@ describe('Portrait64 : data/portrait64.json (ADR 0023)', () => {
   };
   const adult = (data: Mutable) => data.rigs.adult;
 
-  it('est valide, ses cinq gabarits et ses 286 calques compris', () => {
+  it('est valide, ses cinq gabarits et ses calques compris (286 de l’import, puis le registre)', () => {
     const data = Portrait64Schema.parse(original);
     expect(Object.keys(data.rigs).sort()).toEqual(['adult', 'elder', 'toddler', 'woman', 'youth']);
-    expect(data.layers).toHaveLength(286);
+    // Les calques ajoutés par le perfectionnement (ADR 0023, § 4) suivent ceux de l'import.
+    expect(data.layers).toHaveLength(301);
+    expect(data.layers.slice(286).every((layer) => layer.file.startsWith('retouched/'))).toBe(true);
     expect(data.select.at(-1)?.when).toEqual({});
   });
 
@@ -1991,8 +1993,15 @@ describe('Portrait64 : data/portrait64.json (ADR 0023)', () => {
     const rule = (data: Mutable) => data.holeFill as { role: number; maxSize: number };
     expect(refusal((data) => (rule(data).role = 200))).toMatch(/rôle 200 absent du crâne/);
     expect(refusal((data) => (rule(data).maxSize = 0))).not.toBe('');
+    const frame = (data: Mutable) =>
+      (data.rigs.elder as unknown as { frame: { eyes: Record<string, number> } }).frame;
+    expect(refusal((data) => (frame(data).eyes.globuleux = 0))).toMatch(
+      /option inconnue : eyes globuleux/,
+    );
+    expect(refusal((data) => (frame(data).eyes.amande = 9999))).toMatch(/calque 9999 absent/);
     // L'import fidèle n'a aucune règle du perfectionnement.
     expect(refusal((data) => delete data.holeFill)).toBe('');
+    expect(refusal((data) => delete data.eyesOverHair)).toBe('');
   });
 });
 

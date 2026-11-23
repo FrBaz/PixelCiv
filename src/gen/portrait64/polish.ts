@@ -7,7 +7,8 @@
  * Fonctions pures sur les calques composés : aucune couleur hors des tables de rôles des données.
  */
 import type { Portrait64Rig } from '../../core/data/portrait64';
-import { alphaOf, PIXELS, SIZE } from './canvas';
+import { entryOf } from './atlas';
+import { alphaOf, inSpans, PIXELS, SIZE } from './canvas';
 import type { Layer, PortraitAtlas } from './types';
 
 /** Nom du calque des trous bouchés, que le perfectionnement ajoute. */
@@ -15,6 +16,104 @@ export const HOLES = 'holes';
 
 /** La table de couleurs d'une table de rôles, pour un groupe (couleurs, ou codes de la sonde). */
 export type LutOf = (table: number, group: string) => Uint32Array;
+
+/** Nom du calque de l'encre des yeux reposée devant la mèche. */
+export const EYES_OVER_HAIR = 'eyes_over_hair';
+
+/**
+ * Les groupes dont les calques gardent leurs rôles pour le perfectionnement : ceux que relisent
+ * les règles des yeux. Aucun sans ces règles (l'import fidèle).
+ */
+export function rolesKept(atlas: PortraitAtlas): ReadonlySet<string> {
+  const kept = new Set<string>();
+  for (const [group, over] of Object.entries(atlas.groups.yieldsTo ?? {})) {
+    kept.add(group);
+    for (const other of over) kept.add(other);
+  }
+  for (const group of atlas.eyesOverHair?.groups ?? []) kept.add(group);
+  return kept;
+}
+
+/** Un rôle d'encre : ni transparent, ni de la peau. */
+const isInk = (atlas: PortraitAtlas, role: number) =>
+  role !== 0 && !inSpans(role, atlas.roles.skin);
+
+/**
+ * La peau qui cède à l'encre (défaut 3 du premier tour) : un calque d'un groupe de
+ * `groups.yieldsTo` ne pose pas ses rôles de peau là où un calque déjà posé des groupes nommés a
+ * de l'encre. Le contexte de peau des sourcils du vieux effaçait le contour haut des yeux ronds ;
+ * l'encre des sourcils, elle, reste au-dessus.
+ */
+export function yieldTo(atlas: PortraitAtlas, layers: readonly Layer[]): Layer[] {
+  const rule = atlas.groups.yieldsTo;
+  if (rule === undefined) return [...layers];
+  const out: Layer[] = [];
+  for (const layer of layers) {
+    const over = entryOf(rule, layer.group);
+    const roles = layer.roles;
+    if (over === undefined || roles === undefined) {
+      out.push(layer);
+      continue;
+    }
+    const ink = new Uint8Array(PIXELS);
+    for (const below of out) {
+      if (!over.includes(below.group) || below.roles === undefined) continue;
+      for (let i = 0; i < PIXELS; i++) if (isInk(atlas, below.roles[i] ?? 0)) ink[i] = 1;
+    }
+    const image = layer.image.slice();
+    const kept = roles.slice();
+    for (let i = 0; i < PIXELS; i++) {
+      const role = kept[i] ?? 0;
+      if (ink[i] === 1 && role !== 0 && inSpans(role, atlas.roles.skin)) {
+        image[i] = 0;
+        kept[i] = 0;
+      }
+    }
+    out.push({ ...layer, image, roles: kept });
+  }
+  return out;
+}
+
+/**
+ * Les yeux devant la mèche (défaut 4 du premier tour) : là où un calque de `eyesOverHair.over`
+ * (la mèche avant) est au-dessus de tout, et où, sans lui, l'encre d'un calque de
+ * `eyesOverHair.groups` (yeux, cils) se verrait, cette encre se repose juste après le dernier
+ * calque de la mèche, sous les accessoires. Ni la peau des yeux, ni ce que d'autres traits
+ * couvraient (l'encre des sourcils) ne passent devant.
+ */
+export function eyesOverHair(atlas: PortraitAtlas, layers: readonly Layer[]): Layer[] {
+  const rule = atlas.eyesOverHair;
+  if (rule === undefined) return [...layers];
+  let last = -1;
+  layers.forEach((layer, index) => {
+    if (rule.over.includes(layer.group)) last = index;
+  });
+  if (last < 0) return [...layers];
+  const image = new Uint32Array(PIXELS);
+  let any = false;
+  for (let i = 0; i < PIXELS; i++) {
+    let top = -1;
+    for (let k = layers.length - 1; k >= 0; k--) {
+      if (alphaOf(layers[k]?.image[i] ?? 0) !== 0) {
+        top = k;
+        break;
+      }
+    }
+    const covering = top < 0 ? undefined : layers[top];
+    if (covering === undefined || !rule.over.includes(covering.group)) continue;
+    // Le calque visible sans la mèche.
+    const below = layers
+      .slice(0, top)
+      .findLast((layer) => !rule.over.includes(layer.group) && alphaOf(layer.image[i] ?? 0) !== 0);
+    if (below === undefined || !rule.groups.includes(below.group)) continue;
+    if (!isInk(atlas, below.roles?.[i] ?? 0)) continue;
+    image[i] = below.image[i] ?? 0;
+    any = true;
+  }
+  if (!any) return [...layers];
+  const ink: Layer = { name: EYES_OVER_HAIR, group: rule.groups[0] ?? EYES_OVER_HAIR, image };
+  return [...layers.slice(0, last + 1), ink, ...layers.slice(last + 1)];
+}
 
 /** Les quatre voisins d'un pixel dans la toile. */
 function neighbours(i: number): number[] {

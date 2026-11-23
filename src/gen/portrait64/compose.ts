@@ -27,7 +27,7 @@ import {
 } from './canvas';
 import { entryOf } from './atlas';
 import { framedHatCut, placeLayers, UNDERPAINTING } from './framing';
-import { holeFill } from './polish';
+import { eyesOverHair, holeFill, rolesKept, yieldTo } from './polish';
 import { anchorsOf, colorTable, type Anchors } from './recipes';
 import { eyeLine, fitHair, jaw, warp } from './sampling';
 import type {
@@ -354,6 +354,7 @@ function render(
     }
   };
 
+  const kept = rolesKept(atlas);
   const addGroup = (group: string) => {
     for (const ref of refs.get(group) ?? []) {
       let image = renderIndexed(ref.roles, lut(ref.table, group));
@@ -364,9 +365,12 @@ function render(
           for (let i = 0; i < PIXELS; i++) if ((clear[i] ?? 0) !== 0) image[i] = 0;
         }
       }
-      if (hat && groups.hatCut.includes(group)) clearRows(image, ey + atlas.hat.hairCut);
+      const cut = hat && groups.hatCut.includes(group);
+      if (cut) clearRows(image, ey + atlas.hat.hairCut);
       const name = nameOf(ref.name);
-      layers.push({ name, group, image });
+      // Les rôles suivent l'image, pour les groupes que relit le perfectionnement.
+      const exact = kept.has(group) && group !== groups.skull && !cut;
+      layers.push({ name, group, image, ...(exact ? { roles: ref.roles } : {}) });
       if (group === groups.eyes) eyeRoles.set(name, ref.roles);
     }
   };
@@ -382,10 +386,12 @@ function render(
       case 'eyelashes': {
         const lashes = rig.eyelashes;
         if (lashes !== null && config.sex === lashes.sex) {
+          const roles = atlas.layer(lashes.layer);
           layers.push({
             name: nameOf(step.group),
             group: step.group,
-            image: renderIndexed(atlas.layer(lashes.layer), lut(drawnTable, step.group)),
+            image: renderIndexed(roles, lut(drawnTable, step.group)),
+            ...(kept.has(step.group) ? { roles } : {}),
           });
         }
         break;
@@ -434,10 +440,14 @@ function render(
     }
   }
 
-  /** Le perfectionnement, une fois tout posé : les trous des raccords bouchés. */
+  /**
+   * Le perfectionnement, une fois tout posé : la peau des sourcils sous l'encre des yeux, les yeux
+   * devant la mèche, puis les trous des raccords bouchés.
+   */
   const polished = (placed: Layer[]): Layer[] => {
-    const holes = holeFill(atlas, rig, placed, lut);
-    return holes === null ? placed : [...placed, holes];
+    const eyed = eyesOverHair(atlas, yieldTo(atlas, placed));
+    const holes = holeFill(atlas, rig, eyed, lut);
+    return holes === null ? eyed : [...eyed, holes];
   };
 
   const frame = rig.frame;
@@ -472,6 +482,30 @@ function render(
       group: `native_${item}`,
       image: renderIndexed(atlas.layer(layer), lut(drawnTable, `native_${item}`)),
     }));
+  // Perfectionnement : les yeux et les cils tracés à la taille finale, au lieu des réduits.
+  const eyeLayer = frame.eyes === undefined ? undefined : entryOf(frame.eyes, config.eyes);
+  const eyeTable = refs.get(groups.eyes)?.[0]?.table;
+  const nativeEyes: Layer | null =
+    eyeLayer === undefined || eyeTable === undefined
+      ? null
+      : {
+          name: 'native_eyes',
+          group: groups.eyes,
+          image: renderIndexed(atlas.layer(eyeLayer), lut(eyeTable, groups.eyes)),
+          roles: atlas.layer(eyeLayer),
+        };
+  const lashGroup = atlas.order.find((step) => step.drawn === 'eyelashes')?.group;
+  const lashLayer =
+    frame.eyelashes === undefined ? undefined : entryOf(frame.eyelashes, config.eyes);
+  const nativeLashes: Layer | null =
+    lashLayer === undefined || lashGroup === undefined
+      ? null
+      : {
+          name: 'native_eyelashes',
+          group: lashGroup,
+          image: renderIndexed(atlas.layer(lashLayer), lut(drawnTable, lashGroup)),
+          roles: atlas.layer(lashLayer),
+        };
   return polished(
     placeLayers(layers, {
       atlas,
@@ -483,6 +517,8 @@ function render(
       extensions,
       clothes,
       native,
+      nativeEyes,
+      nativeLashes,
       probe: probe === null ? null : packRgb(0, probe.codeOf(UNDERPAINTING), 0),
     }),
   );

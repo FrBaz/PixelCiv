@@ -80,6 +80,17 @@ export function sample(image: Uint32Array, map: SampleMap): Uint32Array {
   return out;
 }
 
+/** Les rôles d'un calque, par la même carte que son image. */
+export function sampleRoles(roles: Uint8Array, map: SampleMap): Uint8Array {
+  const out = new Uint8Array(PIXELS);
+  for (let i = 0; i < PIXELS; i++) {
+    const x = map[i * 2] ?? -1;
+    const y = map[i * 2 + 1] ?? -1;
+    if (inCanvas(x, y)) out[i] = roles[y * SIZE + x] ?? 0;
+  }
+  return out;
+}
+
 /**
  * _restore_eye_glints : quand la réduction a sauté la rangée du reflet d'un œil, le reflet se
  * repose sur l'échantillon d'iris ou de pupille le plus proche de sa place réduite, jamais sur
@@ -249,6 +260,12 @@ export interface FramingInput {
   readonly clothes: ReadonlyMap<string, Uint32Array> | null;
   /** Les accessoires natifs choisis, rendus à la taille finale. */
   readonly native: readonly Layer[];
+  /**
+   * Perfectionnement : les yeux et les cils tracés à la taille finale, qui remplacent les calques
+   * réduits de leur groupe ; null sans eux (l'import fidèle).
+   */
+  readonly nativeEyes?: Layer | null;
+  readonly nativeLashes?: Layer | null;
   /** Mode sonde : la valeur des pixels du sous-peint, sinon null. */
   readonly probe: number | null;
 }
@@ -262,7 +279,16 @@ export function placeLayers(layers: readonly Layer[], input: FramingInput): Laye
   const neck = neckMap(rig, frame);
   const hasCollar = layers.some(({ group }) => group === groups.clothesLayers.collar);
   const out: Layer[] = [];
-  for (const { name, group, image } of layers) {
+  const natives = [input.nativeEyes ?? null, input.nativeLashes ?? null];
+  const placedNative = new Set<Layer>();
+  for (const { name, group, image, roles: sourceRoles } of layers) {
+    const replacement = natives.find((layer) => layer !== null && layer.group === group);
+    if (replacement !== undefined && replacement !== null) {
+      // Le calque natif prend la place du premier calque de son groupe ; les autres s'en vont.
+      if (!placedNative.has(replacement)) out.push(replacement);
+      placedNative.add(replacement);
+      continue;
+    }
     const rebuilt = clothes?.get(group);
     if (clothes !== null && groups.garment.includes(group) && rebuilt !== undefined) {
       out.push({ name, group, image: rebuilt });
@@ -283,10 +309,19 @@ export function placeLayers(layers: readonly Layer[], input: FramingInput): Laye
       }
     }
     const roles = input.eyeRoles.get(name);
+    let placedRoles = sourceRoles === undefined ? undefined : sampleRoles(sourceRoles, map);
     if (group === groups.eyes && roles !== undefined) {
+      const before = placed.slice();
       placed = restoreEyeGlints(atlas, placed, roles, heads, rig, frame, image);
+      if (placedRoles !== undefined) {
+        const restored = placedRoles;
+        placed.forEach((pixel, i) => {
+          if (pixel !== before[i]) restored[i] = atlas.roles.glint;
+        });
+        placedRoles = restored;
+      }
     }
-    out.push({ name, group, image: placed });
+    out.push({ name, group, image: placed, ...(placedRoles ? { roles: placedRoles } : {}) });
     const collar = clothes?.get(groups.clothesLayers.collar);
     if (clothes !== null && group === groups.collarAfter && !hasCollar && collar !== undefined) {
       out.push({

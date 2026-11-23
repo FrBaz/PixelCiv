@@ -152,6 +152,19 @@ export function checkPortraitSources(sources: Portrait64Sources): string[] {
     for (const [item, layer] of Object.entries(rig.frame?.native ?? {})) {
       check(`${name}/natif ${item}`, layer, data.drawnTable);
     }
+    // Les yeux natifs (perfectionnement) ont les rôles de la table de leur forme.
+    for (const [shape, layer] of Object.entries(rig.frame?.eyes ?? {})) {
+      const own = shape === rig.defaults.eyes;
+      const table = own
+        ? rig.parts.find((part) => part.group === data.groups.eyes)?.table
+        : (rig.features.eyes as Readonly<Record<string, { table: number }>> | undefined)?.[shape]
+            ?.table;
+      if (table === undefined) problems.push(`${name}/yeux natifs ${shape} : sans table`);
+      else check(`${name}/yeux natifs ${shape}`, layer, table);
+    }
+    for (const [shape, layer] of Object.entries(rig.frame?.eyelashes ?? {})) {
+      check(`${name}/cils natifs ${shape}`, layer, data.drawnTable);
+    }
     if (rig.eyelashes !== null) check(`${name}/cils`, rig.eyelashes.layer, data.drawnTable);
   }
   for (const [style, entry] of Object.entries(data.hair)) {

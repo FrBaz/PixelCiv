@@ -186,6 +186,13 @@ const FrameSchema = z
     rebuildClothes: z.boolean(),
     /** Accessoires tracés à la taille finale, après le cadrage : le calque de chacun. */
     native: z.record(NameSchema, IndexSchema),
+    /**
+     * Perfectionnement (ADR 0023, § 4), absent de l'import fidèle : les yeux tracés à la taille
+     * finale, un calque par forme (rôles de la table de cette forme), au lieu des yeux réduits par
+     * la carte de la tête ; et les cils à la taille finale, posés au coin de chaque forme.
+     */
+    eyes: z.record(NameSchema, IndexSchema).optional(),
+    eyelashes: z.record(NameSchema, IndexSchema).optional(),
   })
   .strict();
 
@@ -328,6 +335,11 @@ export const Portrait64Schema = z
         nativeBefore: NameSchema,
         skull: NameSchema,
         hatCut: z.array(NameSchema),
+        /**
+         * Perfectionnement, absent de l'import fidèle : un groupe ne pose pas sa peau là où un
+         * calque des groupes nommés, déjà posé, a un rôle hors de la peau (l'encre des yeux).
+         */
+        yieldsTo: z.record(NameSchema, z.array(NameSchema)).optional(),
         eyes: NameSchema,
         hairLayers: z.object({ back: NameSchema, front: NameSchema }).strict(),
         clothesLayers: z.object({ body: NameSchema, collar: NameSchema }).strict(),
@@ -437,6 +449,12 @@ export const Portrait64Schema = z
      * de `maxSize` pixels au plus, qui bordent au moins un groupe de `face` et seulement des
      * groupes de `face` ou de `hair`, se bouchent du rôle `role` de la table du crâne.
      */
+    /**
+     * Perfectionnement, absent de l'import fidèle : l'encre (rôles hors de la peau) des calques
+     * de `groups` se repose au-dessus des calques de `over` (la mèche avant), là où elle serait
+     * visible sans eux.
+     */
+    eyesOverHair: z.object({ groups: NamesSchema, over: NamesSchema }).strict().optional(),
     holeFill: z
       .object({
         face: NamesSchema,
@@ -597,6 +615,14 @@ export const Portrait64Schema = z
         for (const [item, index] of Object.entries(rig.frame.native)) {
           accessory(at('frame', 'native', item), item);
           layer(at('frame', 'native', item), index);
+        }
+        for (const [shape, index] of Object.entries(rig.frame.eyes ?? {})) {
+          option(at('frame', 'eyes', shape), 'eyes', shape);
+          layer(at('frame', 'eyes', shape), index);
+        }
+        for (const [shape, index] of Object.entries(rig.frame.eyelashes ?? {})) {
+          option(at('frame', 'eyelashes', shape), 'eyes', shape);
+          layer(at('frame', 'eyelashes', shape), index);
         }
       }
       // Le rôle qui bouche les trous existe dans la table du crâne de chaque gabarit.

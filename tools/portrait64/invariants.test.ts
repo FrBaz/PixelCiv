@@ -16,7 +16,11 @@ import {
   allowedColors,
   components,
   dataSamples,
+  eyeProblems,
+  eyesUnderHair,
+  eyesUnderSkin,
   faceHoles,
+  lashSides,
   lensInteriors,
   measure,
   samples,
@@ -34,6 +38,7 @@ const INVARIANTS: readonly Invariant[] = [
   'fragments',
   'couleurs',
   'trous',
+  'peau',
 ];
 
 type Known = Record<Invariant, string[]>;
@@ -68,6 +73,7 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
       fragments: [],
       couleurs: [],
       trous: [],
+      peau: [],
     };
     const allowed = new Map<string, Set<number>>();
     for (const { key, config } of list) {
@@ -125,6 +131,52 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
       }
     }
     expect(count).toBe(2925);
+    expect(problems).toEqual([]);
+  }, 120_000);
+
+  it('montre deux yeux semblables et entiers, devant la mèche et sous aucune peau (a, d, h)', () => {
+    // Défauts 2, 3 et 4 du premier tour : yeux réduits du bébé et du vieux, peau des sourcils sur
+    // l'œil, mèche avant sur l'œil et les cils. Chaque gabarit, les deux sexes des enfants, chaque
+    // forme d'yeux, avec chaque coiffure puis chaque sourcil.
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const bodies = [
+      bases.toddler,
+      { ...bases.toddler, sex: 'female' },
+      bases.youth,
+      { ...bases.youth, sex: 'female' },
+      bases.woman,
+      bases.adult,
+      bases.elder,
+    ];
+    const problems: string[] = [];
+    let count = 0;
+    for (const base of bodies) {
+      for (const eyes of atlas.choices.eyes) {
+        const variants = [
+          ...atlas.choices.hairstyle.map((hairstyle) => ({ hairstyle })),
+          ...atlas.choices.eyebrows.map((eyebrows) => ({ eyebrows })),
+        ];
+        for (const change of variants) {
+          const config = { ...base, eyes, accessories: [], ...change };
+          const probe = probePortrait(atlas, config, palettesOf(config), { freckles: false });
+          const found = [...eyeProblems(atlas, config, probe)];
+          const under = eyesUnderHair(atlas, probe);
+          if (under > 0) found.push(`${String(under)} pixels d'œil sous la mèche`);
+          const buried = eyesUnderSkin(atlas, probe);
+          if (buried > 0) found.push(`${String(buried)} pixels d'œil sous la peau`);
+          const [left, right] = lashSides(probe);
+          if (left > 0 !== right > 0) found.push(`cils ${String(left)}/${String(right)}`);
+          count++;
+          if (found.length > 0) {
+            problems.push(
+              `${config.age} ${config.sex} ${eyes} ${JSON.stringify(change)} : ${found.join(', ')}`,
+            );
+          }
+        }
+      }
+    }
+    expect(count).toBe(525);
     expect(problems).toEqual([]);
   }, 120_000);
 

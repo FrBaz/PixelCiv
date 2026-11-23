@@ -66,6 +66,11 @@ export interface Layer {
   readonly name: string;
   readonly group: string;
   readonly image: Uint32Array;
+  /**
+   * Le rôle de chaque pixel, pour les calques que le perfectionnement relit (yeux, cils,
+   * sourcils) : l'image en est la recoloration exacte, cadrage compris.
+   */
+  readonly roles?: Uint8Array;
 }
 
 export interface ComposeOptions {

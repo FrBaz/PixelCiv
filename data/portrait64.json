@@ -259,6 +259,12 @@
     "clothesLayers": {
       "body": "body",
       "collar": "collar"
+    },
+    "yieldsTo": {
+      "nose": ["eyes"],
+      "mouth": ["eyes"],
+      "eyebrows": ["eyes"],
+      "freckles": ["eyes"]
     }
   },
   "order": [
@@ -468,8 +474,8 @@
       "sha256": "d4a0978f47e1798eccd9552c4b0967a7286f2f84bb19579ca4eb9b7c4a6de80d"
     },
     {
-      "file": "portrait64/feature-library/adult/eyes/etroits.png",
-      "sha256": "d85142e0f02d5563ba61060e5c066e2a09415b7d5722241e79a513721b3bb369"
+      "file": "retouched/portrait64/feature-library/adult/eyes/etroits.png",
+      "sha256": "941c0ad13083258cac08ca6390ec471571a9aac8bab3b339589a866087a06109"
     },
     {
       "file": "portrait64/feature-library/adult/eyes/tombants.png",
@@ -776,8 +782,8 @@
       "sha256": "e3873a984c20706018eedd9f1968830cda8441d2cc9c9236a3c6e79382c4fba0"
     },
     {
-      "file": "portrait64/feature-library/woman/eyes/etroits.png",
-      "sha256": "c7c2fcb7a91a2d21fcbf277eeb58389c8cf119f40efc992303a443ae6add1946"
+      "file": "retouched/portrait64/feature-library/woman/eyes/etroits.png",
+      "sha256": "1cc19400cfa9fea5318a21dd9fbf4d897e5f63fb318ee5e78fd8002ddf1e63e9"
     },
     {
       "file": "portrait64/feature-library/woman/eyes/tombants.png",
@@ -924,8 +930,8 @@
       "sha256": "373dac9ccafd42c9f483d42c72ede00502cc322d959175bd4d6a5552350b8e17"
     },
     {
-      "file": "portrait64/feature-library/youth/eyes/etroits.png",
-      "sha256": "9a09a61d31b16bf8834eeed28b1e9ac473cb14e1b29c4df7da9dc6a6efababed"
+      "file": "retouched/portrait64/feature-library/youth/eyes/etroits.png",
+      "sha256": "215827653cc2f97faf443545328c85e3f84fe4dbf6884acd94631169d882adc2"
     },
     {
       "file": "portrait64/feature-library/youth/eyes/tombants.png",
@@ -1558,6 +1564,66 @@
     {
       "file": "drawn/toddler/eyelashes.png",
       "sha256": "7bd6cb253b94ddeab8d39341799dfaeec429dba063d5a606d2d71b9510dd3c20"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyes-amande.png",
+      "sha256": "8b04a5504b70ff0f5cb1edd7930077b343cd5fb8ec9490de102990bc0bbe6464"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyes-ronds.png",
+      "sha256": "df2b866431192a1379f1843e889899d320c02035d112b53407a0f8e716a78e72"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyes-etroits.png",
+      "sha256": "4c620eb1fa29c45096d3182d03ffdde13c67a2849c6a0fb64bc7a1389cdc34cd"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyes-tombants.png",
+      "sha256": "cf9802051be714b1917abfaa58cc67fdb777858e3c48772ebc6474f0acacada5"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyes-brides.png",
+      "sha256": "5de16278037374d9bf8a423611a1aec99c350517e6fb20595c5261bb639b388e"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyes-amande.png",
+      "sha256": "f5291951485409a46c45faab7bbf880adbda48da422868d8ab7ac4245765f6a9"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyes-ronds.png",
+      "sha256": "c8034614220dfc402aadbdb77aa256a9b59cdf43c5ee72748b821a924a673dcc"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyes-etroits.png",
+      "sha256": "ef4bf4ec84e409167c0e98d02c56180eaafc48dbdcdc8a256222afb9abb118c8"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyes-tombants.png",
+      "sha256": "bea63c3ef2b7296e9fd88a2b27aeaf0dbc4acb0883bce95d3aedd817a11ed90b"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyes-brides.png",
+      "sha256": "5f0eb5315e60e96b2fdcc43d75ab9eab14c634094f648083be685b8e78ec0887"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyelashes-amande.png",
+      "sha256": "b4a8dc075f4c32fa5fa7cfb9d7ce48439071b3170f899dd09c25ae3d6a7203d5"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyelashes-ronds.png",
+      "sha256": "b4a8dc075f4c32fa5fa7cfb9d7ce48439071b3170f899dd09c25ae3d6a7203d5"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyelashes-etroits.png",
+      "sha256": "991ee30eb8cda96c46bf87b243ab80f938d34da2ca862328a4bf825a6bd4c9d5"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyelashes-tombants.png",
+      "sha256": "79c48b27e66f6bb56f5b409caab8d8d2c6f0de13ca83a7ae7ae59fd5bde1f1db"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyelashes-brides.png",
+      "sha256": "9bb44542a1b28c7c5d63b459f6f3dd1d04c14b45113ad6e4ddc76bee76d97cbd"
     }
   ],
   "tables": [
@@ -5835,6 +5901,13 @@
         "rebuildClothes": false,
         "native": {
           "lunettes": 249
+        },
+        "eyes": {
+          "amande": 286,
+          "ronds": 287,
+          "etroits": 288,
+          "tombants": 289,
+          "bridés": 290
         }
       },
       "drawn": {
@@ -6610,6 +6683,20 @@
         "rebuildClothes": true,
         "native": {
           "lunettes": 284
+        },
+        "eyes": {
+          "amande": 291,
+          "ronds": 292,
+          "etroits": 293,
+          "tombants": 294,
+          "bridés": 295
+        },
+        "eyelashes": {
+          "amande": 296,
+          "ronds": 297,
+          "etroits": 298,
+          "tombants": 299,
+          "bridés": 300
         }
       },
       "drawn": {
@@ -6659,5 +6746,9 @@
     "hair": ["hair_front", "hair_back"],
     "maxSize": 5,
     "role": 107
+  },
+  "eyesOverHair": {
+    "groups": ["eyes", "eyelashes"],
+    "over": ["hair_front"]
   }
 }
