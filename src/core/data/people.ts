@@ -666,6 +666,13 @@ export const AppearanceSchema = z
           .object({
             ramp: IdSchema,
             ranks: z.array(RankSchema).min(1).max(4),
+            /**
+             * Les rangs que grise le portrait (tâche 2b.9, défaut 17 du perfectionnement), s'ils
+             * diffèrent de ceux de la carte : sur mille pixels de cheveux, la lumière et la base
+             * grises contre l'ombre de l'allèle font des mèches blanches zébrées de noir, qu'un
+             * sprite de quelques pixels ne montre pas.
+             */
+            portraitRanks: z.array(RankSchema).min(1).max(4).optional(),
           })
           .strict(),
       )
@@ -685,6 +692,15 @@ export const AppearanceSchema = z
            * une peau dont il ne se détache pas (tools/author-palettes.test.ts, contraste).
            */
           onSkin: z.record(IdSchema, IdSchema).optional(),
+          /**
+           * Tissu de rechange des cheveux gris (tâche 2b.9, défaut 18 du perfectionnement) : à
+           * partir du cran de gris `from`, celui que prend ce tissu, dont des cheveux gris ou
+           * blancs ne se détacheraient pas ; son rechange par peau s'applique ensuite.
+           */
+          onGrey: z
+            .object({ from: z.number().int().min(1).max(GREYING_STEPS), fabric: IdSchema })
+            .strict()
+            .optional(),
         })
         .strict(),
     ).min(1),
@@ -707,6 +723,10 @@ export const AppearanceSchema = z
       if (new Set(step.ranks).size !== step.ranks.length) {
         issue('des rangs distincts', ['greying', index, 'ranks']);
       }
+      const portrait = step.portraitRanks ?? [];
+      if (new Set(portrait).size !== portrait.length) {
+        issue('des rangs distincts', ['greying', index, 'portraitRanks']);
+      }
     });
     const fabrics = new Map(a.fabrics.map((fabric) => [fabric.id, fabric]));
     const skins = new Set(a.skinPalettes.map((palette) => palette.id));
@@ -718,6 +738,17 @@ export const AppearanceSchema = z
         if (replacement === undefined) issue(`tissu inconnu : ${spare}`, path);
         else if (replacement.onSkin !== undefined && Object.hasOwn(replacement.onSkin, skin)) {
           issue(`${spare} se remplace lui-même sur ${skin}`, path);
+        }
+      }
+      if (fabric.onGrey !== undefined) {
+        const path = ['fabrics', index, 'onGrey', 'fabric'];
+        const replacement = fabrics.get(fabric.onGrey.fabric);
+        if (replacement === undefined) issue(`tissu inconnu : ${fabric.onGrey.fabric}`, path);
+        else if (replacement.id === fabric.id || replacement.onGrey !== undefined) {
+          issue(
+            `${fabric.onGrey.fabric} ne peut pas remplacer ${fabric.id} aux cheveux gris`,
+            path,
+          );
         }
       }
     });

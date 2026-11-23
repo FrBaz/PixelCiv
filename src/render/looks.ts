@@ -32,6 +32,7 @@ export function hairTones(
   appearance: Appearance,
   allele: string,
   grey: number,
+  portrait = false,
 ): readonly string[] | undefined {
   if (!Object.hasOwn(appearance.hair, allele)) return undefined;
   const ramp = appearance.hair[allele];
@@ -41,7 +42,9 @@ export function hairTones(
     return tones;
   }
   const greys = appearance.greyRamps[step.ramp];
-  for (const rank of step.ranks) tones[rank] = greys[Math.min(rank, 2)] ?? greys[2];
+  // Le portrait grise ses propres rangs s'ils sont donnés (portraitRanks), la carte les siens.
+  const ranks = portrait ? (step.portraitRanks ?? step.ranks) : step.ranks;
+  for (const rank of ranks) tones[rank] = greys[Math.min(rank, 2)] ?? greys[2];
   return tones;
 }
 
@@ -64,13 +67,9 @@ export function outfitPieces(
   return appearance.outfits.at(outfit)?.[body] ?? [];
 }
 
-/**
- * Le tissu que porte vraiment, sur la palette de peau `palette`, qui porte le tissu `fabric` :
- * lui-même, ou son tissu de rechange sur cette peau (onSkin), dont il ne se détacherait pas.
- */
-export function wornFabric(appearance: Appearance, fabric: string, palette: number): string {
+/** Le tissu de rechange de `fabric` sur la peau `skin` (onSkin), ou lui-même. */
+function onSkin(appearance: Appearance, fabric: string, skin: string): string {
   const entry = appearance.fabrics.find((candidate) => candidate.id === fabric);
-  const skin = appearance.skinPalettes.at(palette)?.id ?? '';
   const spare =
     entry?.onSkin !== undefined && Object.hasOwn(entry.onSkin, skin)
       ? entry.onSkin[skin]
@@ -80,13 +79,37 @@ export function wornFabric(appearance: Appearance, fabric: string, palette: numb
     : fabric;
 }
 
-/** Les tons d'un tissu sur la palette de peau `palette` : ceux du tissu porté (wornFabric). */
+/**
+ * Le tissu que porte vraiment, sur la palette de peau `palette` et au cran de gris `grey`, qui
+ * porte le tissu `fabric` : lui-même, ou son tissu de rechange sur cette peau (onSkin), dont il ne
+ * se détacherait pas ; puis, si ce tissu a un rechange pour les cheveux gris (onGrey) et que le
+ * cran l'atteint, celui-ci, à son tour remplacé sur cette peau.
+ */
+export function wornFabric(
+  appearance: Appearance,
+  fabric: string,
+  palette: number,
+  grey = 0,
+): string {
+  const skin = appearance.skinPalettes.at(palette)?.id ?? '';
+  const worn = onSkin(appearance, fabric, skin);
+  const rule = appearance.fabrics.find((candidate) => candidate.id === worn)?.onGrey;
+  if (rule === undefined || grey < rule.from) return worn;
+  if (!appearance.fabrics.some((candidate) => candidate.id === rule.fabric)) return worn;
+  return onSkin(appearance, rule.fabric, skin);
+}
+
+/**
+ * Les tons d'un tissu sur la palette de peau `palette`, au cran de gris `grey` : ceux du tissu
+ * porté (wornFabric).
+ */
 export function fabricTones(
   appearance: Appearance,
   fabric: string,
   palette: number,
+  grey = 0,
 ): Ramp4 | undefined {
-  const worn = wornFabric(appearance, fabric, palette);
+  const worn = wornFabric(appearance, fabric, palette, grey);
   return appearance.fabrics.find((candidate) => candidate.id === worn)?.tones;
 }
 

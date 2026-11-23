@@ -28,7 +28,14 @@ import {
   variantOf,
   type HumanLook,
 } from './humans';
-import { bannerFabric, cultureOutfit, fabricTones, hairTones, skinPaletteOf } from './looks';
+import {
+  bannerFabric,
+  cultureOutfit,
+  fabricTones,
+  hairTones,
+  skinPaletteOf,
+  wornFabric,
+} from './looks';
 
 const data = loadGameData();
 const { appearance } = data;
@@ -167,6 +174,27 @@ describe('palettes des humains (ADR 0016, § 3)', () => {
     expect(spare).toBeDefined();
     expect(fabricTones(appearance, 'leather', dark)).toEqual(spare?.tones);
     expect(fabricTones(appearance, 'leather', 0)).toEqual(leather?.tones);
+  });
+
+  it('remplace aux cheveux gris le tissu dont ils ne se détacheraient pas (défaut 18)', () => {
+    // Le gris et le blanc de l'auteur sont presque le lin : à partir du cran 2, le lin prend son
+    // rechange des cheveux gris (onGrey), puis le rechange de ce tissu sur la peau.
+    const linen = appearance.fabrics.find((fabric) => fabric.id === 'linen');
+    const rule = linen?.onGrey;
+    expect(rule).toBeDefined();
+    const medium = appearance.skinPalettes.findIndex((palette) => palette.id === 'medium');
+    const dark = appearance.skinPalettes.findIndex((palette) => palette.id === 'dark');
+    expect(wornFabric(appearance, 'linen', dark, 0)).toBe('linen');
+    expect(wornFabric(appearance, 'linen', dark, 1)).toBe('linen');
+    expect(wornFabric(appearance, 'linen', dark, 2)).toBe(rule?.fabric);
+    // Le cuir porté en lin sur une peau moyenne : aux cheveux gris, le rechange du lin, puis le
+    // sien sur cette peau.
+    const spare = appearance.fabrics.find((fabric) => fabric.id === rule?.fabric);
+    const expected = spare?.onSkin?.medium ?? rule?.fabric;
+    expect(wornFabric(appearance, 'leather', medium, 3)).toBe(expected);
+    expect(fabricTones(appearance, 'leather', medium, 3)).toEqual(
+      appearance.fabrics.find((fabric) => fabric.id === expected)?.tones,
+    );
   });
 
   it('donne à la bannière d’un groupe le tissu que porte le plus grand nombre de ses membres, rechange compris', () => {

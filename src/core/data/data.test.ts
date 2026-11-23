@@ -765,6 +765,29 @@ describe('humains des planches et leurs tenues (ADR 0016)', () => {
     expect(found).toContain('fabrics.5.onSkin.purple : palette de peau inconnue : purple');
     // Le cuir se remplace lui-même par du lin sur la peau medium : pas de chaîne.
     expect(found).toContain('fabrics.5.onSkin.medium : leather se remplace lui-même sur medium');
+    // Le rechange des cheveux gris (tâche 2b.9) : un tissu connu, ni lui-même, sans chaîne.
+    const grey = (onGrey: { from: number; fabric: string }) =>
+      issues(
+        AppearanceSchema,
+        withAppearance({
+          fabrics: appearance.fabrics.map((fabric) =>
+            fabric.id === 'linen' ? { ...fabric, onGrey } : fabric,
+          ),
+        }),
+      );
+    expect(grey({ from: 2, fabric: 'silk' })).toContain(
+      'fabrics.5.onGrey.fabric : tissu inconnu : silk',
+    );
+    expect(grey({ from: 2, fabric: 'linen' })).toContain(
+      'fabrics.5.onGrey.fabric : linen ne peut pas remplacer linen aux cheveux gris',
+    );
+    expect(grey({ from: 0, fabric: 'ochre' }).join()).toMatch(/onGrey\.from/);
+    const ranks = appearance.greying.map((step, index) =>
+      index === 0 ? { ...step, portraitRanks: [0, 0] } : step,
+    );
+    expect(issues(AppearanceSchema, withAppearance({ greying: ranks }))).toContain(
+      'greying.0.portraitRanks : des rangs distincts',
+    );
   });
 
   it('relève une tenue sur une région inconnue, des cheveux ou des yeux sans tons, ou trop d’apparences possibles', () => {

@@ -479,7 +479,7 @@ export function humanPalette(
   const hair = hairTones(appearance, hairIds.at(look.hair) ?? '', look.grey);
   const cover = new Map<number, readonly string[]>();
   for (const piece of outfitPieces(appearance, look.outfit, look.body)) {
-    const fabric = fabricTones(appearance, piece.fabric, look.skin);
+    const fabric = fabricTones(appearance, piece.fabric, look.skin, look.grey);
     if (fabric === undefined) continue;
     for (const region of piece.regions) cover.set(atlas.regions.indexOf(region), fabric);
   }

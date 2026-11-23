@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BODY_KINDS } from '../src/core/data/humans';
 import { loadGameData } from '../src/core/data';
-import { fabricTones } from '../src/render/looks';
+import { fabricTones, hairTones } from '../src/render/looks';
 
 // Les couleurs des humains sont des palettes de l'auteur, sans couleur nouvelle (ADR 0016) :
 // SKIN et HAIR de son carnet, versé dans le dépôt (sprites/sprite_converter.ipynb), CLOTH et EYES
@@ -177,6 +177,77 @@ export function deltaOk(a: string, b: string): number {
  */
 export const CONTRAST = 15;
 const TORSO = new Set(['chest', 'belly', 'hips']);
+
+/** Écart CIE 1976 (ΔE76) de deux couleurs #rrggbb, dans l'espace Lab (blanc D65). */
+export function deltaE76(a: string, b: string): number {
+  const lab = (hex: string) => {
+    const [r = 0, g = 0, bl = 0] = [1, 3, 5].map((at) => {
+      const c = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    const f = (v: number) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116);
+    const x = f((0.4124 * r + 0.3576 * g + 0.1805 * bl) / 0.95047);
+    const y = f(0.2126 * r + 0.7152 * g + 0.0722 * bl);
+    const z = f((0.0193 * r + 0.1192 * g + 0.9505 * bl) / 1.08883);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  };
+  const [p, q] = [lab(a), lab(b)];
+  return Math.hypot(...p.map((value, index) => value - (q[index] ?? 0)));
+}
+
+/**
+ * L'écart des trois tons des cheveux et des quatre tons d'un tissu, à leur meilleur alignement :
+ * l'écart moyen, rang pour rang, décalé d'un rang ou non, le plus petit. Le gris de l'auteur est
+ * le lin décalé d'un rang : rang pour rang ils diffèrent, pixel contre pixel ils se confondent.
+ */
+export function rampGap(hair: readonly string[], cloth: readonly string[]): number {
+  let best = Number.POSITIVE_INFINITY;
+  for (const shift of [-1, 0, 1]) {
+    const pairs = [0, 1, 2]
+      .filter((rank) => rank + shift >= 0 && rank + shift < cloth.length)
+      .map((rank) => deltaE76(hair[rank] ?? '#000000', cloth[rank + shift] ?? '#000000'));
+    best = Math.min(best, pairs.reduce((sum, value) => sum + value, 0) / pairs.length);
+  }
+  return best;
+}
+
+/**
+ * Écart (ΔE76, rampGap) au-dessous duquel des cheveux gris ou blancs se fondent dans le tissu
+ * porté (tâche 2b.9, défaut 18 du perfectionnement : 4,1 entre le gris et le lin, 6,5 entre le
+ * blanc et le lin).
+ */
+export const GREY_CONTRAST = 12;
+
+describe('contraste des cheveux gris et des tissus (tâche 2b.9, défaut 18)', () => {
+  it('détache les cheveux gris et blancs du tissu porté, sur toute peau et toute tenue', () => {
+    // Aux crans 2 et 3, pour la première pièce de chaque tenue, chaque corps et chaque peau, les
+    // cheveux du portrait et le tissu qu'il porte, rechanges compris.
+    const close: string[] = [];
+    for (const outfit of appearance.outfits) {
+      for (const body of ['female', 'male'] as const) {
+        const fabric = outfit[body].at(0)?.fabric;
+        if (fabric === undefined) continue;
+        appearance.skinPalettes.forEach((palette, index) => {
+          for (const grey of [2, 3]) {
+            const hair = hairTones(appearance, Object.keys(appearance.hair)[0] ?? '', grey, true);
+            const cloth = fabricTones(appearance, fabric, index, grey);
+            if (hair === undefined || cloth === undefined) continue;
+            const gap = rampGap(hair, cloth);
+            if (gap < GREY_CONTRAST) {
+              close.push(
+                `${outfit.id} (${body}) sur ${palette.id}, cran ${String(grey)} : ${gap.toFixed(1)}`,
+              );
+            }
+          }
+        });
+      }
+    }
+    expect(close).toEqual([]);
+    // Le cas d'origine : le gris et le blanc contre le lin.
+    const linen = appearance.fabrics.find((entry) => entry.id === 'linen')?.tones ?? [];
+    expect(rampGap(appearance.greyRamps.grey, linen)).toBeLessThan(GREY_CONTRAST);
+  });
+});
 
 describe('contraste des tissus et des peaux (ADR 0016, § 3)', () => {
   it('ne pose sur le torse aucun tissu, rechange compris, trop proche de la peau qui le porte', () => {

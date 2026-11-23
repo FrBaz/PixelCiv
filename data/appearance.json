@@ -46,7 +46,8 @@
   "greying": [
     {
       "ramp": "grey",
-      "ranks": [0, 1]
+      "ranks": [0, 1],
+      "portraitRanks": [0]
     },
     {
       "ramp": "grey",
@@ -108,6 +109,10 @@
       "onSkin": {
         "xlight": "navy",
         "light": "navy"
+      },
+      "onGrey": {
+        "from": 2,
+        "fabric": "ochre"
       }
     },
     {

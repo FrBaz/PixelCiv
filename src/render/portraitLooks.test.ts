@@ -1,7 +1,10 @@
 // Ce que le portrait d'un individu prend de lui (tâche 2b.9, ADR 0024, § 2) : les tons de la
 // carte, rangés dans l'ordre des ancres de Portrait64, et la configuration de ses données.
+import atlasModule from 'virtual:portrait-atlas';
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../core/data';
+import { atlasFromBoxes } from '../gen/portrait64/atlas';
+import { composePortrait, probePortrait } from '../gen/portrait64/compose';
 import { geneRoles } from '../core/data/people';
 import { ageClass, greyLevel } from '../core/life';
 import type { PersonView } from '../core/protocol';
@@ -88,13 +91,16 @@ describe('palettes du portrait : celles de la carte (ADR 0024, § 2)', () => {
     ]);
   });
 
-  it('prend les cheveux de l’allèle au cran de gris de la carte : lumière et base grises d’abord', () => {
+  it('prend les cheveux de l’allèle à son cran de gris : la lumière seule grise d’abord', () => {
+    // Défaut 17 du perfectionnement : au premier cran, la carte grise lumière et base, le
+    // portrait la lumière seule (portraitRanks), sans quoi ses mille pixels de cheveux se
+    // zébraient de gris clair sur l'ombre de l'allèle.
     const red = appearance.hair.red;
     const grey = appearance.greyRamps.grey;
     const white = appearance.greyRamps.white;
     const expected = [
       [red[0], red[1], red[2]],
-      [grey[0], grey[1], red[2]],
+      [grey[0], red[1], red[2]],
       [grey[0], grey[1], grey[2]],
       [white[0], white[1], white[2]],
     ];
@@ -102,10 +108,55 @@ describe('palettes du portrait : celles de la carte (ADR 0024, § 2)', () => {
       const view = person({ grey: level }, { hair: 'red' });
       expect(look(view).palettes.hair, `cran ${String(level)}`).toEqual(tones.map(parseColor));
       expect(look(view).palettes.hair).toEqual(
-        (hairTones(appearance, 'red', level) ?? missing()).slice(0, 3).map(parseColor),
+        (hairTones(appearance, 'red', level, true) ?? missing()).slice(0, 3).map(parseColor),
       );
       expect(look(view).tones).toMatchObject({ hair: 'red', grey: level });
     }
+    // La carte garde son grisonnement.
+    expect(hairTones(appearance, 'red', 1)?.slice(0, 3)).toEqual([grey[0], grey[1], red[2]]);
+  });
+
+  it('grisonne le portrait par degrés, sans zébrer les cheveux au premier cran (défaut 17)', () => {
+    // Une femme aux cheveux longs de chaque allèle qui s'éclaircit en grisonnant : au premier cran,
+    // au plus la moitié du chemin du cran 0 au cran 2 en pixels clairs (luminance de 120 au moins),
+    // et pas plus de sauts de clarté entre voisins (plus de 90) qu'aux crans 0 et 2. Le gris de la
+    // carte sur la lumière et la base, contre l'ombre de l'allèle, zébrait la chevelure.
+    const bytes = Uint8Array.from(atob(atlasModule.pixels), (char) => char.charCodeAt(0));
+    const atlas = atlasFromBoxes(atlasModule.meta, atlasModule.boxes, bytes);
+    let checked = 0;
+    for (const allele of Object.keys(appearance.hair)) {
+      const counts = [0, 1, 2].map((level) => {
+        const { config, palettes } = look(person({ grey: level, age: 50 }, { hair: allele }));
+        const long = { ...config, hairstyle: 'long', accessories: [] };
+        const probe = probePortrait(atlas, long, palettes, { freckles: false });
+        const image = composePortrait(atlas, long, palettes, { freckles: false });
+        const hair = new Set(
+          ['hair_front', 'hair_back'].map((group) => probe.names.indexOf(group) + 1),
+        );
+        const isHair = (i: number) =>
+          (probe.groups[i] ?? 0) !== 0 && hair.has(probe.groups[i] ?? 0);
+        const lum = (i: number) =>
+          0.299 * (image[i * 4] ?? 0) +
+          0.587 * (image[i * 4 + 1] ?? 0) +
+          0.114 * (image[i * 4 + 2] ?? 0);
+        let light = 0;
+        let jumps = 0;
+        for (let i = 0; i < probe.groups.length; i++) {
+          if (!isHair(i)) continue;
+          if (lum(i) >= 120) light++;
+          if (i % 64 < 63 && isHair(i + 1) && Math.abs(lum(i + 1) - lum(i)) > 90) jumps++;
+        }
+        return { light, jumps };
+      });
+      const [none, first, second] = counts;
+      // Des cheveux déjà clairs (blonds) foncent en grisonnant : rien à mesurer.
+      if (second.light <= none.light) continue;
+      const what = `${allele} : ${JSON.stringify(counts)}`;
+      expect(first.light, what).toBeLessThanOrEqual((none.light + second.light) / 2);
+      expect(first.jumps, what).toBeLessThanOrEqual(Math.max(none.jumps, second.jumps));
+      checked++;
+    }
+    expect(checked).toBeGreaterThanOrEqual(3);
   });
 
   it('prend le premier tissu de la tenue tel que la carte le fait porter, rechange compris', () => {

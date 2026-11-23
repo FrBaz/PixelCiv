@@ -81,7 +81,7 @@ export function portraitPalettes(
   tones: PortraitTones,
 ): Portrait64Palettes | undefined {
   const skin = appearance.skinPalettes.find((palette) => palette.id === tones.skin)?.tones;
-  const hair = hairTones(appearance, tones.hair, tones.grey);
+  const hair = hairTones(appearance, tones.hair, tones.grey, true);
   const cloth = appearance.fabrics.find((fabric) => fabric.id === tones.fabric)?.tones;
   const eyes = Object.hasOwn(appearance.eyes, tones.eyes) ? appearance.eyes[tones.eyes] : undefined;
   if (skin === undefined || hair === undefined || cloth === undefined || eyes === undefined) {
@@ -90,7 +90,7 @@ export function portraitPalettes(
   return {
     skin: anchorsOfRamp(skin),
     // Les trois tons des cheveux de Portrait64 : lumière, base, ombre ; au premier cran de gris,
-    // lumière et base grises, ombre d'origine, comme sur la carte.
+    // la lumière seule grise (portraitRanks), quand la carte grise aussi la base.
     hair: hair.slice(0, 3).map(parseColor),
     cloth: anchorsOfRamp(cloth),
     eye: { iris: parseColor(eyes[0]), dark: parseColor(eyes[1]) },
@@ -133,7 +133,7 @@ export function portraitLook(
     skin,
     hair: genes.hair,
     grey: person.grey,
-    fabric: wornFabric(appearance, fabric, palette),
+    fabric: wornFabric(appearance, fabric, palette, person.grey),
     eyes: genes.eyes,
   };
   const palettes = portraitPalettes(appearance, tones);
