@@ -8,7 +8,7 @@
  *     INK_GAP pixels d'encre d'écart, et leurs centres à un pixel au plus en hauteur (défaut 2 du
  *     premier tour) ;
  * (b) le centre de chaque verre des lunettes est à un demi-pixel au plus du centre de son œil, les
- *     deux verres à la même hauteur, sur le visage ;
+ *     deux verres à la même hauteur ou penchés comme les yeux, sur le visage ;
  * (c) aucun cheveu ne touche le bord gauche, le bord droit ni le haut de la toile ;
  * (d) aucune mèche avant ne couvre un œil ni sa paupière, ni les joues du vieux ; les cils d'une
  *     fille se voient aux deux yeux ou à aucun ;
@@ -376,7 +376,10 @@ export function measure(
           );
         }
       });
-      if (lensCenters[0]?.[1] !== lensCenters[1]?.[1]) problems.push('verres à deux hauteurs');
+      // Les verres suivent la pente des yeux : à la même hauteur, ou penchés comme eux.
+      const lensSlope = (lensCenters[0]?.[1] ?? 0) - (lensCenters[1]?.[1] ?? 0);
+      const eyeSlope = (eyePixels[0]?.[1] ?? 0) - (eyePixels[1]?.[1] ?? 0);
+      if (Math.abs(lensSlope - eyeSlope) > 0.5) problems.push('verres à deux hauteurs');
     }
     if (offFace.length > 0)
       problems.push(`${String(offFace.length)} pixels de verre hors du visage`);

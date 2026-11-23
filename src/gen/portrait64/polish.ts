@@ -34,6 +34,61 @@ export function rolesKept(atlas: PortraitAtlas): ReadonlySet<string> {
   return kept;
 }
 
+/**
+ * La silhouette des calques déjà posés des groupes donnés, élargie de `grow` pixels (huit
+ * voisins) : 1 dedans, 0 dehors.
+ */
+export function silhouette(
+  layers: readonly Layer[],
+  groups: readonly string[],
+  grow: number,
+): Uint8Array {
+  let mask = new Uint8Array(PIXELS);
+  for (const { group, image } of layers) {
+    if (!groups.includes(group)) continue;
+    for (let i = 0; i < PIXELS; i++) if (alphaOf(image[i] ?? 0) !== 0) mask[i] = 1;
+  }
+  for (let step = 0; step < grow; step++) {
+    const next = mask.slice();
+    for (let i = 0; i < PIXELS; i++) {
+      if (mask[i] === 1) continue;
+      const x = i % SIZE;
+      for (let dy = -1; dy <= 1 && next[i] === 0; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const j = i + dy * SIZE + dx;
+          const nx = x + dx;
+          if (nx >= 0 && nx < SIZE && j >= 0 && j < PIXELS && mask[j] === 1) {
+            next[i] = 1;
+            break;
+          }
+        }
+      }
+    }
+    mask = next;
+  }
+  return mask;
+}
+
+/**
+ * La moustache et les favoris rognés au visage (défaut 16 du premier tour) : les barbes de la
+ * bibliothèque, ajustées à l'homme par le seul écart des yeux, débordaient de la joue sur le fond.
+ * Leurs calques ne gardent que la silhouette des groupes de `beardClip.within` (tête, oreilles,
+ * barbe pleine), élargie de `grow` pixels.
+ */
+export function beardClip(atlas: PortraitAtlas, layers: readonly Layer[]): Layer[] {
+  const rule = atlas.beardClip;
+  if (rule === undefined || !layers.some((layer) => rule.groups.includes(layer.group))) {
+    return [...layers];
+  }
+  const mask = silhouette(layers, rule.within, rule.grow);
+  return layers.map((layer) => {
+    if (!rule.groups.includes(layer.group)) return layer;
+    const image = layer.image.slice();
+    for (let i = 0; i < PIXELS; i++) if (mask[i] === 0) image[i] = 0;
+    return { ...layer, image };
+  });
+}
+
 /** Un rôle d'encre : ni transparent, ni de la peau. */
 const isInk = (atlas: PortraitAtlas, role: number) =>
   role !== 0 && !inSpans(role, atlas.roles.skin);

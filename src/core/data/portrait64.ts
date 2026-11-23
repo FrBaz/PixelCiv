@@ -473,6 +473,24 @@ export const Portrait64Schema = z
       })
       .strict()
       .optional(),
+    /**
+     * Perfectionnement, absent de l'import fidèle : les calques des groupes de `groups` (moustache,
+     * favoris) rognés à la silhouette des groupes de `within` (tête, oreilles) déjà posés, élargie de
+     * `grow` pixels.
+     */
+    beardClip: z
+      .object({
+        groups: NamesSchema,
+        within: NamesSchema,
+        grow: z.number().int().min(0),
+      })
+      .strict()
+      .optional(),
+    /**
+     * Perfectionnement, absent de l'import fidèle : les tracés cuits nommés (le diadème) rognés à
+     * la silhouette des groupes donnés, déjà posés.
+     */
+    drawnClip: z.record(NameSchema, NamesSchema).optional(),
     holeFill: z
       .object({
         face: NamesSchema,
@@ -550,6 +568,7 @@ export const Portrait64Schema = z
       accessory(['drawnOrder'], name);
     }
     for (const name of Object.keys(data.groups.accessories)) accessory(['groups'], name);
+    for (const name of Object.keys(data.drawnClip ?? {})) accessory(['drawnClip'], name);
     data.select.forEach((rule, i) => {
       if (!(rule.rig in data.rigs)) issue(['select', i, 'rig'], `gabarit inconnu : ${rule.rig}`);
       for (const [field, value] of Object.entries(rule.when)) {

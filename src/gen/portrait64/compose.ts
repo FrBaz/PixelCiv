@@ -27,7 +27,15 @@ import {
 } from './canvas';
 import { entryOf } from './atlas';
 import { framedHatCut, placeLayers, UNDERPAINTING } from './framing';
-import { eyesOverHair, hairCleanup, holeFill, rolesKept, yieldTo } from './polish';
+import {
+  beardClip,
+  eyesOverHair,
+  hairCleanup,
+  holeFill,
+  rolesKept,
+  silhouette,
+  yieldTo,
+} from './polish';
 import { anchorsOf, colorTable, type Anchors } from './recipes';
 import { eyeLine, fitHair, jaw, warp } from './sampling';
 import type {
@@ -183,17 +191,30 @@ function beardRefs(atlas: PortraitAtlas, beard: string, rig: Portrait64Rig): Ref
   });
 }
 
-/** Les rôles des tracés cuits choisis, empilés dans l'ordre où Python les dessine. */
+/**
+ * Les rôles des tracés cuits choisis, empilés dans l'ordre où Python les dessine ; un tracé que
+ * `keep` rogne (perfectionnement) ne se pose que là où son masque vaut 1.
+ */
 function drawnRoles(
   atlas: PortraitAtlas,
   entries: Readonly<Record<string, number>>,
   order: readonly string[],
   chosen: readonly string[],
+  keep: (item: string) => Uint8Array | null = () => null,
 ): Uint8Array {
   const roles = new Uint8Array(PIXELS);
   for (const item of order) {
     const layer = entryOf(entries, item);
-    if (chosen.includes(item) && layer !== undefined) overlayRoles(roles, atlas.layer(layer));
+    if (!chosen.includes(item) || layer === undefined) continue;
+    const mask = keep(item);
+    if (mask === null) overlayRoles(roles, atlas.layer(layer));
+    else {
+      const source = atlas.layer(layer);
+      for (let i = 0; i < PIXELS; i++) {
+        const role = source[i] ?? 0;
+        if (role !== 0 && mask[i] === 1) roles[i] = role;
+      }
+    }
   }
   return roles;
 }
@@ -426,10 +447,15 @@ function render(
       case 'head': {
         const native = rig.frame?.native ?? {};
         const chosen = config.accessories.filter((item) => !(item in native));
+        // Perfectionnement : un tracé rogné à la silhouette des groupes déjà posés (le diadème).
+        const keep = (item: string): Uint8Array | null => {
+          const within = atlas.drawnClip === undefined ? undefined : entryOf(atlas.drawnClip, item);
+          return within === undefined ? null : silhouette(layers, within, 0);
+        };
         const roles =
           step.drawn === 'neck'
-            ? drawnRoles(atlas, rig.drawn.neck, atlas.drawnOrder.neck, chosen)
-            : drawnRoles(atlas, rig.drawn.head, atlas.drawnOrder.head, chosen);
+            ? drawnRoles(atlas, rig.drawn.neck, atlas.drawnOrder.neck, chosen, keep)
+            : drawnRoles(atlas, rig.drawn.head, atlas.drawnOrder.head, chosen, keep);
         layers.push({
           name: nameOf(step.group),
           group: step.group,
@@ -448,7 +474,7 @@ function render(
     const frame = rig.frame;
     const place = (y: number) =>
       frame === null ? y : Math.floor(frame.chin + (y - rig.chin) * frame.scale + 0.5);
-    const eyed = eyesOverHair(atlas, yieldTo(atlas, placed));
+    const eyed = eyesOverHair(atlas, yieldTo(atlas, beardClip(atlas, placed)));
     // Les fragments que laissent la mèche coupée par l'œil comme les autres.
     const cleaned = hairCleanup(atlas, eyed, {
       sameHair,

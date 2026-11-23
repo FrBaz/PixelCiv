@@ -1362,8 +1362,8 @@
       "sha256": "d08efd3ce2d371df3ce2ef4b3ff07589e946f544e6f746c4a5b5efdec43c351e"
     },
     {
-      "file": "drawn/adult/head-boucles.png",
-      "sha256": "5fbb125619c6daa889857f51c24a80606b252b812233c7cc9ce354b0b0a082d8"
+      "file": "retouched/drawn/adult/head-boucles.png",
+      "sha256": "6d61207cf54bfb164b21f1c90c867a8564c14555258e9c2245bf2a2137d3242a"
     },
     {
       "file": "drawn/adult/head-lunettes.png",
@@ -1402,8 +1402,8 @@
       "sha256": "d217e0e84ea39474fac62125c709eee72a8180b39f2e468c7386fdbf10dedc31"
     },
     {
-      "file": "drawn/elder/head-boucles.png",
-      "sha256": "a6c5ea3efca2c8a3fb524486a406ddfada1ea8ec1f403947581a6cb14b8c1d1a"
+      "file": "retouched/drawn/elder/head-boucles.png",
+      "sha256": "98bb73910e11fb3c07483fdda52e89d8e0d9438a64130955cd638e0482314281"
     },
     {
       "file": "drawn/elder/head-cache_oeil.png",
@@ -1418,8 +1418,8 @@
       "sha256": "64e2bb6fa2c7d70eff097c764b0a37f19e642753f92f338f77cd195428c02451"
     },
     {
-      "file": "drawn/elder/native-lunettes.png",
-      "sha256": "4f094ad57dba3f986b495f1675062c6d771f75474790d0a26fe1969737319519"
+      "file": "retouched/drawn/elder/native-lunettes.png",
+      "sha256": "9b005af3cda90d394399a465f410dda66de1e41946f98efd3f778ea93e4f65f5"
     },
     {
       "file": "drawn/woman/wrinkles-legeres.png",
@@ -1494,8 +1494,8 @@
       "sha256": "750f61cab11fabc0ce8da2a8a245b79a867a7c01ce33b1fdeedf00847a6c938d"
     },
     {
-      "file": "drawn/youth/head-lunettes.png",
-      "sha256": "496f84cf5051dd5c7ba4bf56e306e04eb3738db4a28233d4fdbb615864706b9a"
+      "file": "retouched/drawn/youth/head-lunettes.png",
+      "sha256": "06f75d525080651e93fd9ec92651244fc57b285dfa0a629ebffc1bb4d5d67f04"
     },
     {
       "file": "drawn/youth/head-cache_oeil.png",
@@ -1558,8 +1558,8 @@
       "sha256": "f2d7c8240d2eb0343ebe8af5966eca58b02d407c4ecaab6002e4ab42c4ce9804"
     },
     {
-      "file": "drawn/toddler/native-lunettes.png",
-      "sha256": "0da424607b412b19a275b52354949a14b036876a69415ba33ca8b8d787d84838"
+      "file": "retouched/drawn/toddler/native-lunettes.png",
+      "sha256": "6b80b59c7cf1f6ff05c5002525d787c0a0faa6f14d10ffb7fdba51e4d4b5d873"
     },
     {
       "file": "drawn/toddler/eyelashes.png",
@@ -6759,5 +6759,13 @@
     "foreignClothes": {
       "maxSize": 8
     }
+  },
+  "beardClip": {
+    "groups": ["sideburns", "moustache"],
+    "within": ["head", "ears", "beard"],
+    "grow": 1
+  },
+  "drawnClip": {
+    "diademe": ["head", "ears", "hair_front", "hair_back"]
   }
 }

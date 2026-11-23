@@ -21,6 +21,7 @@ import {
   eyesUnderHair,
   eyesUnderSkin,
   faceHoles,
+  islandsOf,
   lashSides,
   lensInteriors,
   measure,
@@ -239,6 +240,87 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
       }
     }
     expect(count).toBe(378);
+    expect(problems).toEqual([]);
+  }, 120_000);
+
+  it('pose boucles, lunettes, diadème et moustache sur le visage (défauts 5, 7, 8, 16, 19, 21)', () => {
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const probeOf = (config: (typeof bases)[string]) =>
+      probePortrait(atlas, config, palettesOf(config), { freckles: false });
+    const groupAt = (probe: ReturnType<typeof probeOf>, i: number) =>
+      probe.names[(probe.groups[i] ?? 0) - 1] ?? '';
+    const problems: string[] = [];
+    for (const [name, base] of Object.entries(bases)) {
+      for (const hairstyle of atlas.choices.hairstyle) {
+        // Les boucles pendent aux oreilles : aucun îlot, et chez le vieux à peine un contact avec
+        // la joue.
+        const config = { ...base, hairstyle, beard: 'aucune', accessories: ['boucles'] };
+        const probe = probeOf(config);
+        if (islandsOf(probe).length > 0)
+          problems.push(`${name} ${hairstyle} : boucle dans le vide`);
+        if (name === 'elder') {
+          const ring = probe.names.indexOf('head_accessories') + 1;
+          let contacts = 0;
+          probe.groups.forEach((group, i) => {
+            if (group !== ring) return;
+            for (const j of [i - 1, i + 1, i - SIZE, i + SIZE]) {
+              if (groupAt(probe, j) === 'head') contacts++;
+            }
+          });
+          if (contacts > 2)
+            problems.push(`${name} ${hairstyle} : boucles sur la joue (${String(contacts)})`);
+        }
+        // Le diadème ne dépasse pas du crâne ni des cheveux.
+        const crowned = probeOf({ ...base, hairstyle, accessories: ['diademe'] });
+        const bare = probeOf({ ...base, hairstyle, accessories: [] });
+        crowned.groups.forEach((group, i) => {
+          if (group !== crowned.names.indexOf('head_accessories') + 1) return;
+          if ((bare.groups[i] ?? 0) === 0) problems.push(`${name} ${hairstyle} : diadème en l'air`);
+        });
+      }
+      // Les lunettes natives du bébé et du vieux laissent voir au moins 60 % de chaque sourcil.
+      if (name !== 'elder' && name !== 'toddler') continue;
+      const bare = probeOf({ ...base, accessories: [] });
+      const glasses = probeOf({ ...base, accessories: ['lunettes'] });
+      for (const side of [0, 1]) {
+        const brow = (probe: ReturnType<typeof probeOf>) =>
+          [...probe.groups].filter(
+            (group, i) =>
+              probe.names[group - 1] === 'eyebrows' &&
+              (probe.roles[i] ?? 0) >= 130 &&
+              (i % SIZE < SIZE / 2 ? 0 : 1) === side,
+          ).length;
+        if (brow(glasses) < 0.6 * brow(bare))
+          problems.push(`${name} : sourcil ${String(side)} sous les lunettes`);
+      }
+    }
+    // La moustache et les favoris de l'homme restent dans la silhouette du visage et de la barbe.
+    for (const jaw of atlas.choices.jaw) {
+      for (const beard of atlas.choices.beard) {
+        const probe = probeOf({ ...bases.adult, jaw, beard, hairstyle: 'chauve' });
+        // La silhouette des calques de la tête, des oreilles et de la barbe, cachés ou non.
+        const face = new Set<number>();
+        for (const layer of probe.layers) {
+          if (!['head', 'ears', 'beard'].includes(layer.group)) continue;
+          layer.image.forEach((pixel, i) => {
+            if (pixel >>> 24 !== 0) face.add(i);
+          });
+        }
+        probe.groups.forEach((_, i) => {
+          if (!['moustache', 'sideburns'].includes(groupAt(probe, i))) return;
+          const x = i % SIZE;
+          const near = [-1, 0, 1].some((dy) =>
+            [-1, 0, 1].some((dx) => x + dx >= 0 && x + dx < SIZE && face.has(i + dy * SIZE + dx)),
+          );
+          if (!near) problems.push(`homme ${jaw} ${beard} : barbe hors du visage en ${String(i)}`);
+        });
+      }
+    }
+    // Les lunettes du bébé ne sont pas tracées au contour : les pupilles restent le plus sombre.
+    const toddler = entryOf(atlas.rigs, 'toddler')?.frame?.native.lunettes;
+    if (toddler === undefined) throw new Error('lunettes du bébé');
+    expect([...atlas.layer(toddler)].filter((role) => role === 1)).toEqual([]);
     expect(problems).toEqual([]);
   }, 120_000);
 
