@@ -215,7 +215,7 @@
   },
   "irisLight": [0.7, 0.3],
   "groups": {
-    "hair": ["hair_front", "hair_back", "hair_shadow"],
+    "hair": ["hair_front", "hair_back", "hair_shadow", "hair_shadow_top"],
     "clothing": ["body", "clasp"],
     "features": ["eyes", "nose", "mouth", "eyebrows", "ears"],
     "freckles": "freckles",
@@ -250,7 +250,7 @@
     "collarAfter": "neck",
     "nativeBefore": "head_accessories",
     "skull": "head",
-    "hatCut": ["hair_front", "hair_back"],
+    "hatCut": ["hair_front", "hair_back", "hair_shadow_top"],
     "eyes": "eyes",
     "hairLayers": {
       "back": "hair_back",
@@ -341,7 +341,7 @@
       "drawn": "head"
     },
     {
-      "group": "extra"
+      "group": "hair_shadow_top"
     }
   ],
   "drawnOrder": {
@@ -6216,7 +6216,7 @@
         },
         {
           "name": "65_hair_shadow",
-          "group": "extra",
+          "group": "hair_shadow_top",
           "layer": 124,
           "table": 18
         },
@@ -6653,7 +6653,8 @@
       "hair_shadow",
       "sideburns",
       "moustache",
-      "beard"
+      "beard",
+      "hair_shadow_top"
     ],
     "hair": ["hair_front", "hair_back"],
     "maxSize": 5,

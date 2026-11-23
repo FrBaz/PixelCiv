@@ -196,6 +196,28 @@ describe('portraits composés depuis le module de l’atlas (virtual:portrait-at
     expect(freckles(42, { freckles: false }).spots).toEqual([]);
   });
 
+  it('efface avec la coiffure du gabarit tous ses calques de cheveux, l’ombre de la frange comprise', () => {
+    // Défaut 10 du premier tour : l'ombre de la frange du jeune (65_hair_shadow), hors des groupes
+    // des cheveux, restait sous toute autre coiffure et se peignait par-dessus la mèche avant.
+    const tried: string[] = [];
+    for (const [name, rig] of Object.entries(full.rigs)) {
+      const own = rig.parts
+        .filter((part) => /hair|tuft|forehead/u.test(part.name))
+        .map((part) => `_${part.name}`);
+      for (const hairstyle of full.choices.hairstyle) {
+        if (hairstyle === rig.defaults.hairstyle) continue;
+        const probe = probePortrait(full, { ...rig.defaults, hairstyle }, palettes);
+        const left = probe.layers.filter((layer) => own.some((part) => layer.name.endsWith(part)));
+        expect(
+          left.map((layer) => layer.name),
+          `${name} ${hairstyle}`,
+        ).toEqual([]);
+        if (own.length > 0) tried.push(name);
+      }
+    }
+    expect([...new Set(tried)].sort()).toEqual(['adult', 'toddler', 'woman', 'youth']);
+  });
+
   it('sonde les mêmes pixels que le portrait, chacun avec son rôle et son groupe', () => {
     for (const config of samples) {
       const image = composePortrait(full, config, palettes);
