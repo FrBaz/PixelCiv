@@ -455,6 +455,24 @@ export const Portrait64Schema = z
      * visible sans eux.
      */
     eyesOverHair: z.object({ groups: NamesSchema, over: NamesSchema }).strict().optional(),
+    /**
+     * Perfectionnement, absent de l'import fidèle : les fragments de cheveux détachés de la masse
+     * (composantes visibles à huit voisins de `hair`, que les groupes de `joins` relient), retirés
+     * une fois tout posé : ceux de moins de `minSize` pixels ; ceux d'une coiffure de la
+     * bibliothèque tout entiers sous la ligne des yeux (`belowEyes`) ; ceux de la coiffure du
+     * gabarit tout entiers sous la bouche, de `foreignClothes.maxSize` pixels au plus, quand l'habit
+     * n'est pas celui du gabarit. Le ras, ajusté rangée par rangée, n'est pas nettoyé.
+     */
+    hairCleanup: z
+      .object({
+        hair: NamesSchema,
+        joins: z.array(NameSchema),
+        minSize: z.number().int().min(1),
+        belowEyes: z.boolean(),
+        foreignClothes: z.object({ maxSize: z.number().int().min(1) }).strict(),
+      })
+      .strict()
+      .optional(),
     holeFill: z
       .object({
         face: NamesSchema,

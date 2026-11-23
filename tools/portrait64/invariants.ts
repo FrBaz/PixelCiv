@@ -12,13 +12,16 @@
  * (c) aucun cheveu ne touche le bord gauche, le bord droit ni le haut de la toile ;
  * (d) aucune mèche avant ne couvre un œil ni sa paupière, ni les joues du vieux ; les cils d'une
  *     fille se voient aux deux yeux ou à aucun ;
- * (e) aucun fragment de cheveux de moins de FRAGMENT_MIN pixels (huit voisins) ;
+ * (e) aucun fragment de cheveux de moins de FRAGMENT_MIN pixels (huit voisins), ni, pour une
+ *     coiffure de la bibliothèque, d'amas détaché sous la ligne des yeux (défaut 6) ;
  * (f) toutes les couleurs sont permises par les palettes ;
  * (g) aucun trou enclos (pixels transparents qu'aucun chemin de quatre voisins ne relie au bord)
  *     ne borde que le visage, et aucun de HOLE_MAX pixels au plus ne borde que le visage et les
  *     cheveux : le fond de la fiche s'y verrait (défauts 1 et 14 du premier tour) ;
  * (h) aucune encre de l'œil (contour, rôles 40 à 46) n'est sous la peau d'un autre trait
- *     (défaut 3 du premier tour : le contexte de peau des sourcils effaçait le haut des yeux).
+ *     (défaut 3 du premier tour : le contexte de peau des sourcils effaçait le haut des yeux) ;
+ * (i) rien d'opaque hors de la silhouette principale (défauts 19 et 20 du premier tour : taches de
+ *     contour au coin de la femme, boucles d'oreilles dans le vide).
  */
 import { roundHalfEven } from '../../src/core/dmath';
 import { bodyRig, SEXES, styleOf, type Portraits } from '../../src/core/data/portraits';
@@ -79,7 +82,7 @@ const HAIR_GROUPS = ['hair_front', 'hair_back'];
 export const HOLE_MAX = 5;
 
 export type Invariant =
-  'iris' | 'lunettes' | 'bords' | 'mèches' | 'fragments' | 'couleurs' | 'trous' | 'peau';
+  'iris' | 'lunettes' | 'bords' | 'mèches' | 'fragments' | 'couleurs' | 'trous' | 'peau' | 'îlots';
 
 /** Les échecs d'une configuration : chaque invariant manqué, et ce qui le montre. */
 export type Failures = Partial<Record<Invariant, string>>;
@@ -412,18 +415,39 @@ export function measure(
       `cils ${String(lashes[0])}/${String(lashes[1])}`;
   }
 
-  // (e) les fragments de cheveux isolés : la barbe, aux tons des cheveux, compte avec eux.
+  // (e) les fragments de cheveux isolés : la barbe, aux tons des cheveux, compte avec eux. Le ras,
+  // ajusté rangée par rangée, est fait de fragments à dessein.
+  const rigOf = entryOf(atlas.rigs, chooseRig(atlas, config));
+  const scanline =
+    rigOf !== undefined &&
+    config.hairstyle !== rigOf.defaults.hairstyle &&
+    entryOf(atlas.hair, config.hairstyle)?.fit === 'scanline';
   // Un groupe absent du portrait a le code 0, celui des pixels transparents : il n'en est pas.
   const beard = new Set(BEARD_GROUPS.map(code).filter((group) => group !== 0));
   const hair = new Set<number>();
   for (let i = 0; i < SIZE * SIZE; i++) {
     if (isHair(i) || beard.has(probe.groups[i] ?? 0)) hair.add(i);
   }
-  const small = components(hair, true).filter(
-    (part) => part.length < FRAGMENT_MIN && part.some((i) => isHair(i)),
+  const parts = scanline ? [] : components(hair, true).filter((part) => part.some(isHair));
+  const small = parts.filter((part) => part.length < FRAGMENT_MIN);
+  // Une coiffure de la bibliothèque ne laisse aucun amas détaché sous la ligne des yeux (défaut 6).
+  const library = rigOf !== undefined && config.hairstyle !== rigOf.defaults.hairstyle;
+  const main = parts.reduce<number[]>(
+    (best, part) => (part.length > best.length ? part : best),
+    [],
   );
-  if (small.length > 0) {
-    failures.fragments = `${String(small.length)} fragments de ${small.map((p) => p.length).join(', ')} pixels`;
+  const eyeRow = finalRows(atlas, config).eye;
+  const below = library
+    ? parts.filter(
+        (part) =>
+          part !== main &&
+          part.length >= FRAGMENT_MIN &&
+          part.every((i) => Math.floor(i / SIZE) > eyeRow),
+      )
+    : [];
+  if (small.length > 0 || below.length > 0) {
+    const sizes = [...small, ...below].map((part) => part.length).join(', ');
+    failures.fragments = `${String(small.length + below.length)} fragments de ${sizes} pixels`;
   }
 
   // (f) les couleurs.
@@ -447,7 +471,31 @@ export function measure(
   // (h) l'encre des yeux sous la peau d'un autre trait.
   const buried = eyesUnderSkin(atlas, probe);
   if (buried > 0) failures.peau = `${String(buried)} pixels d'œil sous la peau d'un trait`;
+
+  // (i) les îlots : rien d'opaque hors de la silhouette principale (défauts 19 et 20).
+  const islands = islandsOf(probe);
+  if (islands.length > 0) {
+    const at = islands
+      .slice(0, 3)
+      .map(
+        (part) => `(${String((part[0] ?? 0) % SIZE)},${String(Math.floor((part[0] ?? 0) / SIZE))})`,
+      );
+    failures['îlots'] =
+      `${String(islands.length)} îlots de ${islands.map((part) => part.length).join(', ')} pixels, ${at.join(' ')}`;
+  }
   return failures;
+}
+
+/** Les îlots d'une sonde : les composantes opaques (huit voisins) hors de la plus grande (i). */
+export function islandsOf(probe: { readonly groups: Uint8Array }): number[][] {
+  const opaque = new Set<number>();
+  for (let i = 0; i < SIZE * SIZE; i++) if ((probe.groups[i] ?? 0) !== 0) opaque.add(i);
+  const parts = components(opaque, true);
+  const main = parts.reduce<number[]>(
+    (best, part) => (part.length > best.length ? part : best),
+    [],
+  );
+  return parts.filter((part) => part !== main).map((part) => part.sort((a, b) => a - b));
 }
 
 /** Les calques des yeux d'une sonde, sans l'encre reposée devant la mèche. */

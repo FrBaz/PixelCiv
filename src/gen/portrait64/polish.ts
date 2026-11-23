@@ -115,6 +115,104 @@ export function eyesOverHair(atlas: PortraitAtlas, layers: readonly Layer[]): La
   return [...layers.slice(0, last + 1), ink, ...layers.slice(last + 1)];
 }
 
+/** Ce que le nettoyage des cheveux sait de la configuration. */
+export interface HairContext {
+  /** La coiffure est celle du gabarit (ses calques dessinés). */
+  readonly sameHair: boolean;
+  /** L'habit est celui du gabarit. */
+  readonly sameClothes: boolean;
+  /** La coiffure est ajustée rangée par rangée (le ras) : ses fragments sont voulus. */
+  readonly scanline: boolean;
+  /** Les rangées des yeux et de la bouche dans la toile finale, cadrage compris. */
+  readonly eyeRow: number;
+  readonly mouthRow: number;
+}
+
+/** Les composantes à huit voisins d'un ensemble de pixels. */
+function components8(pixels: ReadonlySet<number>): number[][] {
+  const seen = new Set<number>();
+  const result: number[][] = [];
+  for (const start of pixels) {
+    if (seen.has(start)) continue;
+    const part: number[] = [];
+    const stack = [start];
+    seen.add(start);
+    while (stack.length > 0) {
+      const i = stack.pop() ?? 0;
+      part.push(i);
+      const x = i % SIZE;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          const j = i + dy * SIZE + dx;
+          if (nx < 0 || nx >= SIZE || j < 0 || j >= PIXELS || seen.has(j) || !pixels.has(j))
+            continue;
+          seen.add(j);
+          stack.push(j);
+        }
+      }
+    }
+    result.push(part);
+  }
+  return result;
+}
+
+/**
+ * Les fragments de cheveux détachés (défauts 6, 13, 15 et 20 du premier tour) : les composantes
+ * visibles des cheveux (à huit voisins, la barbe les reliant) qui ne touchent pas la masse
+ * principale se retirent de tous les calques des cheveux quand elles font moins de `minSize`
+ * pixels, quand une coiffure de la bibliothèque les laisse tout entières sous la ligne des yeux
+ * (les amas du bébé « herisse » sur les joues), ou quand la coiffure du gabarit, dessinée sur son
+ * habit, les laisse sous la bouche sur un autre habit (les mèches de la femme « boucle » sur le
+ * col). Ce que les cheveux couvraient se voit.
+ */
+export function hairCleanup(
+  atlas: PortraitAtlas,
+  layers: readonly Layer[],
+  context: HairContext,
+): Layer[] {
+  const rule = atlas.hairCleanup;
+  if (rule === undefined || context.scanline) return [...layers];
+  const owner = owners(layers);
+  const hair = new Set<number>();
+  const linked = new Set<number>();
+  for (let i = 0; i < PIXELS; i++) {
+    const group = layers[owner[i] ?? -1]?.group ?? '';
+    if (rule.hair.includes(group)) hair.add(i);
+    if (rule.hair.includes(group) || rule.joins.includes(group)) linked.add(i);
+  }
+  if (hair.size === 0) return [...layers];
+  const parts = components8(linked).map((part) => ({
+    part,
+    hair: part.filter((i) => hair.has(i)),
+  }));
+  // La masse principale : la composante qui a le plus de cheveux.
+  const main = parts.reduce((best, item) => (item.hair.length > best.hair.length ? item : best));
+  const removed = new Uint8Array(PIXELS);
+  let any = false;
+  for (const item of parts) {
+    if (item === main || item.hair.length === 0) continue;
+    const top = Math.min(...item.part.map((i) => Math.floor(i / SIZE)));
+    const small = item.part.length < rule.minSize;
+    const belowEyes = rule.belowEyes && !context.sameHair && top > context.eyeRow;
+    const foreign =
+      context.sameHair &&
+      !context.sameClothes &&
+      item.part.length <= rule.foreignClothes.maxSize &&
+      top > context.mouthRow;
+    if (!small && !belowEyes && !foreign) continue;
+    for (const i of item.hair) removed[i] = 1;
+    any = true;
+  }
+  if (!any) return [...layers];
+  return layers.map((layer) => {
+    if (!rule.hair.includes(layer.group)) return layer;
+    const image = layer.image.slice();
+    for (let i = 0; i < PIXELS; i++) if (removed[i] === 1) image[i] = 0;
+    return { ...layer, image };
+  });
+}
+
 /** Les quatre voisins d'un pixel dans la toile. */
 function neighbours(i: number): number[] {
   const x = i % SIZE;

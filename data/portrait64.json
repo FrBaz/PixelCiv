@@ -466,8 +466,8 @@
       "sha256": "490c8e01c146786a3ad0e50e1887969be05792d6f637a0e29e1052a3f93a0f9c"
     },
     {
-      "file": "portrait64/prototypes/adult/decomposition/layers/70_hair_front.png",
-      "sha256": "0e16986b69efe59967b830b756c19fd97c6d152f22cf72ad73b40bb123fa3980"
+      "file": "retouched/portrait64/prototypes/adult/decomposition/layers/70_hair_front.png",
+      "sha256": "96b3d211e684c11b936081b194f2a3df48fc6758c13c4188c6784a13189ba96a"
     },
     {
       "file": "portrait64/feature-library/adult/eyes/ronds.png",
@@ -726,8 +726,8 @@
       "sha256": "d0d1ad73aa476ec98215eb3671379e32d006ecfb5b417baee51c2948736a8b97"
     },
     {
-      "file": "portrait64/prototypes/woman/decomposition/layers/20_barehead.png",
-      "sha256": "bb160a4b21f404306eca8a5c99c2dd4940fe742052cf7c2f47df379d11e1661e"
+      "file": "retouched/portrait64/prototypes/woman/decomposition/layers/20_barehead.png",
+      "sha256": "848712435992e5ac41b793f168eb16bff4370d6bcf06ca064b9cc537dd5ed4a9"
     },
     {
       "file": "portrait64/prototypes/woman/decomposition/layers/25_ears.png",
@@ -766,8 +766,8 @@
       "sha256": "739a583904c6704c557ef39a58643bb5aeac42c4322c4e5750ccb15bbb71c26b"
     },
     {
-      "file": "portrait64/prototypes/woman/decomposition/layers/70_hair_front.png",
-      "sha256": "2f241414405e4939b7b8a8fa52ed6e5c4122d0149135012c4b168136b6dbbc8a"
+      "file": "retouched/portrait64/prototypes/woman/decomposition/layers/70_hair_front.png",
+      "sha256": "5f9132542474ad6787e1403c1bd667383d4d12ca87e8a604e868faac06707052"
     },
     {
       "file": "portrait64/prototypes/woman/decomposition/layers/80_earrings.png",
@@ -922,8 +922,8 @@
       "sha256": "2a5890756fd4fa5493f0063563a4e5aaa40585b8458c32ce143988e9a3013803"
     },
     {
-      "file": "portrait64/prototypes/youth-rig/layers/70_hair_front.png",
-      "sha256": "22eb577b9bf58653a6d094f89d46530c83050980529390bd8e3bcf28f3e0a5f5"
+      "file": "retouched/portrait64/prototypes/youth-rig/layers/70_hair_front.png",
+      "sha256": "e4c546f969c571ec6e21ab4902c2030bc5d86c17079eb6567b85c6b0eb6a3dc3"
     },
     {
       "file": "portrait64/feature-library/youth/eyes/amande.png",
@@ -1198,8 +1198,8 @@
       "sha256": "2c8f2fc8b3f2f343abdbb9a3304f8c7645648008d584485dcb9fe336bf44036d"
     },
     {
-      "file": "portrait64/prototypes/hair-library/boucle/front-roles.png",
-      "sha256": "0cebd559ea8d58fd3bf29e22c0428e6a517afaa1e9b990a74f25f5b3a5ce6862"
+      "file": "retouched/portrait64/prototypes/hair-library/boucle/front-roles.png",
+      "sha256": "0864fb439c17291eb09d15e82b00dbcf614d0edcef2866a15bf96554b4fb71f4"
     },
     {
       "file": "portrait64/prototypes/hair-library/carre/back-roles.png",
@@ -1238,8 +1238,8 @@
       "sha256": "f877c6f40dbdfd3bbb931037072e73fa87bc507f47b1fa6f77411f67670e417f"
     },
     {
-      "file": "portrait64/prototypes/hair-library/crete/front-roles.png",
-      "sha256": "2230464cfb4f09cc3dc2b6441e52265480bea8bac90fc286a737224e4ec0afd5"
+      "file": "retouched/portrait64/prototypes/hair-library/crete/front-roles.png",
+      "sha256": "4fdd6fae04c405aa998ce9cf7c2c41e5bd00978c77a5b9c598c4ccacf23307c3"
     },
     {
       "file": "portrait64/prototypes/clothes-library/tunique/body-roles.png",
@@ -6750,5 +6750,14 @@
   "eyesOverHair": {
     "groups": ["eyes", "eyelashes"],
     "over": ["hair_front"]
+  },
+  "hairCleanup": {
+    "hair": ["hair_front", "hair_back"],
+    "joins": ["sideburns", "moustache", "beard"],
+    "minSize": 3,
+    "belowEyes": true,
+    "foreignClothes": {
+      "maxSize": 8
+    }
   }
 }

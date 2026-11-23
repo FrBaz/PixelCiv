@@ -10,7 +10,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { probePortrait } from '../../src/gen/portrait64/compose';
+import { entryOf } from '../../src/gen/portrait64/atlas';
+import { chooseRig, probePortrait } from '../../src/gen/portrait64/compose';
 import { loadPortraits } from '../portrait-atlas';
 import {
   allowedColors,
@@ -39,6 +40,7 @@ const INVARIANTS: readonly Invariant[] = [
   'couleurs',
   'trous',
   'peau',
+  'îlots',
 ];
 
 type Known = Record<Invariant, string[]>;
@@ -74,6 +76,7 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
       couleurs: [],
       trous: [],
       peau: [],
+      îlots: [],
     };
     const allowed = new Map<string, Set<number>>();
     for (const { key, config } of list) {
@@ -177,6 +180,65 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
       }
     }
     expect(count).toBe(525);
+    expect(problems).toEqual([]);
+  }, 120_000);
+
+  it('ne laisse aucun cheveu au bord de la toile, aucun fragment, aucune mèche orpheline (c, e, i)', () => {
+    // Défauts 6, 11, 12, 13, 15 et 20 du premier tour : chaque gabarit et sexe, chaque coiffure,
+    // chaque habit, sans accessoire ; sur un autre habit que le sien, la coiffure du gabarit ne
+    // laisse aucune mèche détachée de 8 pixels au plus sous la bouche.
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const bodies = [
+      bases.toddler,
+      { ...bases.toddler, sex: 'female' },
+      bases.youth,
+      { ...bases.youth, sex: 'female' },
+      bases.woman,
+      bases.adult,
+      bases.elder,
+    ];
+    const problems: string[] = [];
+    let count = 0;
+    for (const base of bodies) {
+      const rig = entryOf(atlas.rigs, chooseRig(atlas, base));
+      if (rig === undefined) throw new Error('gabarit');
+      for (const hairstyle of atlas.choices.hairstyle) {
+        for (const clothing of atlas.choices.clothing) {
+          const config = { ...base, hairstyle, clothing, accessories: [] };
+          const palettes = palettesOf(config);
+          const failures = measure(atlas, config, palettes, allowedColors(atlas, palettes));
+          const found = (['bords', 'fragments', 'îlots'] as const)
+            .filter((name) => failures[name] !== undefined)
+            .map((name) => `${name} : ${failures[name] ?? ''}`);
+          if (hairstyle === rig.defaults.hairstyle && clothing !== rig.defaults.clothing) {
+            const probe = probePortrait(atlas, config, palettes, { freckles: false });
+            const codes = ['hair_front', 'hair_back'].map(
+              (group) => probe.names.indexOf(group) + 1,
+            );
+            const hair = new Set<number>();
+            probe.groups.forEach((group, i) => {
+              if (group !== 0 && codes.includes(group)) hair.add(i);
+            });
+            const parts = components(hair, true).sort((a, b) => b.length - a.length);
+            const mouth = rig.frame === null ? rig.mouth[1] : 64;
+            const strays = parts
+              .slice(1)
+              .filter(
+                (part) => part.length <= 8 && part.every((i) => Math.floor(i / SIZE) > mouth),
+              );
+            if (strays.length > 0) found.push(`${String(strays.length)} mèches orphelines`);
+          }
+          count++;
+          if (found.length > 0) {
+            problems.push(
+              `${config.age} ${config.sex} ${hairstyle} ${clothing} : ${found.join(', ')}`,
+            );
+          }
+        }
+      }
+    }
+    expect(count).toBe(378);
     expect(problems).toEqual([]);
   }, 120_000);
 

@@ -27,7 +27,7 @@ import {
 } from './canvas';
 import { entryOf } from './atlas';
 import { framedHatCut, placeLayers, UNDERPAINTING } from './framing';
-import { eyesOverHair, holeFill, rolesKept, yieldTo } from './polish';
+import { eyesOverHair, hairCleanup, holeFill, rolesKept, yieldTo } from './polish';
 import { anchorsOf, colorTable, type Anchors } from './recipes';
 import { eyeLine, fitHair, jaw, warp } from './sampling';
 import type {
@@ -445,9 +445,20 @@ function render(
    * devant la mèche, puis les trous des raccords bouchés.
    */
   const polished = (placed: Layer[]): Layer[] => {
+    const frame = rig.frame;
+    const place = (y: number) =>
+      frame === null ? y : Math.floor(frame.chin + (y - rig.chin) * frame.scale + 0.5);
     const eyed = eyesOverHair(atlas, yieldTo(atlas, placed));
-    const holes = holeFill(atlas, rig, eyed, lut);
-    return holes === null ? eyed : [...eyed, holes];
+    // Les fragments que laissent la mèche coupée par l'œil comme les autres.
+    const cleaned = hairCleanup(atlas, eyed, {
+      sameHair,
+      sameClothes: config.clothing === base.clothing,
+      scanline: !sameHair && entryOf(atlas.hair, config.hairstyle)?.fit === 'scanline',
+      eyeRow: place(eyeLine(rig)),
+      mouthRow: place(rig.mouth[1]),
+    });
+    const holes = holeFill(atlas, rig, cleaned, lut);
+    return holes === null ? cleaned : [...cleaned, holes];
   };
 
   const frame = rig.frame;
