@@ -1986,6 +1986,14 @@ describe('Portrait64 : data/portrait64.json (ADR 0023)', () => {
       }),
     ).toMatch(/chemin sorti/);
   });
+
+  it('refuse une règle du perfectionnement mal formée (ADR 0023, § 4)', () => {
+    const rule = (data: Mutable) => data.holeFill as { role: number; maxSize: number };
+    expect(refusal((data) => (rule(data).role = 200))).toMatch(/rôle 200 absent du crâne/);
+    expect(refusal((data) => (rule(data).maxSize = 0))).not.toBe('');
+    // L'import fidèle n'a aucune règle du perfectionnement.
+    expect(refusal((data) => delete data.holeFill)).toBe('');
+  });
 });
 
 describe('portrait d’un individu : data/portraits.json (ADR 0024)', () => {

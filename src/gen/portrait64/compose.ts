@@ -27,6 +27,7 @@ import {
 } from './canvas';
 import { entryOf } from './atlas';
 import { framedHatCut, placeLayers, UNDERPAINTING } from './framing';
+import { holeFill } from './polish';
 import { anchorsOf, colorTable, type Anchors } from './recipes';
 import { eyeLine, fitHair, jaw, warp } from './sampling';
 import type {
@@ -433,8 +434,14 @@ function render(
     }
   }
 
+  /** Le perfectionnement, une fois tout posé : les trous des raccords bouchés. */
+  const polished = (placed: Layer[]): Layer[] => {
+    const holes = holeFill(atlas, rig, placed, lut);
+    return holes === null ? placed : [...placed, holes];
+  };
+
   const frame = rig.frame;
-  if (frame === null) return layers;
+  if (frame === null) return polished(layers);
   // Les sommets des coiffures que l'ancienne toile coupait (framing._hair_extensions).
   const extensions = new Map<string, Uint32Array>();
   const entry = entryOf(atlas.hair, config.hairstyle);
@@ -465,18 +472,20 @@ function render(
       group: `native_${item}`,
       image: renderIndexed(atlas.layer(layer), lut(drawnTable, `native_${item}`)),
     }));
-  return placeLayers(layers, {
-    atlas,
-    rig,
-    frame,
-    accessories: config.accessories,
-    anchors,
-    eyeRoles,
-    extensions,
-    clothes,
-    native,
-    probe: probe === null ? null : packRgb(0, probe.codeOf(UNDERPAINTING), 0),
-  });
+  return polished(
+    placeLayers(layers, {
+      atlas,
+      rig,
+      frame,
+      accessories: config.accessories,
+      anchors,
+      eyeRoles,
+      extensions,
+      clothes,
+      native,
+      probe: probe === null ? null : packRgb(0, probe.codeOf(UNDERPAINTING), 0),
+    }),
+  );
 }
 
 /** render_layers de composer.py, puis place_layers de framing.py : les calques nommés. */

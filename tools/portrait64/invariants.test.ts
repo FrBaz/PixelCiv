@@ -10,11 +10,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { probePortrait } from '../../src/gen/portrait64/compose';
 import { loadPortraits } from '../portrait-atlas';
 import {
   allowedColors,
   components,
   dataSamples,
+  faceHoles,
   lensInteriors,
   measure,
   samples,
@@ -31,6 +33,7 @@ const INVARIANTS: readonly Invariant[] = [
   'mèches',
   'fragments',
   'couleurs',
+  'trous',
 ];
 
 type Known = Record<Invariant, string[]>;
@@ -64,6 +67,7 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
       mèches: [],
       fragments: [],
       couleurs: [],
+      trous: [],
     };
     const allowed = new Map<string, Set<number>>();
     for (const { key, config } of list) {
@@ -92,6 +96,36 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
       nouveaux: {},
       corrigés: {},
     });
+  }, 120_000);
+
+  it('ne laisse aucun trou dans le visage, pour toute mâchoire, oreille, barbe et coiffure (g)', () => {
+    // Défauts 1 et 14 du premier tour : le fond de la fiche se voyait sous la lèvre du vieux, entre
+    // l'oreille et la joue, dans la barbe de l'homme. Chaque gabarit, toutes ses mâchoires, toutes
+    // ses oreilles et toutes ses coiffures ; toutes les barbes pour l'homme et le vieux.
+    const atlas = loadAtlas();
+    const reference = loadReference();
+    const problems: string[] = [];
+    let count = 0;
+    for (const [rig, base] of Object.entries(reference.bases)) {
+      const bearded = rig === 'adult' || rig === 'elder';
+      for (const jaw of atlas.choices.jaw) {
+        for (const ears of atlas.choices.ears) {
+          for (const beard of bearded ? atlas.choices.beard : [base.beard]) {
+            for (const hairstyle of atlas.choices.hairstyle) {
+              const config = { ...base, jaw, ears, beard, hairstyle };
+              const holes = faceHoles(probePortrait(atlas, config, palettesOf(config)));
+              count++;
+              if (holes.length > 0) {
+                const at = holes.slice(0, 3).map((i) => `(${String(i % SIZE)},${String(i >> 6)})`);
+                problems.push(`${rig} ${jaw} ${ears} ${beard} ${hairstyle} : ${at.join(' ')}`);
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(count).toBe(2925);
+    expect(problems).toEqual([]);
   }, 120_000);
 
   it('trouve l’intérieur de chaque verre, et les composantes à quatre ou huit voisins', () => {

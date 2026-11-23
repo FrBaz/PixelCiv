@@ -432,6 +432,20 @@ export const Portrait64Schema = z
           .strict(),
       })
       .strict(),
+    /**
+     * Perfectionnement (ADR 0023, § 4), absent de l'import fidèle : les trous enclos des raccords,
+     * de `maxSize` pixels au plus, qui bordent au moins un groupe de `face` et seulement des
+     * groupes de `face` ou de `hair`, se bouchent du rôle `role` de la table du crâne.
+     */
+    holeFill: z
+      .object({
+        face: NamesSchema,
+        hair: NamesSchema,
+        maxSize: z.number().int().min(1),
+        role: RoleSchema,
+      })
+      .strict()
+      .optional(),
     /** Chaque calque, sous assets/portraits/, et la SHA-256 de son fichier. */
     layers: z
       .array(
@@ -583,6 +597,15 @@ export const Portrait64Schema = z
         for (const [item, index] of Object.entries(rig.frame.native)) {
           accessory(at('frame', 'native', item), item);
           layer(at('frame', 'native', item), index);
+        }
+      }
+      // Le rôle qui bouche les trous existe dans la table du crâne de chaque gabarit.
+      if (data.holeFill !== undefined) {
+        const role = data.holeFill.role;
+        const skull = rig.parts.find((part) => part.group === data.groups.skull);
+        const roles = skull === undefined ? undefined : data.tables.at(skull.table)?.roles;
+        if (roles?.some(([known]) => known === role) !== true) {
+          issue(['holeFill', 'role'], `rôle ${String(role)} absent du crâne de ${name}`);
         }
       }
     }

@@ -572,8 +572,8 @@
       "sha256": "65c46ea6a1ade66a123fe9ff1d6ce7f113e9047ef8f144da9b93a6566d3a3888"
     },
     {
-      "file": "portrait64/prototypes/elder/decomposition/layers/20_head.png",
-      "sha256": "3ae80c9b80e7114e9cf59593fe7f1fc9e25f081bcd4c1ad64191a8dfc86bea96"
+      "file": "retouched/portrait64/prototypes/elder/decomposition/layers/20_head.png",
+      "sha256": "873c7c8e675ffead0eab69d346869de7bad8c5c3933b536aefd4cd560d5612cf"
     },
     {
       "file": "portrait64/prototypes/elder/decomposition/layers/25_ears.png",
@@ -6638,5 +6638,25 @@
         "layer": 285
       }
     }
+  },
+  "holeFill": {
+    "face": [
+      "head",
+      "ears",
+      "eyes",
+      "nose",
+      "mouth",
+      "eyebrows",
+      "eyelashes",
+      "details",
+      "freckles",
+      "hair_shadow",
+      "sideburns",
+      "moustache",
+      "beard"
+    ],
+    "hair": ["hair_front", "hair_back"],
+    "maxSize": 5,
+    "role": 107
   }
 }

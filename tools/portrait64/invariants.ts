@@ -10,7 +10,10 @@
  * (c) aucun cheveu ne touche le bord gauche, le bord droit ni le haut de la toile ;
  * (d) aucune mèche avant ne couvre un œil, ni les joues du vieux ;
  * (e) aucun fragment de cheveux de moins de FRAGMENT_MIN pixels (huit voisins) ;
- * (f) toutes les couleurs sont permises par les palettes.
+ * (f) toutes les couleurs sont permises par les palettes ;
+ * (g) aucun trou enclos (pixels transparents qu'aucun chemin de quatre voisins ne relie au bord)
+ *     ne borde que le visage, et aucun de HOLE_MAX pixels au plus ne borde que le visage et les
+ *     cheveux : le fond de la fiche s'y verrait (défauts 1 et 14 du premier tour).
  */
 import { roundHalfEven } from '../../src/core/dmath';
 import { bodyRig, SEXES, styleOf, type Portraits } from '../../src/core/data/portraits';
@@ -38,8 +41,28 @@ const PUPIL = 40;
 const EYE_ROLES = [40, 41, 42, 43, 44, 45, 46];
 /** Les groupes de la barbe (composer.render_layers), aux tons des cheveux. */
 const BEARD_GROUPS = ['sideburns', 'moustache', 'beard'];
+/** Les groupes du visage, oreilles et barbe comprises, et les trous qu'on y a bouchés (g). */
+const FACE_GROUPS = [
+  'head',
+  'ears',
+  'eyes',
+  'nose',
+  'mouth',
+  'eyebrows',
+  'eyelashes',
+  'details',
+  'freckles',
+  'hair_shadow',
+  ...BEARD_GROUPS,
+  'holes',
+];
+/** Les groupes des cheveux (g). */
+const HAIR_GROUPS = ['hair_front', 'hair_back'];
+/** Taille au plus d'un trou du raccord d'une mèche et du visage (g). */
+export const HOLE_MAX = 5;
 
-export type Invariant = 'iris' | 'lunettes' | 'bords' | 'mèches' | 'fragments' | 'couleurs';
+export type Invariant =
+  'iris' | 'lunettes' | 'bords' | 'mèches' | 'fragments' | 'couleurs' | 'trous';
 
 /** Les échecs d'une configuration : chaque invariant manqué, et ce qui le montre. */
 export type Failures = Partial<Record<Invariant, string>>;
@@ -151,7 +174,55 @@ function finalRows(atlas: PortraitAtlas, config: Portrait64Config) {
   return { eye: place(eyeY), mouth: place(rig.mouth[1]) };
 }
 
-/** Mesure les six invariants d'une configuration ; rend les échecs. */
+/**
+ * Les trous enclos d'une sonde : les composantes de pixels transparents (quatre voisins) qu'aucun
+ * chemin ne relie au bord de la toile, chacune avec les groupes qui la bordent.
+ */
+export function holesOf(probe: {
+  readonly groups: Uint8Array;
+  readonly names: readonly string[];
+}): { pixels: number[]; around: Set<string> }[] {
+  const opaque = (i: number) => (probe.groups[i] ?? 0) !== 0;
+  const transparent = new Set<number>();
+  for (let i = 0; i < SIZE * SIZE; i++) if (!opaque(i)) transparent.add(i);
+  return components(transparent, false)
+    .filter((part) =>
+      part.every((i) => {
+        const x = i % SIZE;
+        const y = Math.floor(i / SIZE);
+        return x > 0 && x < SIZE - 1 && y > 0 && y < SIZE - 1;
+      }),
+    )
+    .map((pixels) => {
+      const around = new Set<string>();
+      for (const i of pixels) {
+        for (const j of [i - 1, i + 1, i - SIZE, i + SIZE]) {
+          if (opaque(j)) around.add(probe.names[(probe.groups[j] ?? 1) - 1] ?? '');
+        }
+      }
+      return { pixels, around };
+    });
+}
+
+/** Les trous du visage d'une sonde (g) : leurs pixels. */
+export function faceHoles(probe: {
+  readonly groups: Uint8Array;
+  readonly names: readonly string[];
+}): number[] {
+  return holesOf(probe)
+    .filter(({ pixels, around }) => {
+      const groups = [...around];
+      if (groups.every((group) => FACE_GROUPS.includes(group))) return true;
+      return (
+        pixels.length <= HOLE_MAX &&
+        groups.some((group) => FACE_GROUPS.includes(group)) &&
+        groups.every((group) => FACE_GROUPS.includes(group) || HAIR_GROUPS.includes(group))
+      );
+    })
+    .flatMap(({ pixels }) => pixels);
+}
+
+/** Mesure les sept invariants d'une configuration ; rend les échecs. */
 export function measure(
   atlas: PortraitAtlas,
   config: Portrait64Config,
@@ -289,7 +360,8 @@ export function measure(
   }
 
   // (e) les fragments de cheveux isolés : la barbe, aux tons des cheveux, compte avec eux.
-  const beard = new Set(BEARD_GROUPS.map(code));
+  // Un groupe absent du portrait a le code 0, celui des pixels transparents : il n'en est pas.
+  const beard = new Set(BEARD_GROUPS.map(code).filter((group) => group !== 0));
   const hair = new Set<number>();
   for (let i = 0; i < SIZE * SIZE; i++) {
     if (isHair(i) || beard.has(probe.groups[i] ?? 0)) hair.add(i);
@@ -309,6 +381,15 @@ export function measure(
     if (!allowed.has(packRgb(image[i] ?? 0, image[i + 1] ?? 0, image[i + 2] ?? 0))) strays++;
   }
   if (strays > 0) failures.couleurs = `${String(strays)} pixels hors des palettes`;
+
+  // (g) les trous du visage.
+  const holes = faceHoles(probe);
+  if (holes.length > 0) {
+    const at = holes
+      .slice(0, 4)
+      .map((i) => `(${String(i % SIZE)},${String(Math.floor(i / SIZE))})`);
+    failures.trous = `${String(holes.length)} pixels transparents enclos, ${at.join(' ')}`;
+  }
   return failures;
 }
 
