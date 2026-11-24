@@ -475,6 +475,19 @@ export function owners(layers: readonly Layer[]): Int16Array {
 }
 
 /**
+ * L'intérieur d'un calque en rôles (les verres d'une monture) : ses pixels transparents qu'aucun
+ * chemin de quatre voisins par des pixels transparents ne relie au bord de la toile ; 1 dedans.
+ */
+export function interiorOf(roles: Uint8Array): Uint8Array {
+  const owner = new Int16Array(PIXELS);
+  for (let i = 0; i < PIXELS; i++) owner[i] = (roles[i] ?? 0) === 0 ? -1 : 0;
+  const outside = outsideOf(owner);
+  const inside = new Uint8Array(PIXELS);
+  for (let i = 0; i < PIXELS; i++) if ((owner[i] ?? 0) < 0 && outside[i] === 0) inside[i] = 1;
+  return inside;
+}
+
+/**
  * Les pixels qu'un chemin de quatre voisins relie au bord de la toile, par des pixels transparents
  * ou par ceux que `through` marque (1).
  */

@@ -217,6 +217,61 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
     expect(problems).toEqual([]);
   });
 
+  it('trace des yeux natifs symétriques, chacun son propre miroir (défaut 3 du tour 3)', () => {
+    // Les yeux « ronds » du bébé, dessinés au premier tour, n'avaient pas deux yeux semblables :
+    // l'œil droit, plus noir, encoché, plus court d'un pixel en haut. La silhouette de chaque calque
+    // natif des yeux est son propre miroir par x' = 64 − x, et ses deux yeux ont autant d'encre.
+    const atlas = loadAtlas();
+    const problems: string[] = [];
+    let count = 0;
+    for (const [name, rig] of Object.entries(atlas.rigs)) {
+      for (const [shape, layer] of Object.entries(rig.frame?.eyes ?? {})) {
+        const roles = atlas.layer(layer);
+        const odd: number[] = [];
+        const ink = [0, 0];
+        roles.forEach((role, i) => {
+          if (role === 0) return;
+          const x = i % SIZE;
+          const mirror = i - x + (SIZE - x);
+          if (x === 0 || (roles[mirror] ?? 0) === 0) odd.push(i);
+          if ([1, 40, 44, 45, 46].includes(role)) ink[x < SIZE / 2 ? 0 : 1]++;
+        });
+        count++;
+        if (odd.length > 0 || ink[0] !== ink[1]) {
+          const at = odd.slice(0, 3).map((i) => `(${String(i % SIZE)},${String(i >> 6)})`);
+          problems.push(`${name} ${shape} : ${at.join(' ')} sans miroir, encre ${ink.join('/')}`);
+        }
+      }
+    }
+    expect(count).toBe(10);
+    expect(problems).toEqual([]);
+  });
+
+  it('ne laisse sous les lunettes natives aucun cil hors des verres (défaut 4 du tour 3)', () => {
+    // Les cils natifs de la fille, tracés hors du coin de l'œil, dépassaient de la monture grise des
+    // lunettes du bébé : des points noirs collés à ses coins, comme des charnières.
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const problems: string[] = [];
+    for (const eyes of atlas.choices.eyes) {
+      const config = { ...bases.toddler, sex: 'female', eyes, accessories: ['lunettes'] };
+      const probe = probePortrait(atlas, config, palettesOf(config), { freckles: false });
+      const glasses = probe.layers.find(({ group }) => group === 'native_lunettes');
+      if (glasses === undefined) throw new Error('lunettes natives du bébé absentes');
+      const lenses = new Set(lensInteriors((i) => (glasses.image[i] ?? 0) >>> 24 !== 0).flat());
+      const lashes = probe.names.indexOf('eyelashes') + 1;
+      const out: number[] = [];
+      probe.groups.forEach((group, i) => {
+        if (lashes > 0 && group === lashes && !lenses.has(i)) out.push(i);
+      });
+      if (out.length > 0) {
+        const at = out.map((i) => `(${String(i % SIZE)},${String(i >> 6)})`).join(' ');
+        problems.push(`${eyes} : cils hors des verres en ${at}`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
   it('pose les sourcils natifs de niveau, à écart égal des yeux, en un amas de chaque côté (défauts 2 et 3 du tour 2)', () => {
     // Les sourcils réduits du bébé et du vieux penchaient d'une rangée au-dessus des yeux natifs, et
     // la réduction en laissait des points épars, dissemblables d'un œil à l'autre. Chaque style à

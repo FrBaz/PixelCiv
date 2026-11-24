@@ -33,6 +33,7 @@ import {
   eyesOverHair,
   hairCleanup,
   holeFill,
+  interiorOf,
   rolesKept,
   silhouette,
   skinInHair,
@@ -543,14 +544,29 @@ function render(
   const lashGroup = atlas.order.find((step) => step.drawn === 'eyelashes')?.group;
   const lashLayer =
     frame.eyelashes === undefined ? undefined : entryOf(frame.eyelashes, config.eyes);
+  // Perfectionnement (tour 3) : sous les accessoires natifs portés (les lunettes), les cils ne
+  // gardent que leurs pixels intérieurs aux verres ; les pointes hors de la monture grise s'y
+  // lisaient comme des charnières.
+  const lenses = new Uint8Array(PIXELS);
+  for (const [item, layer] of Object.entries(frame.native)) {
+    if (!config.accessories.includes(item)) continue;
+    const inside = interiorOf(atlas.layer(layer));
+    for (let i = 0; i < PIXELS; i++) if (inside[i] === 1) lenses[i] = 1;
+  }
+  const lashRoles =
+    lashLayer === undefined
+      ? undefined
+      : lenses.includes(1)
+        ? atlas.layer(lashLayer).map((role, i) => (lenses[i] === 1 ? role : 0))
+        : atlas.layer(lashLayer);
   const nativeLashes: Layer | null =
-    lashLayer === undefined || lashGroup === undefined
+    lashRoles === undefined || lashGroup === undefined
       ? null
       : {
           name: 'native_eyelashes',
           group: lashGroup,
-          image: renderIndexed(atlas.layer(lashLayer), lut(drawnTable, lashGroup)),
-          roles: atlas.layer(lashLayer),
+          image: renderIndexed(lashRoles, lut(drawnTable, lashGroup)),
+          roles: lashRoles,
         };
   // Perfectionnement (tour 2) : les sourcils tracés à la taille finale, dans la table du calque de
   // sourcils qu'ils remplacent. Le groupe d'un trait est son choix (groups.features).
