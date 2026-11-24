@@ -91,6 +91,20 @@ function lightness(rgb: readonly number[]): number {
 }
 const hexLightness = (hex: string) => lightness(parseColor(hex));
 
+/** La chroma CIE C*ab d'une couleur #rrggbb (blanc D65) : 0 pour un gris neutre. */
+function chroma(hex: string): number {
+  const linear = (c: number) => {
+    const v = c / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  const [r = 0, g = 0, b = 0] = parseColor(hex).map(linear);
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const x = f((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047);
+  const y = f(0.2126729 * r + 0.7151522 * g + 0.072175 * b);
+  const z = f((0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883);
+  return Math.hypot(500 * (x - y), 200 * (y - z));
+}
+
 /** L'atlas des portraits du jeu, déplié de son module. */
 function gameAtlas() {
   const bytes = Uint8Array.from(atob(atlasModule.pixels), (char) => char.charCodeAt(0));
@@ -210,8 +224,9 @@ describe('palettes du portrait : celles de la carte (ADR 0024, § 2)', () => {
     // à aucun cran la lumière n'est plus sombre que la base, ce qui inverserait le relief (le blond
     // et le roux sous un gris uniforme).
     const step = appearance.greying[0] ?? missing();
-    const greys = appearance.greyRamps[step.ramp] ?? missing();
     for (const [allele, ramp] of Object.entries(appearance.hair)) {
+      // La rampe du portrait pour l'allèle : la sienne s'il en a une (défaut 6 du tour 3).
+      const greys = appearance.greyRamps[step.portraitRamps?.[allele] ?? step.ramp] ?? missing();
       const base = hexLightness(ramp[1]);
       const lighter = greys.filter((tone) => hexLightness(tone) > base);
       const darkest = lighter.reduce((best, tone) =>
@@ -225,6 +240,26 @@ describe('palettes du portrait : celles de la carte (ADR 0024, § 2)', () => {
           hexLightness(tones[1] ?? ''),
         );
       }
+    }
+  });
+
+  it('grise au premier cran les cheveux sombres d’un gris, non d’un kaki (défaut 6 du tour 3)', () => {
+    // Le gris le plus sombre de l'auteur (#756c57, teinte 91°, chroma 13), posé seul en lumière sur
+    // le brun et le noir, se lisait kaki ou olive dans les mèches, les barbes et les moustaches.
+    // Chaque allèle plus sombre que ce gris prend au premier cran une lumière de chroma CIELAB 8 au
+    // plus, plus claire que sa base et loin du blanc (L* sous 85).
+    const step = appearance.greying[0] ?? missing();
+    const greys = appearance.greyRamps[step.ramp] ?? missing();
+    const darkestGrey = Math.min(...greys.map(hexLightness));
+    const dark = Object.entries(appearance.hair).filter(
+      ([, ramp]) => hexLightness(ramp[1]) < darkestGrey,
+    );
+    expect(dark.map(([allele]) => allele).sort()).toEqual(['black', 'brown']);
+    for (const [allele, ramp] of dark) {
+      const light = (hairTones(appearance, allele, 1, true) ?? missing())[0] ?? missing();
+      expect(chroma(light), allele).toBeLessThanOrEqual(8);
+      expect(hexLightness(light), allele).toBeGreaterThan(hexLightness(ramp[1]));
+      expect(hexLightness(light), allele).toBeLessThan(85);
     }
   });
 

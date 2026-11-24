@@ -92,9 +92,10 @@ const CLOTH_OF: Record<string, string> = {
 const EYES_OF: Record<string, string> = { brown: 'marron', green: 'vert', blue: 'bleu' };
 /**
  * Écarts déclarés : rampes des données qui ne sont pas des palettes de l'auteur, chacune nommée
- * dans la dernière section de l'ADR 0016. Aucune aujourd'hui.
+ * dans la dernière section de l'ADR 0016 : la rampe cendrée du portrait (point 25), faite des
+ * tons du lin de l'auteur, dont seul le dernier sert.
  */
-const DEVIATIONS = new Set<string>();
+const DEVIATIONS = new Set<string>(['greyRamps.cendre']);
 
 /** Une palette de l'auteur rangée comme les données : lumière, base, ombre, ombre profonde. */
 const byRank = (tones: readonly string[]) => [tones[3], tones[0], tones[1], tones[2]];

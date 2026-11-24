@@ -28,8 +28,10 @@ export function skinTones(appearance: Appearance, palette: number): Ramp4 | unde
  * prend le dernier ; chaque cran de data/appearance.json (greying) remplace ses rangs par ceux
  * d'une rampe de gris. Le portrait (`portrait`) prend, au cran qui le dit, son grisonnement
  * propre : pour l'allèle, le ton de gris de chaque rang grisé (au premier cran, la lumière seule,
- * du gris le plus sombre qui reste plus clair que la base de l'allèle). Undefined pour un allèle
- * sans tons, ce que checkContent empêche.
+ * du gris le plus sombre qui reste plus clair que la base de l'allèle), pris dans sa rampe propre
+ * s'il en a une (portraitRamps : le gris cendré du lin pour le noir et le brun, que le gris beige
+ * de l'auteur faisait paraître kaki). Undefined pour un allèle sans tons, ce que checkContent
+ * empêche.
  */
 export function hairTones(
   appearance: Appearance,
@@ -45,14 +47,23 @@ export function hairTones(
     return tones;
   }
   const greys = appearance.greyRamps[step.ramp];
-  // Le portrait grise ses propres rangs s'ils sont donnés (portrait), d'un ton choisi par allèle ;
-  // la carte, les siens, rang pour rang.
+  // Le portrait grise ses propres rangs s'ils sont donnés (portrait), d'un ton choisi par allèle,
+  // pris dans la rampe propre de l'allèle s'il en a une (portraitRamps) ; la carte, les siens,
+  // rang pour rang.
   const own =
     portrait && step.portrait !== undefined && Object.hasOwn(step.portrait, allele)
       ? step.portrait[allele]
       : undefined;
   if (own !== undefined) {
-    for (const [rank, tone] of Object.entries(own)) tones[Number(rank)] = greys[tone] ?? greys[2];
+    const ramp =
+      step.portraitRamps !== undefined && Object.hasOwn(step.portraitRamps, allele)
+        ? step.portraitRamps[allele]
+        : undefined;
+    const from =
+      ramp !== undefined && Object.hasOwn(appearance.greyRamps, ramp)
+        ? appearance.greyRamps[ramp]
+        : greys;
+    for (const [rank, tone] of Object.entries(own)) tones[Number(rank)] = from[tone] ?? from[2];
     return tones;
   }
   for (const rank of step.ranks) tones[rank] = greys[Math.min(rank, 2)] ?? greys[2];

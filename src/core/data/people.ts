@@ -679,6 +679,13 @@ export const AppearanceSchema = z
             portrait: z
               .record(IdSchema, z.record(z.string().regex(/^[0-3]$/u), GreyToneSchema))
               .optional(),
+            /**
+             * La rampe de gris d'où le portrait tire ces tons, par allèle, si ce n'est pas celle
+             * du cran (perfectionnement, défaut 6 du troisième tour) : au premier cran, le gris
+             * de l'auteur, un gris beige de teinte 91°, posé seul en lumière sur une base brune
+             * ou noire, se lisait kaki ; le noir et le brun prennent le gris cendré du lin.
+             */
+            portraitRamps: z.record(IdSchema, IdSchema).optional(),
           })
           .strict(),
       )
@@ -742,6 +749,12 @@ export const AppearanceSchema = z
             issue(`allèle sans grisonnement : ${allele}`, ['greying', index, 'portrait']);
           }
         }
+      }
+      // La rampe propre du portrait : un allèle connu, une rampe de gris connue.
+      for (const [allele, ramp] of Object.entries(step.portraitRamps ?? {})) {
+        const path = ['greying', index, 'portraitRamps', allele];
+        if (!Object.hasOwn(a.hair, allele)) issue(`allèle inconnu : ${allele}`, path);
+        if (!Object.hasOwn(a.greyRamps, ramp)) issue(`rampe de gris inconnue : ${ramp}`, path);
       }
     });
     const fabrics = new Map(a.fabrics.map((fabric) => [fabric.id, fabric]));

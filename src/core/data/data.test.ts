@@ -804,6 +804,23 @@ describe('humains des planches et leurs tenues (ADR 0016)', () => {
     expect(portrait(withoutRed)).toContain('greying.0.portrait : allèle sans grisonnement : red');
     expect(portrait({ ...all, black: { 0: 3 } }).join()).toMatch(/greying\.0\.portrait\.black\.0/);
     expect(portrait({ ...all, black: { 4: 1 } }).join()).toMatch(/greying\.0\.portrait\.black/);
+    // La rampe propre du portrait (défaut 6 du troisième tour) : un allèle et une rampe connus.
+    const ramps = (mapping: Record<string, string>) =>
+      issues(
+        AppearanceSchema,
+        withAppearance({
+          greying: appearance.greying.map((step, index) =>
+            index === 0 ? { ...step, portraitRamps: mapping } : step,
+          ),
+        }),
+      );
+    expect(ramps({ black: 'cendre' })).toEqual([]);
+    expect(ramps({ green: 'cendre' })).toContain(
+      'greying.0.portraitRamps.green : allèle inconnu : green',
+    );
+    expect(ramps({ black: 'argent' })).toContain(
+      'greying.0.portraitRamps.black : rampe de gris inconnue : argent',
+    );
   });
 
   it('relève une tenue sur une région inconnue, des cheveux ou des yeux sans tons, ou trop d’apparences possibles', () => {

@@ -41,7 +41,8 @@
   },
   "greyRamps": {
     "grey": ["#d5c9a9", "#a99d7e", "#756c57"],
-    "white": ["#f0ede0", "#cfc9b7", "#a8a18e"]
+    "white": ["#f0ede0", "#cfc9b7", "#a8a18e"],
+    "cendre": ["#d5c7aa", "#a99a82", "#746a60"]
   },
   "greying": [
     {
@@ -52,7 +53,8 @@
         "brown": { "0": 2 },
         "blond": { "0": 0 },
         "red": { "0": 1 }
-      }
+      },
+      "portraitRamps": { "black": "cendre", "brown": "cendre" }
     },
     {
       "ramp": "grey",
