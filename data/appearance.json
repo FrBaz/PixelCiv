@@ -47,7 +47,12 @@
     {
       "ramp": "grey",
       "ranks": [0, 1],
-      "portraitRanks": [0]
+      "portrait": {
+        "black": { "0": 2 },
+        "brown": { "0": 2 },
+        "blond": { "0": 0 },
+        "red": { "0": 1 }
+      }
     },
     {
       "ramp": "grey",

@@ -782,12 +782,28 @@ describe('humains des planches et leurs tenues (ADR 0016)', () => {
       'fabrics.5.onGrey.fabric : linen ne peut pas remplacer linen aux cheveux gris',
     );
     expect(grey({ from: 0, fabric: 'ochre' }).join()).toMatch(/onGrey\.from/);
-    const ranks = appearance.greying.map((step, index) =>
-      index === 0 ? { ...step, portraitRanks: [0, 0] } : step,
+    // Le grisonnement du portrait (défaut 8 du second tour) : chaque allèle connu, aucun oublié,
+    // un ton de la rampe de gris par rang.
+    const portrait = (mapping: Record<string, Record<string, number>>) =>
+      issues(
+        AppearanceSchema,
+        withAppearance({
+          greying: appearance.greying.map((step, index) =>
+            index === 0 ? { ...step, portrait: mapping } : step,
+          ),
+        }),
+      );
+    const all = Object.fromEntries(
+      Object.keys(appearance.hair).map((allele) => [allele, { 0: 2 }]),
     );
-    expect(issues(AppearanceSchema, withAppearance({ greying: ranks }))).toContain(
-      'greying.0.portraitRanks : des rangs distincts',
+    expect(portrait(all)).toEqual([]);
+    expect(portrait({ ...all, green: { 0: 1 } })).toContain(
+      'greying.0.portrait.green : allèle inconnu : green',
     );
+    const { red: _red, ...withoutRed } = all;
+    expect(portrait(withoutRed)).toContain('greying.0.portrait : allèle sans grisonnement : red');
+    expect(portrait({ ...all, black: { 0: 3 } }).join()).toMatch(/greying\.0\.portrait\.black\.0/);
+    expect(portrait({ ...all, black: { 4: 1 } }).join()).toMatch(/greying\.0\.portrait\.black/);
   });
 
   it('relève une tenue sur une région inconnue, des cheveux ou des yeux sans tons, ou trop d’apparences possibles', () => {

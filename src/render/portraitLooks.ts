@@ -90,7 +90,8 @@ export function portraitPalettes(
   return {
     skin: anchorsOfRamp(skin),
     // Les trois tons des cheveux de Portrait64 : lumière, base, ombre ; au premier cran de gris,
-    // la lumière seule grise (portraitRanks), quand la carte grise aussi la base.
+    // la lumière seule grise, d'un gris choisi par allèle (greying.portrait), quand la carte
+    // grise aussi la base.
     hair: hair.slice(0, 3).map(parseColor),
     cloth: anchorsOfRamp(cloth),
     eye: { iris: parseColor(eyes[0]), dark: parseColor(eyes[1]) },

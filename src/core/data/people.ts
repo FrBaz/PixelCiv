@@ -619,6 +619,8 @@ const GREYING_STEPS = GREY_LEVELS - 1;
 
 /** Rangs d'une rampe de quatre tons : lumière, base, ombre, ombre profonde. */
 const RankSchema = z.number().int().min(0).max(3);
+/** Un ton d'une rampe de gris (Ramp3Schema) : lumière, base, ombre. */
+const GreyToneSchema = z.number().int().min(0).max(2);
 
 /**
  * Couleurs des individus (REN-04, REN-07, REN-09 ; ADR 0016, ADR 0024) : le contour des humains
@@ -667,12 +669,16 @@ export const AppearanceSchema = z
             ramp: IdSchema,
             ranks: z.array(RankSchema).min(1).max(4),
             /**
-             * Les rangs que grise le portrait (tâche 2b.9, défaut 17 du perfectionnement), s'ils
-             * diffèrent de ceux de la carte : sur mille pixels de cheveux, la lumière et la base
-             * grises contre l'ombre de l'allèle font des mèches blanches zébrées de noir, qu'un
-             * sprite de quelques pixels ne montre pas.
+             * Le grisonnement du portrait (tâche 2b.9, perfectionnement : défaut 17 du premier
+             * tour, défaut 8 du second), s'il diffère de celui de la carte : pour chaque allèle,
+             * le ton de la rampe de gris (0 à 2) que prend chacun des rangs grisés. Sur mille
+             * pixels de cheveux, la lumière et la base grises contre l'ombre de l'allèle font des
+             * mèches zébrées de noir, et la lumière seule, du gris le plus clair, des mèches
+             * blanches, qu'un sprite de quelques pixels ne montre pas.
              */
-            portraitRanks: z.array(RankSchema).min(1).max(4).optional(),
+            portrait: z
+              .record(IdSchema, z.record(z.string().regex(/^[0-3]$/u), GreyToneSchema))
+              .optional(),
           })
           .strict(),
       )
@@ -723,9 +729,19 @@ export const AppearanceSchema = z
       if (new Set(step.ranks).size !== step.ranks.length) {
         issue('des rangs distincts', ['greying', index, 'ranks']);
       }
-      const portrait = step.portraitRanks ?? [];
-      if (new Set(portrait).size !== portrait.length) {
-        issue('des rangs distincts', ['greying', index, 'portraitRanks']);
+      // Le portrait grisonne chaque allèle à sa façon, ou aucun : un allèle oublié prendrait sans
+      // bruit le grisonnement de la carte.
+      if (step.portrait !== undefined) {
+        for (const allele of Object.keys(step.portrait)) {
+          if (!Object.hasOwn(a.hair, allele)) {
+            issue(`allèle inconnu : ${allele}`, ['greying', index, 'portrait', allele]);
+          }
+        }
+        for (const allele of Object.keys(a.hair)) {
+          if (!Object.hasOwn(step.portrait, allele)) {
+            issue(`allèle sans grisonnement : ${allele}`, ['greying', index, 'portrait']);
+          }
+        }
       }
     });
     const fabrics = new Map(a.fabrics.map((fabric) => [fabric.id, fabric]));

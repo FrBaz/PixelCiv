@@ -8,10 +8,16 @@ import { composePortrait, probePortrait } from '../gen/portrait64/compose';
 import { geneRoles } from '../core/data/people';
 import { ageClass, greyLevel } from '../core/life';
 import type { PersonView } from '../core/protocol';
-import { SKIN_TONES } from '../core/visual';
+import { GREY_LEVELS, SKIN_TONES } from '../core/visual';
 import { parseColor } from './bake';
 import { fabricTones, hairTones, skinPaletteOf, skinTones } from './looks';
-import { anchorsOfRamp, LEADER_RANK, portraitLook, type PortraitContent } from './portraitLooks';
+import {
+  anchorsOfRamp,
+  LEADER_RANK,
+  portraitLook,
+  portraitPalettes,
+  type PortraitContent,
+} from './portraitLooks';
 
 const data = loadGameData();
 const content: PortraitContent = {
@@ -73,6 +79,43 @@ function person(
 
 const look = (view: PersonView) => portraitLook(view, content) ?? missing();
 
+/** La clarté CIE L* d'une couleur (composantes de 0 à 255, blanc D65). */
+function lightness(rgb: readonly number[]): number {
+  const linear = (c: number) => {
+    const v = c / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  const [r = 0, g = 0, b = 0] = rgb;
+  const y = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+  return 116 * (y > 0.008856 ? Math.cbrt(y) : 7.787 * y + 16 / 116) - 16;
+}
+const hexLightness = (hex: string) => lightness(parseColor(hex));
+
+/** L'atlas des portraits du jeu, déplié de son module. */
+function gameAtlas() {
+  const bytes = Uint8Array.from(atob(atlasModule.pixels), (char) => char.charCodeAt(0));
+  return atlasFromBoxes(atlasModule.meta, atlasModule.boxes, bytes);
+}
+
+/** La clarté de chaque pixel visible des groupes donnés d'un portrait. */
+function groupLightness(
+  config: Parameters<typeof probePortrait>[1],
+  palettes: Parameters<typeof probePortrait>[2],
+  groups: readonly string[],
+  roles: (role: number) => boolean = () => true,
+): number[] {
+  const atlas = gameAtlas();
+  const probe = probePortrait(atlas, config, palettes, { freckles: false });
+  const image = composePortrait(atlas, config, palettes, { freckles: false });
+  const codes = new Set(groups.map((group) => probe.names.indexOf(group) + 1).filter((c) => c > 0));
+  const out: number[] = [];
+  probe.groups.forEach((group, i) => {
+    if (group === 0 || !codes.has(group) || !roles(probe.roles[i] ?? 0)) return;
+    out.push(lightness([image[i * 4] ?? 0, image[i * 4 + 1] ?? 0, image[i * 4 + 2] ?? 0]));
+  });
+  return out;
+}
+
 describe('palettes du portrait : celles de la carte (ADR 0024, § 2)', () => {
   it('prend la palette de peau du code de teint, rangée base, ombre, ombre profonde, lumière', () => {
     for (let code = 0; code < SKIN_TONES; code++) {
@@ -93,14 +136,15 @@ describe('palettes du portrait : celles de la carte (ADR 0024, § 2)', () => {
 
   it('prend les cheveux de l’allèle à son cran de gris : la lumière seule grise d’abord', () => {
     // Défaut 17 du perfectionnement : au premier cran, la carte grise lumière et base, le
-    // portrait la lumière seule (portraitRanks), sans quoi ses mille pixels de cheveux se
-    // zébraient de gris clair sur l'ombre de l'allèle.
+    // portrait la lumière seule (greying.portrait), sans quoi ses mille pixels de cheveux se
+    // zébraient de gris clair sur l'ombre de l'allèle ; le roux la prend du gris moyen, le plus
+    // sombre qui reste plus clair que sa base (défaut 8 du second tour).
     const red = appearance.hair.red;
     const grey = appearance.greyRamps.grey;
     const white = appearance.greyRamps.white;
     const expected = [
       [red[0], red[1], red[2]],
-      [grey[0], red[1], red[2]],
+      [grey[1], red[1], red[2]],
       [grey[0], grey[1], grey[2]],
       [white[0], white[1], white[2]],
     ];
@@ -158,6 +202,100 @@ describe('palettes du portrait : celles de la carte (ADR 0024, § 2)', () => {
     }
     expect(checked).toBeGreaterThanOrEqual(3);
   });
+
+  it('grisonne au premier cran la lumière seule, du gris le plus sombre plus clair que la base (défaut 8 du tour 2)', () => {
+    // Le gris le plus clair sur la lumière des cheveux noirs ou bruns faisait monter leurs reflets
+    // (rôles mis à l'échelle de la lumière) jusqu'au blanc : le premier cran se lisait comme une
+    // mèche blanche. Chaque allèle prend le gris le plus sombre qui reste plus clair que sa base ;
+    // à aucun cran la lumière n'est plus sombre que la base, ce qui inverserait le relief (le blond
+    // et le roux sous un gris uniforme).
+    const step = appearance.greying[0] ?? missing();
+    const greys = appearance.greyRamps[step.ramp] ?? missing();
+    for (const [allele, ramp] of Object.entries(appearance.hair)) {
+      const base = hexLightness(ramp[1]);
+      const lighter = greys.filter((tone) => hexLightness(tone) > base);
+      const darkest = lighter.reduce((best, tone) =>
+        hexLightness(tone) < hexLightness(best) ? tone : best,
+      );
+      const first = hairTones(appearance, allele, 1, true) ?? missing();
+      expect(first.slice(0, 3), allele).toEqual([darkest, ramp[1], ramp[2]]);
+      for (let level = 0; level < GREY_LEVELS; level++) {
+        const tones = hairTones(appearance, allele, level, true) ?? missing();
+        expect(hexLightness(tones[0] ?? ''), `${allele}, cran ${String(level)}`).toBeGreaterThan(
+          hexLightness(tones[1] ?? ''),
+        );
+      }
+    }
+  });
+
+  it('ne blanchit pas au premier cran les reflets des cheveux sombres (défaut 8 du tour 2)', () => {
+    // Un homme aux cheveux courts et une femme aux cheveux longs, de chaque allèle plus sombre que
+    // le gris le plus sombre : au premier cran, pas plus de pixels de cheveux presque blancs (L*
+    // de 85 au moins) qu'au cran 0. Il y en avait autant qu'au deuxième cran (40 sur 463 chez
+    // l'homme aux cheveux noirs).
+    const step = appearance.greying[0] ?? missing();
+    const greys = appearance.greyRamps[step.ramp] ?? missing();
+    const darkestGrey = Math.min(...greys.map(hexLightness));
+    const dark = Object.entries(appearance.hair)
+      .filter(([, ramp]) => hexLightness(ramp[1]) < darkestGrey)
+      .map(([allele]) => allele);
+    expect(dark.length).toBeGreaterThanOrEqual(2);
+    for (const allele of dark) {
+      for (const [sex, hairstyle] of [
+        [1, 'court'],
+        [0, 'long'],
+      ] as const) {
+        const white = [0, 1].map((level) => {
+          const { config, palettes } = look(
+            person({ grey: level, age: 50, sex }, { hair: allele }),
+          );
+          const shown = { ...config, hairstyle, beard: 'aucune', accessories: [] };
+          return groupLightness(shown, palettes, ['hair_front', 'hair_back']).filter(
+            (value) => value >= 85,
+          ).length;
+        });
+        expect(white[1], `${allele} ${hairstyle}`).toBeLessThanOrEqual(white[0] ?? 0);
+      }
+    }
+  });
+
+  it('teint le duvet « court » du bébé de ses cheveux, non de sa peau (défaut 4 du tour 2)', () => {
+    // Les tables du bébé mêlaient 52 % de peau aux tons des cheveux de leur duvet : le noir se
+    // lisait gris sur peau claire, comme les cheveux d'un vieillard. Pour chaque teint et chaque
+    // allèle dont les cheveux se distinguent de la peau (10 de L* au moins entre la base de la
+    // peau et la même couleur en « herisse »), le duvet est plus près des cheveux que de la peau.
+    const { config } = look(person({ age: 1 }));
+    const mean = (values: readonly number[]) =>
+      values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
+    const hairRoles = (role: number) => role >= 130 && role <= 141;
+    const fabric = appearance.fabrics[0]?.id ?? missing();
+    const eyes = Object.keys(appearance.eyes)[0] ?? missing();
+    let checked = 0;
+    for (const palette of appearance.skinPalettes) {
+      for (const allele of Object.keys(appearance.hair)) {
+        const tones = { skin: palette.id, hair: allele, grey: 0, fabric, eyes };
+        const palettes = portraitPalettes(appearance, tones) ?? missing();
+        const of = (hairstyle: string) =>
+          mean(
+            groupLightness(
+              { ...config, hairstyle, accessories: [] },
+              palettes,
+              ['hair_front'],
+              hairRoles,
+            ),
+          );
+        const [duvet, hair] = [of('court'), of('herisse')];
+        const skin = lightness(palettes.skin[0] ?? [0, 0, 0]);
+        if (Math.abs(hair - skin) < 10) continue;
+        checked++;
+        expect(
+          Math.abs(duvet - hair),
+          `${palette.id} ${allele} : duvet ${duvet.toFixed(1)}, cheveux ${hair.toFixed(1)}, peau ${skin.toFixed(1)}`,
+        ).toBeLessThan(Math.abs(duvet - skin));
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(18);
+  }, 60_000);
 
   it('prend le premier tissu de la tenue tel que la carte le fait porter, rechange compris', () => {
     // La première tenue habille de lin, que la peau la plus claire porte en bleu marine.

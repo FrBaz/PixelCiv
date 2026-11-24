@@ -26,7 +26,10 @@ export function skinTones(appearance: Appearance, palette: number): Ramp4 | unde
  * Tons des cheveux de l'allèle `allele` au cran de gris `grey` (0 à GREY_LEVELS − 1), un par
  * rang, de la lumière à l'ombre profonde : la rampe de l'allèle a trois tons, l'ombre profonde
  * prend le dernier ; chaque cran de data/appearance.json (greying) remplace ses rangs par ceux
- * d'une rampe de gris. Undefined pour un allèle sans tons, ce que checkContent empêche.
+ * d'une rampe de gris. Le portrait (`portrait`) prend, au cran qui le dit, son grisonnement
+ * propre : pour l'allèle, le ton de gris de chaque rang grisé (au premier cran, la lumière seule,
+ * du gris le plus sombre qui reste plus clair que la base de l'allèle). Undefined pour un allèle
+ * sans tons, ce que checkContent empêche.
  */
 export function hairTones(
   appearance: Appearance,
@@ -42,9 +45,17 @@ export function hairTones(
     return tones;
   }
   const greys = appearance.greyRamps[step.ramp];
-  // Le portrait grise ses propres rangs s'ils sont donnés (portraitRanks), la carte les siens.
-  const ranks = portrait ? (step.portraitRanks ?? step.ranks) : step.ranks;
-  for (const rank of ranks) tones[rank] = greys[Math.min(rank, 2)] ?? greys[2];
+  // Le portrait grise ses propres rangs s'ils sont donnés (portrait), d'un ton choisi par allèle ;
+  // la carte, les siens, rang pour rang.
+  const own =
+    portrait && step.portrait !== undefined && Object.hasOwn(step.portrait, allele)
+      ? step.portrait[allele]
+      : undefined;
+  if (own !== undefined) {
+    for (const [rank, tone] of Object.entries(own)) tones[Number(rank)] = greys[tone] ?? greys[2];
+    return tones;
+  }
+  for (const rank of step.ranks) tones[rank] = greys[Math.min(rank, 2)] ?? greys[2];
   return tones;
 }
 

@@ -4694,7 +4694,7 @@
     },
     {
       "op": "mix",
-      "amount": 0.52,
+      "amount": 0.25,
       "a": {
         "op": "mix",
         "amount": 0.35,
@@ -4717,7 +4717,7 @@
     },
     {
       "op": "mix",
-      "amount": 0.52,
+      "amount": 0.25,
       "a": {
         "op": "mix",
         "amount": 0.5,
@@ -4749,7 +4749,7 @@
     },
     {
       "op": "mix",
-      "amount": 0.52,
+      "amount": 0.25,
       "a": {
         "op": "anchor",
         "material": "hair",
@@ -4763,7 +4763,7 @@
     },
     {
       "op": "mix",
-      "amount": 0.52,
+      "amount": 0.25,
       "a": {
         "op": "mix",
         "amount": 0.5111111111111111,
@@ -4786,7 +4786,7 @@
     },
     {
       "op": "mix",
-      "amount": 0.52,
+      "amount": 0.25,
       "a": {
         "op": "anchor",
         "material": "hair",
@@ -4800,7 +4800,7 @@
     },
     {
       "op": "mix",
-      "amount": 0.52,
+      "amount": 0.25,
       "a": {
         "op": "mix",
         "amount": 0.5111111111111111,
@@ -4823,7 +4823,7 @@
     },
     {
       "op": "mix",
-      "amount": 0.52,
+      "amount": 0.25,
       "a": {
         "op": "mix",
         "amount": 0.7777777777777778,
@@ -4846,7 +4846,7 @@
     },
     {
       "op": "mix",
-      "amount": 0.52,
+      "amount": 0.25,
       "a": {
         "op": "anchor",
         "material": "hair",
@@ -4860,7 +4860,7 @@
     },
     {
       "op": "mix",
-      "amount": 0.52,
+      "amount": 0.25,
       "a": {
         "op": "mix",
         "amount": 0.5,
@@ -4892,7 +4892,7 @@
     },
     {
       "op": "mix",
-      "amount": 0.52,
+      "amount": 0.25,
       "a": {
         "op": "mix",
         "amount": 0.12,
