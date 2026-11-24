@@ -144,9 +144,15 @@ export function checkPortraitSources(sources: Portrait64Sources): string[] {
         check(`${name}/${category}/${value}`, feature.layer, feature.table);
       }
     }
-    for (const [kind, entries] of Object.entries(rig.drawn)) {
-      for (const [item, layer] of Object.entries(entries)) {
+    for (const kind of ['wrinkles', 'scar', 'neck', 'head'] as const) {
+      for (const [item, layer] of Object.entries(rig.drawn[kind])) {
         check(`${name}/tracé ${kind} ${item}`, layer, data.drawnTable);
+      }
+    }
+    // Les tracés de la tête propres à une forme d'oreilles (perfectionnement, tour 2).
+    for (const [ears, items] of Object.entries(rig.drawn.headByEars ?? {})) {
+      for (const [item, layer] of Object.entries(items)) {
+        check(`${name}/tracé head ${item} (${ears})`, layer, data.drawnTable);
       }
     }
     for (const [item, layer] of Object.entries(rig.frame?.native ?? {})) {
@@ -164,6 +170,17 @@ export function checkPortraitSources(sources: Portrait64Sources): string[] {
     }
     for (const [shape, layer] of Object.entries(rig.frame?.eyelashes ?? {})) {
       check(`${name}/cils natifs ${shape}`, layer, data.drawnTable);
+    }
+    // Les sourcils natifs (tour 2) ont les rôles de la table des sourcils qu'ils remplacent.
+    for (const [style, layer] of Object.entries(rig.frame?.eyebrows ?? {})) {
+      const own = style === rig.defaults.eyebrows;
+      const table = own
+        ? rig.parts.find((part) => part.group === 'eyebrows')?.table
+        : (rig.features.eyebrows as Readonly<Record<string, { table: number }>> | undefined)?.[
+            style
+          ]?.table;
+      if (table === undefined) problems.push(`${name}/sourcils natifs ${style} : sans table`);
+      else check(`${name}/sourcils natifs ${style}`, layer, table);
     }
     if (rig.eyelashes !== null) check(`${name}/cils`, rig.eyelashes.layer, data.drawnTable);
   }

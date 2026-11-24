@@ -29,6 +29,7 @@ import { entryOf } from './atlas';
 import { framedHatCut, placeLayers, UNDERPAINTING } from './framing';
 import {
   beardClip,
+  beardSkinClip,
   eyesOverHair,
   hairCleanup,
   holeFill,
@@ -452,10 +453,13 @@ function render(
           const within = atlas.drawnClip === undefined ? undefined : entryOf(atlas.drawnClip, item);
           return within === undefined ? null : silhouette(layers, within, 0);
         };
+        // Perfectionnement (tour 2) : les tracés de la tête propres à la forme des oreilles.
+        const byEars = entryOf(rig.drawn.headByEars ?? {}, config.ears);
+        const head = byEars === undefined ? rig.drawn.head : { ...rig.drawn.head, ...byEars };
         const roles =
           step.drawn === 'neck'
             ? drawnRoles(atlas, rig.drawn.neck, atlas.drawnOrder.neck, chosen, keep)
-            : drawnRoles(atlas, rig.drawn.head, atlas.drawnOrder.head, chosen, keep);
+            : drawnRoles(atlas, head, atlas.drawnOrder.head, chosen, keep);
         layers.push({
           name: nameOf(step.group),
           group: step.group,
@@ -467,14 +471,15 @@ function render(
   }
 
   /**
-   * Le perfectionnement, une fois tout posé : la peau des sourcils sous l'encre des yeux, les yeux
-   * devant la mèche, puis les trous des raccords bouchés.
+   * Le perfectionnement, une fois tout posé : la barbe rognée au visage, la peau des sourcils sous
+   * l'encre des yeux, les yeux devant la mèche, les fragments de cheveux, puis les trous bouchés.
    */
   const polished = (placed: Layer[]): Layer[] => {
     const frame = rig.frame;
     const place = (y: number) =>
       frame === null ? y : Math.floor(frame.chin + (y - rig.chin) * frame.scale + 0.5);
-    const eyed = eyesOverHair(atlas, yieldTo(atlas, beardClip(atlas, placed)));
+    const beards = beardSkinClip(atlas, rig, beardClip(atlas, placed));
+    const eyed = eyesOverHair(atlas, yieldTo(atlas, beards));
     // Les fragments que laissent la mèche coupée par l'œil comme les autres.
     const cleaned = hairCleanup(atlas, eyed, {
       sameHair,

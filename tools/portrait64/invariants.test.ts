@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { entryOf } from '../../src/gen/portrait64/atlas';
-import { chooseRig, probePortrait } from '../../src/gen/portrait64/compose';
+import { chooseRig, composePortrait, probePortrait } from '../../src/gen/portrait64/compose';
 import { loadPortraits } from '../portrait-atlas';
 import {
   allowedColors,
@@ -23,6 +23,7 @@ import {
   eyesUnderHair,
   eyesUnderSkin,
   faceHoles,
+  holesOf,
   islandsOf,
   lashSides,
   lensInteriors,
@@ -416,12 +417,27 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
     const problems: string[] = [];
     for (const [name, base] of Object.entries(bases)) {
       for (const hairstyle of atlas.choices.hairstyle) {
-        // Les boucles pendent aux oreilles : aucun îlot, et chez le vieux à peine un contact avec
-        // la joue.
+        // Les boucles pendent aux oreilles, quelles qu'elles soient, sur l'habit du gabarit comme
+        // sur la tunique (défaut 11 du second tour : la boucle gauche de l'homme aux oreilles
+        // « petites ») : aucun îlot.
+        for (const ears of atlas.choices.ears) {
+          for (const clothing of new Set([base.clothing, 'tunique'])) {
+            const hung = {
+              ...base,
+              hairstyle,
+              ears,
+              clothing,
+              beard: 'aucune',
+              accessories: ['boucles'],
+            };
+            if (islandsOf(probeOf(hung)).length > 0) {
+              problems.push(`${name} ${hairstyle} ${ears} ${clothing} : boucle dans le vide`);
+            }
+          }
+        }
+        // Et chez le vieux, à peine un contact avec la joue.
         const config = { ...base, hairstyle, beard: 'aucune', accessories: ['boucles'] };
         const probe = probeOf(config);
-        if (islandsOf(probe).length > 0)
-          problems.push(`${name} ${hairstyle} : boucle dans le vide`);
         if (name === 'elder') {
           const ring = probe.names.indexOf('head_accessories') + 1;
           let contacts = 0;
@@ -484,6 +500,83 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
     const toddler = entryOf(atlas.rigs, 'toddler')?.frame?.native.lunettes;
     if (toddler === undefined) throw new Error('lunettes du bébé');
     expect([...atlas.layer(toddler)].filter((role) => role === 1)).toEqual([]);
+    expect(problems).toEqual([]);
+  }, 120_000);
+
+  it('rogne la barbe de l’homme sans trou neuf ni peau sur le fond (défauts 9 et 12 du tour 2)', () => {
+    // Défaut 12 : le rognage de la moustache et des favoris ouvrait des jours neufs entre les mèches
+    // et la joue ; aucun pixel de trou enclos ne doit naître de lui. Défaut 9 : la barbe longue,
+    // dessinée pour le vieux et ajustée à l'homme, posait sur le fond des pixels de peau sans rien
+    // dessous ; il n'en reste aucun, et le vieux, dont la barbe n'est pas ajustée, ne change pas.
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const unclipped = { ...atlas, beardClip: undefined };
+    const unskinned = { ...atlas, beardSkinClip: undefined };
+    const probeOf = (from: typeof atlas, config: (typeof bases)[string]) =>
+      probePortrait(from, config, palettesOf(config), { freckles: false });
+    const problems: string[] = [];
+    let count = 0;
+    for (const hairstyle of atlas.choices.hairstyle) {
+      for (const beard of atlas.choices.beard) {
+        for (const ears of atlas.choices.ears) {
+          for (const jaw of ['ovale', 'rond']) {
+            const config = { ...bases.adult, hairstyle, beard, ears, jaw, accessories: [] };
+            const without = new Set(holesOf(probeOf(unclipped, config)).flatMap((h) => h.pixels));
+            const fresh = holesOf(probeOf(atlas, config))
+              .flatMap((h) => h.pixels)
+              .filter((i) => !without.has(i));
+            count++;
+            if (fresh.length > 0) {
+              const at = fresh.map((i) => `(${String(i % SIZE)},${String(i >> 6)})`).join(' ');
+              problems.push(`homme ${hairstyle} ${beard} ${ears} ${jaw} : trous neufs ${at}`);
+            }
+          }
+        }
+      }
+    }
+    expect(count).toBe(450);
+    for (const beard of atlas.choices.beard) {
+      for (const jaw of atlas.choices.jaw) {
+        for (const hairstyle of ['court', 'chauve']) {
+          const config = { ...bases.adult, beard, jaw, hairstyle, accessories: [] };
+          const probe = probeOf(atlas, config);
+          const outside = new Set<number>();
+          const transparent = new Set<number>();
+          probe.groups.forEach((group, i) => {
+            if (group === 0) transparent.add(i);
+          });
+          for (const part of components(transparent, false)) {
+            const border = part.some((i) => {
+              const x = i % SIZE;
+              const y = i >> 6;
+              return x === 0 || y === 0 || x === SIZE - 1 || y === SIZE - 1;
+            });
+            if (border) for (const i of part) outside.add(i);
+          }
+          const code = probe.names.indexOf('beard') + 1;
+          const index = probe.layers.findIndex((layer) => layer.group === 'beard');
+          probe.groups.forEach((group, i) => {
+            if (code === 0 || group !== code) return;
+            const role = probe.roles[i] ?? 0;
+            if (!atlas.roles.skin.some(([low, high]) => role >= low && role <= high)) return;
+            const below = probe.layers.slice(0, index).some((layer) => layer.image[i] >>> 24 !== 0);
+            const x = i % SIZE;
+            const near = [x > 0 ? i - 1 : -1, x < SIZE - 1 ? i + 1 : -1, i - SIZE, i + SIZE];
+            if (!below && near.some((j) => outside.has(j))) {
+              problems.push(
+                `homme ${beard} ${jaw} ${hairstyle} : peau de barbe sur le fond en (${String(x)},${String(i >> 6)})`,
+              );
+            }
+          });
+          // Le vieux ne change pas : sa barbe n'est pas ajustée.
+          const elder = { ...bases.elder, beard, jaw, hairstyle, accessories: [] };
+          const a = composePortrait(atlas, elder, palettesOf(elder), { freckles: false });
+          const b = composePortrait(unskinned, elder, palettesOf(elder), { freckles: false });
+          if (a.some((value, i) => value !== b[i]))
+            problems.push(`vieux ${beard} ${jaw} ${hairstyle} changé`);
+        }
+      }
+    }
     expect(problems).toEqual([]);
   }, 120_000);
 

@@ -80,12 +80,12 @@ describe('module de l’atlas des portraits (virtual:portrait-atlas)', () => {
     );
     expect(differing).toHaveLength(0);
     // Un calque identique à un autre n'est rangé qu'une fois : 233 boîtes distinctes sur les 286
-    // calques de l'import, 255 avec les calques ajoutés et retouchés du perfectionnement.
+    // calques de l'import, 256 avec les calques ajoutés et retouchés du perfectionnement.
     const distinct = new Set<string>();
     for (let i = 0; i < module.boxes.length; i += BOX_FIELDS) {
       distinct.add(module.boxes.slice(i + 2, i + 5).join(':'));
     }
-    expect(distinct.size).toBe(255);
+    expect(distinct.size).toBe(256);
     expect(boxOf(new Uint8Array(64 * 64))).toEqual([0, 0, 0, 0]);
   });
 
@@ -98,7 +98,7 @@ describe('module de l’atlas des portraits (virtual:portrait-atlas)', () => {
   it('a une empreinte et un poids bornés', () => {
     // Change quand un calque change : un calque retouché passe aussi par le registre des écarts.
     expect(sha256(JSON.stringify(module.boxes) + module.pixels)).toBe(
-      'fa06429899042a14d55c423d5d2fd2bc9a3812dc5c592a46cfa1c84e453e112a',
+      'a33b636061a2d7454b2ff0fc1671369ab30b3ea7e08479c7d953e888e3bb478d',
     );
     const text = portraitModuleSource(root);
     // 186 Ko, 41 Ko compressés par gzip à la construction de cette tâche.

@@ -17,7 +17,8 @@
  * (f) toutes les couleurs sont permises par les palettes ;
  * (g) aucun trou enclos (pixels transparents qu'aucun chemin de quatre voisins ne relie au bord)
  *     ne borde que le visage, et aucun de HOLE_MAX pixels au plus ne borde que le visage et les
- *     cheveux : le fond de la fiche s'y verrait (défauts 1 et 14 du premier tour) ;
+ *     cheveux, ni que le cou, la tête ou la barbe et l'habit sous le menton : le fond de la fiche
+ *     s'y verrait (défauts 1 et 14 du premier tour, 10 du second) ;
  * (h) aucune encre de l'œil (contour, rôles 40 à 46) n'est sous la peau d'un autre trait
  *     (défaut 3 du premier tour : le contexte de peau des sourcils effaçait le haut des yeux) ;
  * (i) rien d'opaque hors de la silhouette principale (défauts 19 et 20 du premier tour : taches de
@@ -78,6 +79,11 @@ const FACE_GROUPS = [
 ];
 /** Les groupes des cheveux (g). */
 const HAIR_GROUPS = ['hair_front', 'hair_back'];
+/**
+ * Les groupes qui bordent un trou du menton (g, défaut 10 du second tour) : le cou, et la tête ou
+ * la barbe, avec la bouche, la moustache, les favoris et l'habit, mais sans les cheveux.
+ */
+const CHIN_GROUPS = ['head', 'neck', 'mouth', ...BEARD_GROUPS, 'collar', 'body', 'holes'];
 /** Taille au plus d'un trou du raccord d'une mèche et du visage (g). */
 export const HOLE_MAX = 5;
 
@@ -233,6 +239,12 @@ export function faceHoles(probe: {
     .filter(({ pixels, around }) => {
       const groups = [...around];
       if (groups.every((group) => FACE_GROUPS.includes(group))) return true;
+      // Un trou sous le menton, entre le cou et la tête ou la barbe : le fond s'y voyait en V.
+      const chin =
+        around.has('neck') &&
+        (around.has('head') || around.has('beard')) &&
+        groups.every((group) => CHIN_GROUPS.includes(group));
+      if (pixels.length <= HOLE_MAX && chin) return true;
       return (
         pixels.length <= HOLE_MAX &&
         groups.some((group) => FACE_GROUPS.includes(group)) &&

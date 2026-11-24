@@ -1664,6 +1664,10 @@
     {
       "file": "retouched/drawn/toddler/native-eyebrows-droits.png",
       "sha256": "319235146afc1d93e454eefc5d6414efb72181b998416c4033a689198e839fd4"
+    },
+    {
+      "file": "retouched/drawn/adult/head-boucles-petites.png",
+      "sha256": "3caae6a76206bed5186a5b97e7fd0c4445b84422ded9712d42cc35c4d4cbed87"
     }
   ],
   "tables": [
@@ -5712,6 +5716,11 @@
           "cache_oeil": 237,
           "chapeau": 238,
           "diademe": 239
+        },
+        "headByEars": {
+          "petites": {
+            "boucles": 311
+          }
         }
       },
       "eyelashes": null
@@ -6799,7 +6808,12 @@
     ],
     "hair": ["hair_front", "hair_back"],
     "maxSize": 5,
-    "role": 107
+    "role": 107,
+    "chin": {
+      "needs": [["neck"], ["head", "beard"]],
+      "within": ["head", "neck", "beard", "moustache", "sideburns", "mouth", "collar", "body"],
+      "maxSize": 5
+    }
   },
   "eyesOverHair": {
     "groups": ["eyes", "eyelashes"],
@@ -6823,5 +6837,9 @@
   },
   "drawnClip": {
     "diademe": ["head", "ears", "hair_front", "hair_back"]
+  },
+  "beardSkinClip": {
+    "groups": ["beard"],
+    "contour": 1
   }
 }

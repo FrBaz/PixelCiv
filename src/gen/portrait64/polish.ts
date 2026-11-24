@@ -31,6 +31,7 @@ export function rolesKept(atlas: PortraitAtlas): ReadonlySet<string> {
     for (const other of over) kept.add(other);
   }
   for (const group of atlas.eyesOverHair?.groups ?? []) kept.add(group);
+  for (const group of atlas.beardSkinClip?.groups ?? []) kept.add(group);
   return kept;
 }
 
@@ -73,7 +74,9 @@ export function silhouette(
  * La moustache et les favoris rognés au visage (défaut 16 du premier tour) : les barbes de la
  * bibliothèque, ajustées à l'homme par le seul écart des yeux, débordaient de la joue sur le fond.
  * Leurs calques ne gardent que la silhouette des groupes de `beardClip.within` (tête, oreilles,
- * barbe pleine), élargie de `grow` pixels.
+ * barbe pleine), élargie de `grow` pixels ; un pixel ôté qui tombe dans un trou enclos du portrait
+ * rogné y revient (défaut 12 du second tour : le rognage ouvrait des jours entre les mèches et la
+ * joue), seul le débord sur le fond extérieur restant ôté.
  */
 export function beardClip(atlas: PortraitAtlas, layers: readonly Layer[]): Layer[] {
   const rule = atlas.beardClip;
@@ -81,11 +84,96 @@ export function beardClip(atlas: PortraitAtlas, layers: readonly Layer[]): Layer
     return [...layers];
   }
   const mask = silhouette(layers, rule.within, rule.grow);
-  return layers.map((layer) => {
+  const clipped = layers.map((layer) => {
     if (!rule.groups.includes(layer.group)) return layer;
     const image = layer.image.slice();
     for (let i = 0; i < PIXELS; i++) if (mask[i] === 0) image[i] = 0;
     return { ...layer, image };
+  });
+  // Un pixel ôté qui tombe dans un trou enclos du portrait rogné y revient (défaut 12 du tour 2).
+  const owner = owners(clipped);
+  const outside = outsideOf(owner);
+  clipped.forEach((layer, index) => {
+    if (!rule.groups.includes(layer.group)) return;
+    const source = layers[index].image;
+    for (let i = 0; i < PIXELS; i++) {
+      if (mask[i] === 0 && (owner[i] ?? 0) < 0 && outside[i] === 0) layer.image[i] = source[i] ?? 0;
+    }
+  });
+  return clipped;
+}
+
+/**
+ * La peau de la barbe ajustée qui dépasse sur le fond (défaut 9 du second tour) : chez un gabarit
+ * dont la barbe s'ajuste au visage (`beardWarp`), les pixels de peau des calques de
+ * `beardSkinClip.groups` qu'aucun calque ne porte dessous et qu'un chemin de quatre voisins, par le
+ * fond ou par eux, relie au bord de la toile s'ôtent ; puis les pixels de contour qui les bordaient
+ * et ne bordent plus aucun autre pixel de la barbe. La barbe longue, dessinée pour le vieux, faisait
+ * des bosses couleur peau à côté des joues de l'homme ; le vieux, lui, garde sa barbe.
+ */
+export function beardSkinClip(
+  atlas: PortraitAtlas,
+  rig: Portrait64Rig,
+  layers: readonly Layer[],
+): Layer[] {
+  const rule = atlas.beardSkinClip;
+  if (rule === undefined || !rig.beardWarp) return [...layers];
+  const candidates = new Uint8Array(PIXELS);
+  layers.forEach((layer, index) => {
+    const roles = layer.roles;
+    if (!rule.groups.includes(layer.group) || roles === undefined) return;
+    for (let i = 0; i < PIXELS; i++) {
+      if (alphaOf(layer.image[i] ?? 0) === 0 || !inSpans(roles[i] ?? 0, atlas.roles.skin)) continue;
+      if (layers.slice(0, index).some((below) => alphaOf(below.image[i] ?? 0) !== 0)) continue;
+      candidates[i] = 1;
+    }
+  });
+  if (!candidates.includes(1)) return [...layers];
+  const reached = outsideOf(owners(layers), candidates);
+  const removed = new Uint8Array(PIXELS);
+  let gone = false;
+  for (let i = 0; i < PIXELS; i++) {
+    if (candidates[i] === 1 && reached[i] === 1) {
+      removed[i] = 1;
+      gone = true;
+    }
+  }
+  if (!gone) return [...layers];
+  // Ce qui reste de la barbe hors contour, pour savoir quels contours bordent encore quelque chose.
+  const beard = new Uint8Array(PIXELS);
+  for (const layer of layers) {
+    if (!rule.groups.includes(layer.group) || layer.roles === undefined) continue;
+    for (let i = 0; i < PIXELS; i++) {
+      const role = layer.roles[i] ?? 0;
+      if (removed[i] === 0 && role !== 0 && role !== rule.contour) beard[i] = 1;
+    }
+  }
+  const touches = (mask: Uint8Array, i: number) => {
+    const x = i % SIZE;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const j = i + dy * SIZE + dx;
+        if ((dx !== 0 || dy !== 0) && x + dx >= 0 && x + dx < SIZE && j >= 0 && j < PIXELS) {
+          if (mask[j] === 1) return true;
+        }
+      }
+    }
+    return false;
+  };
+  return layers.map((layer) => {
+    const roles = layer.roles;
+    if (!rule.groups.includes(layer.group) || roles === undefined) return layer;
+    const image = layer.image.slice();
+    const kept = roles.slice();
+    for (let i = 0; i < PIXELS; i++) {
+      const orphan =
+        kept[i] === rule.contour && touches(removed, i) && !touches(beard, i) && removed[i] === 0;
+      if (removed[i] === 1 || orphan) {
+        image[i] = 0;
+        kept[i] = 0;
+      }
+    }
+    return { ...layer, image, roles: kept };
   });
 }
 
@@ -306,6 +394,34 @@ export function owners(layers: readonly Layer[]): Int16Array {
 }
 
 /**
+ * Les pixels qu'un chemin de quatre voisins relie au bord de la toile, par des pixels transparents
+ * ou par ceux que `through` marque (1).
+ */
+function outsideOf(owner: Int16Array, through: Uint8Array | null = null): Uint8Array {
+  const outside = new Uint8Array(PIXELS);
+  const open = (i: number) => (owner[i] ?? 0) < 0 || through?.[i] === 1;
+  const stack: number[] = [];
+  for (let k = 0; k < SIZE; k++) {
+    for (const i of [k, (SIZE - 1) * SIZE + k, k * SIZE, k * SIZE + SIZE - 1]) {
+      if (open(i) && outside[i] === 0) {
+        outside[i] = 1;
+        stack.push(i);
+      }
+    }
+  }
+  while (stack.length > 0) {
+    const i = stack.pop() ?? 0;
+    for (const j of neighbours(i)) {
+      if (open(j) && outside[j] === 0) {
+        outside[j] = 1;
+        stack.push(j);
+      }
+    }
+  }
+  return outside;
+}
+
+/**
  * Les trous enclos d'un portrait : les composantes de pixels transparents (quatre voisins)
  * qu'aucun chemin ne relie au bord de la toile, chacune avec les groupes des calques qui la
  * bordent.
@@ -314,31 +430,7 @@ export function enclosedHoles(
   layers: readonly Layer[],
 ): { readonly pixels: number[]; readonly around: Set<string> }[] {
   const owner = owners(layers);
-  const outside = new Uint8Array(PIXELS);
-  const stack: number[] = [];
-  for (let k = 0; k < SIZE; k++) {
-    for (const i of [k, (SIZE - 1) * SIZE + k, k * SIZE, k * SIZE + SIZE - 1]) {
-      if ((owner[i] ?? 0) < 0 && outside[i] === 0) {
-        outside[i] = 1;
-        stack.push(i);
-      }
-    }
-  }
-  const steps = [-1, 1, -SIZE, SIZE];
-  while (stack.length > 0) {
-    const i = stack.pop() ?? 0;
-    const x = i % SIZE;
-    for (const step of steps) {
-      const j = i + step;
-      if (j < 0 || j >= PIXELS || (step === -1 && x === 0) || (step === 1 && x === SIZE - 1)) {
-        continue;
-      }
-      if ((owner[j] ?? 0) < 0 && outside[j] === 0) {
-        outside[j] = 1;
-        stack.push(j);
-      }
-    }
-  }
+  const outside = outsideOf(owner);
   const holes: { pixels: number[]; around: Set<string> }[] = [];
   const done = new Uint8Array(PIXELS);
   for (let start = 0; start < PIXELS; start++) {
@@ -370,7 +462,7 @@ export function enclosedHoles(
  * cheveux, se bouche de la couleur d'un rôle de la peau du crâne (l'ombre de la peau). Le fond de
  * la fiche s'y voyait : entre l'oreille et la joue, entre la barbe et la bouche. Les jours plus
  * grands, entre une chevelure et la mâchoire, et ceux des boucles, que seuls les cheveux bordent,
- * restent.
+ * restent. Les trous du menton (`chin`) se bouchent de même.
  */
 export function holeFill(
   atlas: PortraitAtlas,
@@ -385,11 +477,20 @@ export function holeFill(
   const fill = lut(skull.table, HOLES)[rule.role] ?? 0;
   const image = new Uint32Array(PIXELS);
   let filled = false;
+  const chin = rule.chin;
   for (const { pixels, around } of enclosedHoles(layers)) {
-    if (pixels.length > rule.maxSize) continue;
     const groups = [...around];
-    if (!groups.some((group) => rule.face.includes(group))) continue;
-    if (!groups.every((group) => rule.face.includes(group) || rule.hair.includes(group))) continue;
+    const face =
+      pixels.length <= rule.maxSize &&
+      groups.some((group) => rule.face.includes(group)) &&
+      groups.every((group) => rule.face.includes(group) || rule.hair.includes(group));
+    // Les trous du menton (défaut 10 du second tour) : bordés par le cou et par la tête ou la barbe.
+    const underChin =
+      chin !== undefined &&
+      pixels.length <= chin.maxSize &&
+      chin.needs.every((wanted) => groups.some((group) => wanted.includes(group))) &&
+      groups.every((group) => chin.within.includes(group));
+    if (!face && !underChin) continue;
     for (const i of pixels) image[i] = fill;
     filled = true;
   }

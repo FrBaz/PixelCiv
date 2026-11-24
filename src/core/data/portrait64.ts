@@ -246,6 +246,12 @@ const RigSchema = z
         scar: z.record(NameSchema, IndexSchema),
         neck: z.record(NameSchema, IndexSchema),
         head: z.record(NameSchema, IndexSchema),
+        /**
+         * Perfectionnement (tour 2), absent de l'import fidèle : les tracés de la tête propres à
+         * une forme d'oreilles, qui remplacent ceux de `head` (les boucles d'oreilles de l'homme
+         * aux oreilles « petites », pendues à un lobe plus court).
+         */
+        headByEars: z.record(NameSchema, z.record(NameSchema, IndexSchema)).optional(),
       })
       .strict(),
     /** Cils, tracés pour un sexe. */
@@ -494,6 +500,16 @@ export const Portrait64Schema = z
       .strict()
       .optional(),
     /**
+     * Perfectionnement (tour 2), absent de l'import fidèle : chez les gabarits dont la barbe est
+     * ajustée au visage (`beardWarp`), les pixels de peau des calques de `groups` (la barbe pleine)
+     * qu'aucun calque ne porte dessous et qui touchent le fond extérieur (quatre voisins) s'ôtent,
+     * puis les pixels de contour (rôle `contour`) voisins qui ne bordent plus aucun autre pixel de
+     * la barbe : la barbe
+     * longue, dessinée pour le vieux, faisait des bosses de peau sur le fond à côté des joues de
+     * l'homme.
+     */
+    beardSkinClip: z.object({ groups: NamesSchema, contour: RoleSchema }).strict().optional(),
+    /**
      * Perfectionnement, absent de l'import fidèle : les tracés cuits nommés (le diadème) rognés à
      * la silhouette des groupes donnés, déjà posés.
      */
@@ -504,6 +520,20 @@ export const Portrait64Schema = z
         hair: NamesSchema,
         maxSize: z.number().int().min(1),
         role: RoleSchema,
+        /**
+         * Perfectionnement (tour 2) : les trous du menton, de `maxSize` pixels au plus, qui bordent
+         * un groupe de chacune des listes de `needs` (le cou ; la tête ou la barbe) et seulement des
+         * groupes de `within`, se bouchent du même rôle : la mâchoire « pointu » resserrait la tête
+         * au-dessus d'un cou qui ne la suivait pas, et le fond se voyait en V sous le menton.
+         */
+        chin: z
+          .object({
+            needs: z.array(NamesSchema).min(1),
+            within: NamesSchema,
+            maxSize: z.number().int().min(1),
+          })
+          .strict()
+          .optional(),
       })
       .strict()
       .optional(),
@@ -638,7 +668,7 @@ export const Portrait64Schema = z
         if (!(shape in rig.jaw.deltas))
           issue(at('jaw', 'deltas'), `mâchoire sans décalages : ${shape}`);
       }
-      const drawn: [keyof typeof rig.drawn, ChoiceField | null][] = [
+      const drawn: ['wrinkles' | 'scar' | 'neck' | 'head', ChoiceField | null][] = [
         ['wrinkles', 'wrinkles'],
         ['scar', 'scar'],
         ['neck', null],
@@ -649,6 +679,13 @@ export const Portrait64Schema = z
           if (field === null) accessory(at('drawn', kind, key), key);
           else option(at('drawn', kind, key), field, key);
           layer(at('drawn', kind, key), index);
+        }
+      }
+      for (const [ears, items] of Object.entries(rig.drawn.headByEars ?? {})) {
+        option(at('drawn', 'headByEars', ears), 'ears', ears);
+        for (const [key, index] of Object.entries(items)) {
+          accessory(at('drawn', 'headByEars', ears, key), key);
+          layer(at('drawn', 'headByEars', ears, key), index);
         }
       }
       if (rig.eyelashes !== null) {

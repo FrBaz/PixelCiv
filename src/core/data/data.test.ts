@@ -1959,7 +1959,7 @@ describe('Portrait64 : data/portrait64.json (ADR 0023)', () => {
     const data = Portrait64Schema.parse(original);
     expect(Object.keys(data.rigs).sort()).toEqual(['adult', 'elder', 'toddler', 'woman', 'youth']);
     // Les calques ajoutés par le perfectionnement (ADR 0023, § 4) suivent ceux de l'import.
-    expect(data.layers).toHaveLength(311);
+    expect(data.layers).toHaveLength(312);
     expect(data.layers.slice(286).every((layer) => layer.file.startsWith('retouched/'))).toBe(true);
     expect(data.select.at(-1)?.when).toEqual({});
   });
