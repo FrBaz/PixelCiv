@@ -310,7 +310,9 @@ function components8(mask: Uint8Array): number[][] {
  * petites (les amas du bébé « herisse » sur les joues ; non le pan de cheveux longs que l'oreille
  * « décollées » sépare de la masse, défaut 6 du second tour), ou quand la coiffure du gabarit, dessinée sur son
  * habit, les laisse sous la bouche sur un autre habit (les mèches de la femme « boucle » sur le
- * col). Ce que les cheveux couvraient se voit.
+ * col). Ce que les cheveux couvraient se voit. Les composantes se comptent sans les calques des
+ * groupes de `ignore`, les accessoires : la boucle d'oreille posée sur une mèche la coupait, et
+ * le morceau détaché s'effaçait, ouvrant le fond à côté de la joue (défaut 1 du tour 3).
  */
 export function hairCleanup(
   atlas: PortraitAtlas,
@@ -319,7 +321,9 @@ export function hairCleanup(
 ): Layer[] {
   const rule = atlas.hairCleanup;
   if (rule === undefined || context.scanline) return [...layers];
-  const owner = owners(layers);
+  // Les composantes telles qu'elles seraient sans les accessoires (tour 3) : une boucle d'oreille
+  // posée sur une mèche la coupait en deux, et le morceau détaché s'effaçait.
+  const owner = owners(withoutGroups(layers, rule.ignore));
   const isHair = layers.map((layer) => rule.hair.includes(layer.group));
   const isLinked = layers.map(
     (layer, index) => (isHair[index] ?? false) || rule.joins.includes(layer.group),
@@ -367,6 +371,83 @@ export function hairCleanup(
     const image = layer.image.slice();
     for (let i = 0; i < PIXELS; i++) if (removed[i] === 1) image[i] = 0;
     return { ...layer, image };
+  });
+}
+
+/**
+ * Les calques tels que le portrait les poserait sans ceux des groupes donnés : leurs images
+ * vidées, les rangs des autres gardés.
+ */
+export function withoutGroups(
+  layers: readonly Layer[],
+  groups: readonly string[] | undefined,
+): readonly Layer[] {
+  if (groups === undefined || groups.length === 0) return layers;
+  return layers.map((layer) =>
+    groups.includes(layer.group) ? { ...layer, image: new Uint32Array(PIXELS) } : layer,
+  );
+}
+
+/**
+ * Les pixels de peau cernés de cheveux (défaut 5 du tour 3) : un pixel visible d'un calque de
+ * `skinInHair.groups` (l'oreille, le cou) dont les huit voisins sont des cheveux visibles prend la
+ * couleur la plus fréquente de ses voisins (la première dans l'ordre de la toile à égalité),
+ * posée dans le dernier calque des cheveux. La mèche « boucle » du bébé laissait passer un pixel
+ * de l'oreille entre ses boucles ; la tête, elle, n'en est pas : le cuir chevelu que le duvet du
+ * bébé laisse voir est voulu.
+ */
+export function skinInHair(atlas: PortraitAtlas, layers: readonly Layer[]): Layer[] {
+  const rule = atlas.skinInHair;
+  if (rule === undefined) return [...layers];
+  let top = -1;
+  layers.forEach((layer, index) => {
+    if (rule.hair.includes(layer.group)) top = index;
+  });
+  if (top < 0) return [...layers];
+  const owner = owners(layers);
+  const groupAt = (i: number): string | undefined => {
+    const index = owner[i] ?? -1;
+    return index < 0 ? undefined : layers[index]?.group;
+  };
+  const changes: [number, number][] = [];
+  for (let i = 0; i < PIXELS; i++) {
+    const index = owner[i] ?? -1;
+    const group = groupAt(i);
+    if (index < 0 || index > top || group === undefined || !rule.groups.includes(group)) continue;
+    const x = i % SIZE;
+    if (x === 0 || x === SIZE - 1 || i < SIZE || i >= PIXELS - SIZE) continue;
+    const counts = new Map<number, number>();
+    let enclosed = true;
+    for (let dy = -SIZE; dy <= SIZE && enclosed; dy += SIZE) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dy === 0) continue;
+        const j = i + dy + dx;
+        const neighbour = groupAt(j);
+        if (neighbour === undefined || !rule.hair.includes(neighbour)) {
+          enclosed = false;
+          break;
+        }
+        const colour = layers[owner[j] ?? 0]?.image[j] ?? 0;
+        counts.set(colour, (counts.get(colour) ?? 0) + 1);
+      }
+    }
+    if (!enclosed) continue;
+    let best = 0;
+    let most = 0;
+    for (const [colour, count] of counts) {
+      if (count > most) {
+        best = colour;
+        most = count;
+      }
+    }
+    changes.push([i, best]);
+  }
+  if (changes.length === 0) return [...layers];
+  return layers.map((layer, index) => {
+    if (index !== top) return layer;
+    const image = layer.image.slice();
+    for (const [i, colour] of changes) image[i] = colour;
+    return { name: layer.name, group: layer.group, image };
   });
 }
 
@@ -456,43 +537,77 @@ export function enclosedHoles(
   return holes;
 }
 
+/** Le trou borde-t-il un groupe de chaque liste de `needs`, et seulement des groupes de `within` ? */
+function matches(
+  rule: { readonly needs: readonly (readonly string[])[]; readonly within: readonly string[] },
+  size: number,
+  maxSize: number,
+  groups: readonly string[],
+): boolean {
+  return (
+    size <= maxSize &&
+    rule.needs.every((wanted) => groups.some((group) => wanted.includes(group))) &&
+    groups.every((group) => rule.within.includes(group))
+  );
+}
+
 /**
  * Les trous des raccords (défauts 1 et 14 du premier tour) : un trou enclos de `maxSize` pixels au
  * plus, qui borde au moins un groupe du visage et seulement des groupes du visage ou des
  * cheveux, se bouche de la couleur d'un rôle de la peau du crâne (l'ombre de la peau). Le fond de
  * la fiche s'y voyait : entre l'oreille et la joue, entre la barbe et la bouche. Les jours plus
  * grands, entre une chevelure et la mâchoire, et ceux des boucles, que seuls les cheveux bordent,
- * restent. Les trous du menton (`chin`) se bouchent de même.
+ * restent. Les trous du menton (`chin`, règle par règle) se bouchent de même ; les jours de l'habit
+ * (`clothes`), de l'ombre du tissu, prise dans la table du calque de son groupe (`tableOf`).
+ * Les trous se cherchent sans les calques des groupes de `ignore`, les accessoires, et le
+ * bouchage ne se peint pas sur eux (défaut 1 du tour 3 : un trou que bordait la boucle d'oreille
+ * restait ouvert).
  */
 export function holeFill(
   atlas: PortraitAtlas,
   rig: Portrait64Rig,
   layers: readonly Layer[],
   lut: LutOf,
+  tableOf: (group: string) => number | undefined,
 ): Layer | null {
   const rule = atlas.holeFill;
   if (rule === undefined) return null;
   const skull = rig.parts.find((part) => part.group === atlas.groups.skull);
   if (skull === undefined) return null;
   const fill = lut(skull.table, HOLES)[rule.role] ?? 0;
+  const clothes = rule.clothes;
+  const clothesTable = clothes === undefined ? undefined : tableOf(clothes.group);
+  const cloth =
+    clothes === undefined || clothesTable === undefined
+      ? undefined
+      : (lut(clothesTable, HOLES)[clothes.role] ?? 0);
+  const covered = silhouette(layers, rule.ignore ?? [], 0);
   const image = new Uint32Array(PIXELS);
   let filled = false;
-  const chin = rule.chin;
-  for (const { pixels, around } of enclosedHoles(layers)) {
+  for (const { pixels, around } of enclosedHoles(withoutGroups(layers, rule.ignore))) {
     const groups = [...around];
     const face =
       pixels.length <= rule.maxSize &&
       groups.some((group) => rule.face.includes(group)) &&
       groups.every((group) => rule.face.includes(group) || rule.hair.includes(group));
-    // Les trous du menton (défaut 10 du second tour) : bordés par le cou et par la tête ou la barbe.
-    const underChin =
-      chin !== undefined &&
-      pixels.length <= chin.maxSize &&
-      chin.needs.every((wanted) => groups.some((group) => wanted.includes(group))) &&
-      groups.every((group) => chin.within.includes(group));
-    if (!face && !underChin) continue;
-    for (const i of pixels) image[i] = fill;
-    filled = true;
+    // Les trous du menton (défaut 10 du second tour, défaut 2 du troisième) : bordés par le cou et
+    // par la tête ou la barbe, ou par l'habit et par la tête.
+    const underChin = (rule.chin ?? []).some((chin) =>
+      matches(chin, pixels.length, chin.maxSize, groups),
+    );
+    // Les jours de l'habit (défaut 7 du troisième tour) : bordés par l'habit seul, ou avec la
+    // barbe ou l'oreille.
+    const inClothes =
+      clothes !== undefined &&
+      cloth !== undefined &&
+      matches(clothes, pixels.length, clothes.maxSize, groups);
+    if (!face && !underChin && !inClothes) continue;
+    const colour = face || underChin ? fill : (cloth ?? fill);
+    for (const i of pixels) {
+      if (covered[i] !== 0) continue;
+      image[i] = colour;
+      filled = true;
+    }
   }
   return filled ? { name: HOLES, group: HOLES, image } : null;
 }

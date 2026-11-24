@@ -15,12 +15,16 @@
  * (e) aucun fragment de cheveux de moins de FRAGMENT_MIN pixels (huit voisins), ni, pour une
  *     coiffure de la bibliothèque, d'amas détaché de BELOW_EYES_MAX pixels de cheveux au plus sous
  *     la ligne des yeux (défaut 6 du premier tour ; un pan plus grand, que l'oreille sépare de la
- *     masse, reste à dessein, défaut 6 du second) ;
+ *     masse, reste à dessein, défaut 6 du second) ; les cheveux se comptent tels qu'ils seraient
+ *     sans les accessoires (ACCESSORY_GROUPS) : une mèche qui passe derrière une boucle d'oreille
+ *     n'est pas un fragment (défaut 1 du troisième tour) ;
  * (f) toutes les couleurs sont permises par les palettes ;
  * (g) aucun trou enclos (pixels transparents qu'aucun chemin de quatre voisins ne relie au bord)
  *     ne borde que le visage, et aucun de HOLE_MAX pixels au plus ne borde que le visage et les
- *     cheveux, ni que le cou, la tête ou la barbe et l'habit sous le menton : le fond de la fiche
- *     s'y verrait (défauts 1 et 14 du premier tour, 10 du second) ;
+ *     cheveux, ni que le cou, la tête ou la barbe et l'habit sous le menton, ni que la tête et
+ *     l'habit ; aucun de CLOTHES_HOLE_MAX pixels au plus ne borde que l'habit, avec ou sans la
+ *     barbe et l'oreille : le fond de la fiche s'y verrait (défauts 1 et 14 du premier tour, 10 du
+ *     second, 2 et 7 du troisième) ;
  * (h) aucune encre de l'œil (contour, rôles 40 à 46) n'est sous la peau d'un autre trait
  *     (défaut 3 du premier tour : le contexte de peau des sourcils effaçait le haut des yeux) ;
  * (i) rien d'opaque hors de la silhouette principale (défauts 19 et 20 du premier tour : taches de
@@ -95,6 +99,31 @@ const HAIR_GROUPS = ['hair_front', 'hair_back'];
 const CHIN_GROUPS = ['head', 'neck', 'mouth', ...BEARD_GROUPS, 'collar', 'body', 'holes'];
 /** Taille au plus d'un trou du raccord d'une mèche et du visage (g). */
 export const HOLE_MAX = 5;
+/**
+ * Les groupes qui bordent un trou du menton dans la capuche (g, défaut 2 du troisième tour) : la
+ * tête et l'habit, sans le cou ni les cheveux.
+ */
+const HOOD_CHIN_GROUPS = ['head', 'neck', 'collar', 'body', 'holes'];
+/** Les groupes de l'habit (g). */
+const CLOTHES_GROUPS = ['body', 'collar'];
+/**
+ * Les groupes qui bordent un jour de l'habit (g, défaut 7 du troisième tour) : l'habit, avec la
+ * barbe ou l'oreille.
+ */
+const CLOTHES_HOLE_GROUPS = [...CLOTHES_GROUPS, 'beard', 'ears', 'holes'];
+/** Taille au plus d'un jour enclos dans l'habit (g) : la fente de la capuche du jeune en fait 4. */
+export const CLOTHES_HOLE_MAX = 4;
+/**
+ * Les groupes des accessoires (e, et le test « aucun accessoire n'ouvre le fond ») : ceux des
+ * tracés cuits de la tête et du cou, les bijoux de la femme et les lunettes natives.
+ */
+export const ACCESSORY_GROUPS = [
+  'head_accessories',
+  'neck_accessories',
+  'earrings',
+  'necklace',
+  'native_lunettes',
+];
 
 export type Invariant =
   'iris' | 'lunettes' | 'bords' | 'mèches' | 'fragments' | 'couleurs' | 'trous' | 'peau' | 'îlots';
@@ -239,6 +268,36 @@ export function holesOf(probe: {
     });
 }
 
+/**
+ * Le groupe visible de chaque pixel d'une sonde (son code, 0 où rien n'est posé), sans les calques
+ * des groupes donnés : ce que le portrait montrerait sans eux.
+ */
+export function groupsWithout(probe: PortraitProbe, ignored: readonly string[]): Uint8Array {
+  const groups = new Uint8Array(SIZE * SIZE);
+  for (const layer of probe.layers) {
+    if (ignored.includes(layer.group)) continue;
+    layer.image.forEach((pixel, i) => {
+      if (pixel >>> 24 !== 0) groups[i] = (pixel >>> 8) & 255;
+    });
+  }
+  return groups;
+}
+
+/**
+ * Les pixels qu'un accessoire ouvre sur le fond : opaques dans le portrait sans lui (`bare`,
+ * octets RGBA), transparents avec lui (`worn`). Leurs rangs dans l'image.
+ */
+export function openedBy(
+  bare: Uint8Array | Uint8ClampedArray,
+  worn: Uint8Array | Uint8ClampedArray,
+): number[] {
+  const opened: number[] = [];
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    if ((bare[i * 4 + 3] ?? 0) !== 0 && (worn[i * 4 + 3] ?? 0) === 0) opened.push(i);
+  }
+  return opened;
+}
+
 /** Les trous du visage d'une sonde (g) : leurs pixels. */
 export function faceHoles(probe: {
   readonly groups: Uint8Array;
@@ -254,6 +313,17 @@ export function faceHoles(probe: {
         (around.has('head') || around.has('beard')) &&
         groups.every((group) => CHIN_GROUPS.includes(group));
       if (pixels.length <= HOLE_MAX && chin) return true;
+      // Un trou sous le menton entre la tête et la capuche, sans le cou (défaut 2 du tour 3).
+      const hood =
+        around.has('head') &&
+        CLOTHES_GROUPS.some((group) => around.has(group)) &&
+        groups.every((group) => HOOD_CHIN_GROUPS.includes(group));
+      if (pixels.length <= HOLE_MAX && hood) return true;
+      // Un jour dans l'habit, avec ou sans la barbe et l'oreille (défaut 7 du tour 3).
+      const clothes =
+        CLOTHES_GROUPS.some((group) => around.has(group)) &&
+        groups.every((group) => CLOTHES_HOLE_GROUPS.includes(group));
+      if (pixels.length <= CLOTHES_HOLE_MAX && clothes) return true;
       return (
         pixels.length <= HOLE_MAX &&
         groups.some((group) => FACE_GROUPS.includes(group)) &&
@@ -530,12 +600,18 @@ export function measure(
     config.hairstyle !== rigOf.defaults.hairstyle &&
     entryOf(atlas.hair, config.hairstyle)?.fit === 'scanline';
   // Un groupe absent du portrait a le code 0, celui des pixels transparents : il n'en est pas.
+  // Les cheveux tels qu'ils seraient sans les accessoires (défaut 1 du tour 3).
   const beard = new Set(BEARD_GROUPS.map(code).filter((group) => group !== 0));
+  const bare = groupsWithout(probe, ACCESSORY_GROUPS);
+  const isBareHair = (i: number) => {
+    const group = bare[i] ?? 0;
+    return group !== 0 && (group === hairFront || group === hairBack);
+  };
   const hair = new Set<number>();
   for (let i = 0; i < SIZE * SIZE; i++) {
-    if (isHair(i) || beard.has(probe.groups[i] ?? 0)) hair.add(i);
+    if (isBareHair(i) || beard.has(bare[i] ?? 0)) hair.add(i);
   }
-  const parts = scanline ? [] : components(hair, true).filter((part) => part.some(isHair));
+  const parts = scanline ? [] : components(hair, true).filter((part) => part.some(isBareHair));
   const small = parts.filter((part) => part.length < FRAGMENT_MIN);
   // Une coiffure de la bibliothèque ne laisse aucun petit amas détaché sous la ligne des yeux
   // (défaut 6 du premier tour) ; le pan que l'oreille sépare de la masse reste (défaut 6 du second).
@@ -550,7 +626,7 @@ export function measure(
         (part) =>
           part !== main &&
           part.length >= FRAGMENT_MIN &&
-          part.filter(isHair).length <= BELOW_EYES_MAX &&
+          part.filter(isBareHair).length <= BELOW_EYES_MAX &&
           part.every((i) => Math.floor(i / SIZE) > eyeRow),
       )
     : [];

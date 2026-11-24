@@ -35,6 +35,7 @@ import {
   holeFill,
   rolesKept,
   silhouette,
+  skinInHair,
   yieldTo,
 } from './polish';
 import { anchorsOf, colorTable, type Anchors } from './recipes';
@@ -472,7 +473,8 @@ function render(
 
   /**
    * Le perfectionnement, une fois tout posé : la barbe rognée au visage, la peau des sourcils sous
-   * l'encre des yeux, les yeux devant la mèche, les fragments de cheveux, puis les trous bouchés.
+   * l'encre des yeux, les yeux devant la mèche, les fragments de cheveux, la peau cernée de
+   * cheveux, puis les trous bouchés.
    */
   const polished = (placed: Layer[]): Layer[] => {
     const frame = rig.frame;
@@ -488,8 +490,10 @@ function render(
       eyeRow: place(eyeLine(rig)),
       mouthRow: place(rig.mouth[1]),
     });
-    const holes = holeFill(atlas, rig, cleaned, lut);
-    return holes === null ? cleaned : [...cleaned, holes];
+    // Puis la peau de l'oreille ou du cou cernée de cheveux (tour 3).
+    const specks = skinInHair(atlas, cleaned);
+    const holes = holeFill(atlas, rig, specks, lut, (group) => refs.get(group)?.[0]?.table);
+    return holes === null ? specks : [...specks, holes];
   };
 
   const frame = rig.frame;

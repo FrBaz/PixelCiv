@@ -28,6 +28,7 @@ import {
   lashSides,
   lensInteriors,
   measure,
+  openedBy,
   samples,
   SIZE,
   type Invariant,
@@ -617,6 +618,132 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
     }
     expect(problems).toEqual([]);
   }, 120_000);
+
+  it('n’ouvre le fond par aucun accessoire, le chapeau excepté (défaut 1 du tour 3)', () => {
+    // La boucle d'oreille posée sur une mèche la coupait : le morceau détaché s'effaçait et le fond
+    // s'ouvrait à côté de la joue, jusqu'à 21 pixels chez le vieux et l'aînée « tresse » en tunique ;
+    // et le trou qu'elle bordait restait ouvert (femme « tresse », homme « tresse » aux oreilles
+    // grandes, vieux « boucle »). Chaque gabarit, chaque coiffure, deux oreilles, l'habit du gabarit,
+    // la tunique et la capuche, et chaque accessoire sauf le chapeau, qui coupe les cheveux à
+    // dessein : aucun pixel opaque sans l'accessoire n'est transparent avec lui.
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const items = atlas.accessories.filter((item) => item !== atlas.hat.accessory);
+    const problems: string[] = [];
+    let count = 0;
+    for (const [name, base] of Object.entries(bases)) {
+      for (const hairstyle of atlas.choices.hairstyle) {
+        for (const ears of ['normales', 'grandes']) {
+          for (const clothing of new Set([base.clothing, 'tunique', 'capuche'])) {
+            const bare = { ...base, hairstyle, ears, clothing, accessories: [] };
+            const palettes = palettesOf(bare);
+            const image = composePortrait(atlas, bare, palettes, { freckles: false });
+            for (const item of items) {
+              const config = { ...bare, accessories: [item] };
+              const opened = openedBy(
+                image,
+                composePortrait(atlas, config, palettes, { freckles: false }),
+              );
+              count++;
+              if (opened.length > 0) {
+                const i = opened[0] ?? 0;
+                problems.push(
+                  `${name} ${hairstyle} ${ears} ${clothing} ${item} : ${String(opened.length)} pixels, (${String(i % SIZE)},${String(i >> 6)})`,
+                );
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(count).toBe(1188);
+    expect(problems).toEqual([]);
+  }, 120_000);
+
+  it('ne laisse aucun pixel de l’oreille ni du cou cerné de cheveux (défaut 5 du tour 3)', () => {
+    // La mèche « boucle » du bébé laissait passer un pixel de l'oreille, seul entre ses boucles, en
+    // (18, 36) ; de même le bébé et la femme aux cheveux longs ou bouclés, l'homme « long », le vieux
+    // « carre » et « tresse ». Chaque gabarit, chaque coiffure, chaque oreille, deux habits. Le cuir
+    // chevelu que le duvet du bébé « court » laisse voir, lui, reste : la tête n'en est pas.
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const enclosed = (config: (typeof bases)[string], groups: readonly string[]) => {
+      const probe = probePortrait(atlas, config, palettesOf(config), { freckles: false });
+      const name = (i: number) => probe.names[(probe.groups[i] ?? 0) - 1] ?? '';
+      const found: number[] = [];
+      for (let y = 1; y < SIZE - 1; y++) {
+        for (let x = 1; x < SIZE - 1; x++) {
+          if (!groups.includes(name(y * SIZE + x))) continue;
+          const ring = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => (y + dy) * SIZE + x + dx));
+          const around = ring.filter((i) => i !== y * SIZE + x).map(name);
+          if (around.every((group) => group === 'hair_front' || group === 'hair_back')) {
+            found.push(y * SIZE + x);
+          }
+        }
+      }
+      return found;
+    };
+    const problems: string[] = [];
+    let count = 0;
+    for (const [name, base] of Object.entries(bases)) {
+      for (const hairstyle of atlas.choices.hairstyle) {
+        for (const ears of atlas.choices.ears) {
+          for (const clothing of new Set([base.clothing, 'tunique'])) {
+            const found = enclosed({ ...base, hairstyle, ears, clothing, accessories: [] }, [
+              'ears',
+              'neck',
+            ]);
+            count++;
+            if (found.length > 0) {
+              const i = found[0] ?? 0;
+              problems.push(
+                `${name} ${hairstyle} ${ears} ${clothing} : (${String(i % SIZE)},${String(i >> 6)})`,
+              );
+            }
+          }
+        }
+      }
+    }
+    expect(count).toBe(405);
+    expect(problems).toEqual([]);
+    expect(enclosed({ ...bases.toddler, hairstyle: 'court' }, ['head']).length).toBeGreaterThan(0);
+  }, 120_000);
+
+  it('bouche le menton dans la capuche et les jours de l’habit (défauts 2 et 7 du tour 3)', () => {
+    // Défaut 2 : la mâchoire « pointu » du jeune en capuche laissait trois pixels de fond aux coins
+    // du menton, que bordent la tête et la capuche, sans le cou. Défaut 7 : la capuche ajustée à
+    // l'homme et au jeune, et la robe de la femme, gardaient des jours enclos dans le tissu.
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const cases = {
+      'jeune fille tresse pointu capuche': {
+        ...bases.youth,
+        sex: 'female',
+        hairstyle: 'tresse',
+        jaw: 'pointu',
+        clothing: 'capuche',
+      },
+      'jeune court capuche': { ...bases.youth, hairstyle: 'court', clothing: 'capuche' },
+      'homme court capuche': { ...bases.adult, hairstyle: 'court', clothing: 'capuche' },
+      'homme barbe courte capuche, oreilles grandes': {
+        ...bases.adult,
+        hairstyle: 'court',
+        beard: 'barbe_courte',
+        ears: 'grandes',
+        clothing: 'capuche',
+      },
+      'femme tresse robe': { ...bases.woman, hairstyle: 'tresse', clothing: 'robe' },
+    };
+    const problems: string[] = [];
+    for (const [name, config] of Object.entries(cases)) {
+      const holes = faceHoles(probePortrait(atlas, config, palettesOf(config)));
+      if (holes.length > 0) {
+        const at = holes.slice(0, 3).map((i) => `(${String(i % SIZE)},${String(i >> 6)})`);
+        problems.push(`${name} : ${at.join(' ')}`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
 
   it('trouve l’intérieur de chaque verre, et les composantes à quatre ou huit voisins', () => {
     // Deux anneaux fermés, de 5 × 5 pixels, au contour à huit voisins.

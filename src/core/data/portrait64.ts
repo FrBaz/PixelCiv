@@ -91,6 +91,18 @@ const NamesSchema = z
   .refine((names) => new Set(names).size === names.length, { message: 'des noms distincts' });
 
 /**
+ * Une règle de trous du perfectionnement : les trous enclos de `maxSize` pixels au plus qui
+ * bordent un groupe de chacune des listes de `needs`, et seulement des groupes de `within`.
+ */
+const HoleRuleSchema = z
+  .object({
+    needs: z.array(NamesSchema).min(1),
+    within: NamesSchema,
+    maxSize: z.number().int().min(1),
+  })
+  .strict();
+
+/**
  * Table de rôles d'un calque : la recette de chaque rôle, et la couleur d'yeux témoin des
  * calques qui ont un iris (une autre couleur d'yeux ne change que les rôles de l'iris).
  */
@@ -474,18 +486,28 @@ export const Portrait64Schema = z
      * bibliothèque tout entiers sous la ligne des yeux, de `belowEyes.maxSize` pixels au plus (un
      * pan de cheveux longs que l'oreille sépare de la masse reste) ; ceux de la coiffure du gabarit
      * tout entiers sous la bouche, de `foreignClothes.maxSize` pixels au plus, quand l'habit n'est
-     * pas celui du gabarit. Le ras, ajusté rangée par rangée, n'est pas nettoyé.
+     * pas celui du gabarit. Le ras, ajusté rangée par rangée, n'est pas nettoyé. Les composantes se
+     * comptent sans les calques des groupes de `ignore` (tour 3 : les accessoires, qu'une boucle
+     * d'oreille ne coupe plus une mèche qui passe derrière elle).
      */
     hairCleanup: z
       .object({
         hair: NamesSchema,
         joins: z.array(NameSchema),
+        ignore: z.array(NameSchema).optional(),
         minSize: z.number().int().min(1),
         belowEyes: z.object({ maxSize: z.number().int().min(1) }).strict(),
         foreignClothes: z.object({ maxSize: z.number().int().min(1) }).strict(),
       })
       .strict()
       .optional(),
+    /**
+     * Perfectionnement (tour 3), absent de l'import fidèle : un pixel visible d'un calque de
+     * `groups` (l'oreille, le cou) dont les huit voisins sont des cheveux visibles (calques de
+     * `hair`) prend la couleur la plus fréquente de ses voisins, posée dans le dernier calque des
+     * cheveux : la peau de l'oreille passait, seule, entre les boucles du bébé.
+     */
+    skinInHair: z.object({ groups: NamesSchema, hair: NamesSchema }).strict().optional(),
     /**
      * Perfectionnement, absent de l'import fidèle : les calques des groupes de `groups` (moustache,
      * favoris) rognés à la silhouette des groupes de `within` (tête, oreilles) déjà posés, élargie de
@@ -521,19 +543,26 @@ export const Portrait64Schema = z
         maxSize: z.number().int().min(1),
         role: RoleSchema,
         /**
-         * Perfectionnement (tour 2) : les trous du menton, de `maxSize` pixels au plus, qui bordent
-         * un groupe de chacune des listes de `needs` (le cou ; la tête ou la barbe) et seulement des
-         * groupes de `within`, se bouchent du même rôle : la mâchoire « pointu » resserrait la tête
-         * au-dessus d'un cou qui ne la suivait pas, et le fond se voyait en V sous le menton.
+         * Perfectionnement (tour 3) : les trous se cherchent sans les calques de ces groupes (les
+         * accessoires), et le bouchage ne se peint jamais sur eux : un trou que bordait une boucle
+         * d'oreille restait ouvert.
          */
-        chin: z
-          .object({
-            needs: z.array(NamesSchema).min(1),
-            within: NamesSchema,
-            maxSize: z.number().int().min(1),
-          })
-          .strict()
-          .optional(),
+        ignore: z.array(NameSchema).optional(),
+        /**
+         * Perfectionnement (tours 2 et 3) : les trous du menton, de `maxSize` pixels au plus, qui
+         * bordent un groupe de chacune des listes de `needs` et seulement des groupes de `within`,
+         * se bouchent du même rôle, règle par règle : la mâchoire « pointu » resserrait la tête
+         * au-dessus d'un cou (tour 2) ou d'une capuche (tour 3) qui ne la suivait pas, et le fond
+         * se voyait sous le menton.
+         */
+        chin: z.array(HoleRuleSchema).min(1).optional(),
+        /**
+         * Perfectionnement (tour 3) : les jours enclos dans l'habit, de `maxSize` pixels au plus,
+         * qui bordent un groupe de chacune des listes de `needs` et seulement des groupes de
+         * `within`, se bouchent du rôle `role` de la table du calque du groupe `group` (l'ombre du
+         * tissu) : le fond se voyait à travers la capuche et la robe.
+         */
+        clothes: HoleRuleSchema.extend({ group: NameSchema, role: RoleSchema }).strict().optional(),
       })
       .strict()
       .optional(),
@@ -636,6 +665,12 @@ export const Portrait64Schema = z
       table(['clothes', style, 'table'], entry.table);
       layer(['clothes', style, 'body'], entry.body);
       layer(['clothes', style, 'collar'], entry.collar);
+      // Le rôle des jours de l'habit (perfectionnement, tour 3) existe dans la table de l'habit.
+      const clothes = data.holeFill?.clothes;
+      const roles = data.tables.at(entry.table)?.roles;
+      if (clothes !== undefined && roles?.some(([known]) => known === clothes.role) !== true) {
+        issue(['holeFill', 'clothes', 'role'], `rôle ${String(clothes.role)} absent de ${style}`);
+      }
     }
     for (const [beard, entry] of Object.entries(data.beards)) {
       option(['beards', beard], 'beard', beard);
@@ -710,13 +745,26 @@ export const Portrait64Schema = z
           layer(at('frame', 'eyebrows', style), index);
         }
       }
-      // Le rôle qui bouche les trous existe dans la table du crâne de chaque gabarit.
+      // Le rôle qui bouche les trous existe dans la table du crâne de chaque gabarit, celui des
+      // jours de l'habit dans la table de son calque.
       if (data.holeFill !== undefined) {
         const role = data.holeFill.role;
         const skull = rig.parts.find((part) => part.group === data.groups.skull);
         const roles = skull === undefined ? undefined : data.tables.at(skull.table)?.roles;
         if (roles?.some(([known]) => known === role) !== true) {
           issue(['holeFill', 'role'], `rôle ${String(role)} absent du crâne de ${name}`);
+        }
+        const clothes = data.holeFill.clothes;
+        const garments =
+          clothes === undefined ? [] : rig.parts.filter((part) => part.group === clothes.group);
+        for (const part of garments) {
+          const own = data.tables.at(part.table)?.roles;
+          if (own?.some(([known]) => known === clothes?.role) !== true) {
+            issue(
+              ['holeFill', 'clothes', 'role'],
+              `rôle ${String(clothes?.role)} absent de l'habit de ${name}`,
+            );
+          }
         }
       }
     }

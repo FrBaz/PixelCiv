@@ -2047,9 +2047,18 @@ describe('Portrait64 : data/portrait64.json (ADR 0023)', () => {
       /option inconnue : eyebrows broussailleux/,
     );
     expect(refusal((data) => (frame(data).eyebrows.fins = 9999))).toMatch(/calque 9999 absent/);
+    // Tour 3 : les règles du menton en liste non vide, le rôle des jours de l'habit présent dans
+    // chaque table d'habit, la peau cernée de cheveux nommant ses groupes.
+    const holes = (data: Mutable) =>
+      data.holeFill as { chin: unknown[]; clothes: { role: number; maxSize: number } };
+    expect(refusal((data) => (holes(data).chin = []))).not.toBe('');
+    expect(refusal((data) => (holes(data).clothes.role = 250))).toMatch(/rôle 250 absent de/);
+    expect(refusal((data) => (holes(data).clothes.maxSize = 0))).not.toBe('');
+    expect(refusal((data) => ((data.skinInHair as { groups: string[] }).groups = []))).not.toBe('');
     // L'import fidèle n'a aucune règle du perfectionnement.
     expect(refusal((data) => delete data.holeFill)).toBe('');
     expect(refusal((data) => delete data.eyesOverHair)).toBe('');
+    expect(refusal((data) => delete data.skinInHair)).toBe('');
   });
 });
 

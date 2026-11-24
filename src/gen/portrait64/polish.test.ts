@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Portrait64Rig } from '../../core/data/portrait64';
 import { packRgb, PIXELS, SIZE } from './canvas';
-import { enclosedHoles, HOLES, holeFill } from './polish';
+import { enclosedHoles, hairCleanup, HOLES, holeFill, skinInHair } from './polish';
 import type { Layer, PortraitAtlas } from './types';
 
 const SKIN = packRgb(200, 150, 120);
@@ -69,7 +69,7 @@ describe('perfectionnement de Portrait64 : trous des raccords', () => {
     const cloth = layer('body', CLOTH, [at(12, 25)]);
     const head2 = { ...head, image: head.image.slice() };
     head2.image[at(12, 25)] = 0;
-    const filled = holeFill(atlas, rig, [head2, hair, cloth], lut);
+    const filled = holeFill(atlas, rig, [head2, hair, cloth], lut, () => undefined);
     expect(filled?.name).toBe(HOLES);
     const pixels: number[] = [];
     filled?.image.forEach((value, i) => {
@@ -81,9 +81,131 @@ describe('perfectionnement de Portrait64 : trous des raccords', () => {
     expect(filled?.image[at(12, 12)]).toBe(packRgb(107, 3, 7));
   });
 
+  it('cherche les trous sans les accessoires et ne bouche jamais sur eux (défaut 1 du tour 3)', () => {
+    // Un trou de deux pixels dans la tête, dont la boucle d'oreille couvre l'un et ferme l'autre.
+    const head = layer('head', SKIN, square(10, 10, 20, 20, [at(15, 15), at(16, 15)]));
+    const ring = layer('earrings', HAIR, [at(16, 15), at(17, 15)]);
+    const ignoring = {
+      ...atlas,
+      holeFill: { face: ['head'], hair: [], maxSize: 5, role: 107, ignore: ['earrings'] },
+    } as unknown as PortraitAtlas;
+    const filled = holeFill(ignoring, rig, [head, ring], lut, () => undefined);
+    // Bouché sous la boucle, non peint sur elle.
+    expect(filled?.image[at(15, 15)]).toBe(packRgb(107, 3, 7));
+    expect(filled?.image[at(16, 15)]).toBe(0);
+    // Sans la liste, le trou que borde la boucle reste ouvert.
+    const plain = { ...ignoring, holeFill: { ...ignoring.holeFill, ignore: undefined } };
+    expect(holeFill(plain as PortraitAtlas, rig, [head, ring], lut, () => undefined)).toBeNull();
+  });
+
+  it('bouche le menton dans la capuche et les jours de l’habit, de l’ombre du tissu (défauts 2 et 7 du tour 3)', () => {
+    const rules = {
+      ...atlas,
+      holeFill: {
+        face: ['head'],
+        hair: ['hair_front'],
+        maxSize: 5,
+        role: 107,
+        chin: [
+          { needs: [['neck'], ['head']], within: ['head', 'neck', 'body'], maxSize: 5 },
+          {
+            needs: [['body', 'collar'], ['head']],
+            within: ['head', 'neck', 'collar', 'body'],
+            maxSize: 5,
+          },
+        ],
+        clothes: {
+          needs: [['body', 'collar']],
+          within: ['body', 'collar'],
+          maxSize: 4,
+          group: 'body',
+          role: 162,
+        },
+      },
+    } as unknown as PortraitAtlas;
+    // La tête au-dessus de la capuche, un trou à leur raccord ; un jour dans la capuche ; un jour
+    // trop grand ; un trou que borde aussi une mèche.
+    const head = layer('head', SKIN, square(10, 10, 20, 19));
+    const body = layer(
+      'body',
+      CLOTH,
+      square(8, 20, 30, 30, [
+        at(14, 20),
+        ...square(24, 25, 26, 26),
+        at(12, 27),
+        at(27, 22),
+        at(28, 22),
+      ]),
+    );
+    const big = square(24, 25, 26, 26);
+    const lock = layer('hair_front', HAIR, [at(26, 22), at(29, 22)]);
+    const filled = holeFill(rules, rig, [head, body, lock], lut, (group) =>
+      group === 'body' ? 9 : undefined,
+    );
+    expect(filled?.image[at(14, 20)]).toBe(packRgb(107, 3, 7));
+    expect(filled?.image[at(12, 27)]).toBe(packRgb(162, 9, 7));
+    for (const i of big) expect(filled?.image[i]).toBe(0);
+    expect(filled?.image[at(27, 22)]).toBe(0);
+  });
+
   it('ne fait rien sans la règle des données : l’import fidèle rend l’image de Python', () => {
     const head = layer('head', SKIN, square(10, 10, 20, 20, [at(15, 15)]));
     const faithful = { ...atlas, holeFill: undefined } as unknown as PortraitAtlas;
-    expect(holeFill(faithful, rig, [head], lut)).toBeNull();
+    expect(holeFill(faithful, rig, [head], lut, () => undefined)).toBeNull();
+  });
+});
+
+describe('perfectionnement de Portrait64 : cheveux', () => {
+  const context = { sameHair: false, sameClothes: true, scanline: false, eyeRow: 30, mouthRow: 40 };
+  const rule = {
+    hair: ['hair_front'],
+    joins: [],
+    minSize: 3,
+    belowEyes: { maxSize: 20 },
+    foreignClothes: { maxSize: 24 },
+  };
+
+  it('ne coupe pas la mèche qui passe derrière un accessoire (défaut 1 du tour 3)', () => {
+    // Une masse de cheveux, et une mèche de deux pixels que la boucle d'oreille sépare d'elle.
+    const hair = layer('hair_front', HAIR, [
+      ...square(10, 10, 20, 20),
+      at(21, 21),
+      at(22, 22),
+      at(23, 23),
+    ]);
+    const ring = layer('earrings', SKIN, [at(21, 21)]);
+    const cleaned = (ignore?: string[]) =>
+      hairCleanup(
+        { hairCleanup: { ...rule, ignore } } as unknown as PortraitAtlas,
+        [hair, ring],
+        context,
+      );
+    // Sans la liste, la boucle la coupe et la mèche s'efface ; avec elle, la mèche reste.
+    expect(cleaned()[0]?.image[at(23, 23)]).toBe(0);
+    expect(cleaned(['earrings'])[0]?.image[at(23, 23)]).toBe(HAIR);
+  });
+
+  it('rend aux cheveux le pixel d’oreille qu’ils cernent, jamais la tête (défaut 5 du tour 3)', () => {
+    const DARK = packRgb(30, 20, 10);
+    const head = layer('head', SKIN, square(30, 10, 40, 20));
+    const ears = layer('ears', SKIN, [at(15, 15), at(0, 30)]);
+    const hair = layer('hair_front', HAIR, [
+      ...square(14, 14, 16, 16, [at(15, 15), at(14, 14)]),
+      ...square(34, 14, 36, 16, [at(35, 15)]),
+      at(0, 29),
+      at(1, 29),
+      at(1, 30),
+      at(0, 31),
+      at(1, 31),
+    ]);
+    hair.image[at(14, 14)] = DARK;
+    const specks = { skinInHair: { groups: ['ears', 'neck'], hair: ['hair_front'] } };
+    const out = skinInHair(specks as unknown as PortraitAtlas, [head, ears, hair]);
+    // L'oreille cernée prend la couleur la plus fréquente de ses voisins ; la tête cernée et le
+    // pixel du bord restent.
+    expect(out[2]?.image[at(15, 15)]).toBe(HAIR);
+    expect(out[2]?.image[at(35, 15)]).toBe(0);
+    expect(out[2]?.image[at(0, 30)]).toBe(0);
+    expect(skinInHair({} as PortraitAtlas, [head, ears, hair])).toEqual([head, ears, hair]);
   });
 });
