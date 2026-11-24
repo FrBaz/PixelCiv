@@ -543,6 +543,21 @@ function render(
           image: renderIndexed(atlas.layer(lashLayer), lut(drawnTable, lashGroup)),
           roles: atlas.layer(lashLayer),
         };
+  // Perfectionnement (tour 2) : les sourcils tracés à la taille finale, dans la table du calque de
+  // sourcils qu'ils remplacent. Le groupe d'un trait est son choix (groups.features).
+  const browGroup: ChoiceField = 'eyebrows';
+  const browLayer =
+    frame.eyebrows === undefined ? undefined : entryOf(frame.eyebrows, config.eyebrows);
+  const browTable = refs.get(browGroup)?.[0]?.table;
+  const nativeBrows: Layer | null =
+    browLayer === undefined || browTable === undefined
+      ? null
+      : {
+          name: 'native_eyebrows',
+          group: browGroup,
+          image: renderIndexed(atlas.layer(browLayer), lut(browTable, browGroup)),
+          roles: atlas.layer(browLayer),
+        };
   return polished(
     placeLayers(layers, {
       atlas,
@@ -556,6 +571,7 @@ function render(
       native,
       nativeEyes,
       nativeLashes,
+      nativeBrows,
       probe: probe === null ? null : packRgb(0, probe.codeOf(UNDERPAINTING), 0),
     }),
   );

@@ -242,6 +242,89 @@ export function faceHoles(probe: {
     .flatMap(({ pixels }) => pixels);
 }
 
+/** Les huit voisins d'un pixel qui s'éloignent du milieu de la toile, de son côté. */
+function outward(ink: ReadonlySet<number>, i: number): number[] {
+  const x = i % SIZE;
+  const step = x < MIDDLE ? -1 : 1;
+  const out: number[] = [];
+  for (const dy of [-1, 0, 1]) {
+    const j = i + dy * SIZE + step;
+    if (x + step >= 0 && x + step < SIZE && ink.has(j)) out.push(j);
+  }
+  return out;
+}
+
+/**
+ * Les chevrons d'un œil natif (défaut 1 du tour 2) : dans l'encre donnée (l'union du contour des
+ * yeux et des cils), les pixels d'où partent, vers l'extérieur de leur côté, deux branches d'au
+ * moins deux pixels chacune. Les cils montants de la fille et le coin tombant de l'œil
+ * « tombants » partaient du même pixel : l'œil se lisait barré d'une croix.
+ */
+export function chevrons(ink: ReadonlySet<number>): number[] {
+  const branch = (from: number, start: number): number => {
+    const seen = new Set([from, start]);
+    let length = 1;
+    let current = start;
+    for (;;) {
+      const next = outward(ink, current).filter((j) => !seen.has(j));
+      if (next.length !== 1) return length;
+      current = next[0] ?? current;
+      seen.add(current);
+      length++;
+    }
+  };
+  return [...ink].filter(
+    (i) => outward(ink, i).filter((start) => branch(i, start) >= 2).length >= 2,
+  );
+}
+
+/**
+ * Les problèmes des sourcils d'un gabarit à yeux natifs (défauts 2 et 3 du tour 2) : de chaque
+ * côté, l'encre du sourcil (les pixels que son style change au regard du style « aucun »), son
+ * nombre de pixels, ses amas (huit voisins) et l'écart entre son bas, au droit de l'œil, et le
+ * haut de l'encre de l'œil. Les sourcils réduits penchaient d'une rangée au-dessus d'yeux de
+ * niveau, et la réduction en laissait des points épars, dissemblables d'un œil à l'autre.
+ */
+export function browProblems(
+  atlas: PortraitAtlas,
+  config: Portrait64Config,
+  palettes: Portrait64Palettes,
+): string[] {
+  const probe = probePortrait(atlas, config, palettes, { freckles: false });
+  const bare = probePortrait(atlas, { ...config, eyebrows: 'aucun' }, palettes, {
+    freckles: false,
+  });
+  const eyes = probe.names.indexOf(atlas.groups.eyes) + 1;
+  const sides = [0, 1].map((side) => {
+    const mine = (i: number) => (i % SIZE < MIDDLE ? 0 : 1) === side;
+    const ink = new Set<number>();
+    const eye: number[] = [];
+    for (let i = 0; i < SIZE * SIZE; i++) {
+      if (!mine(i)) continue;
+      if (probe.roles[i] !== bare.roles[i]) ink.add(i);
+      const role = probe.roles[i] ?? 0;
+      if (probe.groups[i] === eyes && (role === 1 || EYE_ROLES.includes(role))) eye.push(i);
+    }
+    const xs = eye.map((i) => i % SIZE);
+    const top = Math.min(...eye.map((i) => Math.floor(i / SIZE)));
+    const [x0, x1] = [Math.min(...xs) - 1, Math.max(...xs) + 1];
+    const above = [...ink].filter((i) => i % SIZE >= x0 && i % SIZE <= x1);
+    const bottom = Math.max(...above.map((i) => Math.floor(i / SIZE)));
+    return { ink: ink.size, parts: components(ink, true).length, gap: top - bottom - 1 };
+  });
+  const [left, right] = sides;
+  const problems: string[] = [];
+  if (Math.abs(left.ink - right.ink) > 1) {
+    problems.push(`encre ${String(left.ink)}/${String(right.ink)}`);
+  }
+  if (left.parts !== 1 || right.parts !== 1) {
+    problems.push(`amas ${String(left.parts)}/${String(right.parts)}`);
+  }
+  if (left.gap !== right.gap) problems.push(`écarts ${String(left.gap)}/${String(right.gap)}`);
+  if (Math.min(left.gap, right.gap) < 1) problems.push('sourcil contre l’œil');
+  return problems;
+}
+
 /**
  * Les problèmes des yeux d'un portrait (a) : l'encre, la pupille, le reflet et l'iris de chaque
  * œil, leur écart et leur hauteur.

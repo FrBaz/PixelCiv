@@ -193,6 +193,12 @@ const FrameSchema = z
      */
     eyes: z.record(NameSchema, IndexSchema).optional(),
     eyelashes: z.record(NameSchema, IndexSchema).optional(),
+    /**
+     * Perfectionnement (tour 2), absent de l'import fidèle : les sourcils tracés à la taille
+     * finale, un calque par style (le contexte de peau réduit et le poil redessiné, de niveau et
+     * à écart égal des yeux natifs), au lieu des sourcils réduits.
+     */
+    eyebrows: z.record(NameSchema, IndexSchema).optional(),
   })
   .strict();
 
@@ -660,6 +666,10 @@ export const Portrait64Schema = z
         for (const [shape, index] of Object.entries(rig.frame.eyelashes ?? {})) {
           option(at('frame', 'eyelashes', shape), 'eyes', shape);
           layer(at('frame', 'eyelashes', shape), index);
+        }
+        for (const [style, index] of Object.entries(rig.frame.eyebrows ?? {})) {
+          option(at('frame', 'eyebrows', style), 'eyebrows', style);
+          layer(at('frame', 'eyebrows', style), index);
         }
       }
       // Le rôle qui bouche les trous existe dans la table du crâne de chaque gabarit.

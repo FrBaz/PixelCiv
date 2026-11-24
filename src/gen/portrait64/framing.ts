@@ -266,6 +266,8 @@ export interface FramingInput {
    */
   readonly nativeEyes?: Layer | null;
   readonly nativeLashes?: Layer | null;
+  /** Perfectionnement (tour 2) : les sourcils tracés à la taille finale, ou null. */
+  readonly nativeBrows?: Layer | null;
   /** Mode sonde : la valeur des pixels du sous-peint, sinon null. */
   readonly probe: number | null;
 }
@@ -279,7 +281,7 @@ export function placeLayers(layers: readonly Layer[], input: FramingInput): Laye
   const neck = neckMap(rig, frame);
   const hasCollar = layers.some(({ group }) => group === groups.clothesLayers.collar);
   const out: Layer[] = [];
-  const natives = [input.nativeEyes ?? null, input.nativeLashes ?? null];
+  const natives = [input.nativeEyes ?? null, input.nativeLashes ?? null, input.nativeBrows ?? null];
   const placedNative = new Set<Layer>();
   for (const { name, group, image, roles: sourceRoles } of layers) {
     const replacement = natives.find((layer) => layer !== null && layer.group === group);

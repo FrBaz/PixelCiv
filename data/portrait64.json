@@ -1619,11 +1619,51 @@
     },
     {
       "file": "retouched/drawn/toddler/native-eyelashes-tombants.png",
-      "sha256": "79c48b27e66f6bb56f5b409caab8d8d2c6f0de13ca83a7ae7ae59fd5bde1f1db"
+      "sha256": "c0422c0a5a9cead0b7ac6b92ba64ddb4d7daebacf4efb2a4c9d08ec844ca349f"
     },
     {
       "file": "retouched/drawn/toddler/native-eyelashes-brides.png",
       "sha256": "9bb44542a1b28c7c5d63b459f6f3dd1d04c14b45113ad6e4ddc76bee76d97cbd"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyebrows-naturels.png",
+      "sha256": "68870ca614b4ba142ad3d45806ca3d09d9b2f7527789ccb34d45f1af459aff2d"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyebrows-fins.png",
+      "sha256": "56499df550e70756638486f9b2a4a6b4046b5f37b46249dceae89a88680924fc"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyebrows-epais.png",
+      "sha256": "d601a62068fd8059aa910f4b553ea126377aae801e3c0c192d18492946248f31"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyebrows-arques.png",
+      "sha256": "3717b5d758fa84d49bdbd769b49c95ca13565626355b3c44487428a7d320f459"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyebrows-droits.png",
+      "sha256": "da2524474b73fa8388137b8f35c1951991359e47661540af5119d32bd1514146"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyebrows-naturels.png",
+      "sha256": "7a85968b69825909ba044f2c1cf5316d196b60cdae1177b55fc40e41d1d7bb0a"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyebrows-fins.png",
+      "sha256": "960c18bfb86e27f7031bcf4aef6b37c8e86fd64c4b259087dfc074c85e22c92c"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyebrows-epais.png",
+      "sha256": "78311fe6982bdf983a15647ee50d8a3b875fd6cbcbb1c6dfbc404be13fc4e4e7"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyebrows-arques.png",
+      "sha256": "280db65082ff41b4831435fdda2ed2cbd24aa268700a219ceae94da9a6eb7985"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyebrows-droits.png",
+      "sha256": "319235146afc1d93e454eefc5d6414efb72181b998416c4033a689198e839fd4"
     }
   ],
   "tables": [
@@ -5908,6 +5948,13 @@
           "etroits": 288,
           "tombants": 289,
           "bridés": 290
+        },
+        "eyebrows": {
+          "naturels": 301,
+          "fins": 302,
+          "epais": 303,
+          "arques": 304,
+          "droits": 305
         }
       },
       "drawn": {
@@ -6697,6 +6744,13 @@
           "etroits": 298,
           "tombants": 299,
           "bridés": 300
+        },
+        "eyebrows": {
+          "naturels": 306,
+          "fins": 307,
+          "epais": 308,
+          "arques": 309,
+          "droits": 310
         }
       },
       "drawn": {

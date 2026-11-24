@@ -1943,7 +1943,7 @@ describe('Portrait64 : data/portrait64.json (ADR 0023)', () => {
     const data = Portrait64Schema.parse(original);
     expect(Object.keys(data.rigs).sort()).toEqual(['adult', 'elder', 'toddler', 'woman', 'youth']);
     // Les calques ajoutés par le perfectionnement (ADR 0023, § 4) suivent ceux de l'import.
-    expect(data.layers).toHaveLength(301);
+    expect(data.layers).toHaveLength(311);
     expect(data.layers.slice(286).every((layer) => layer.file.startsWith('retouched/'))).toBe(true);
     expect(data.select.at(-1)?.when).toEqual({});
   });
@@ -2017,11 +2017,20 @@ describe('Portrait64 : data/portrait64.json (ADR 0023)', () => {
     expect(refusal((data) => (rule(data).role = 200))).toMatch(/rôle 200 absent du crâne/);
     expect(refusal((data) => (rule(data).maxSize = 0))).not.toBe('');
     const frame = (data: Mutable) =>
-      (data.rigs.elder as unknown as { frame: { eyes: Record<string, number> } }).frame;
+      (
+        data.rigs.elder as unknown as {
+          frame: { eyes: Record<string, number>; eyebrows: Record<string, number> };
+        }
+      ).frame;
     expect(refusal((data) => (frame(data).eyes.globuleux = 0))).toMatch(
       /option inconnue : eyes globuleux/,
     );
     expect(refusal((data) => (frame(data).eyes.amande = 9999))).toMatch(/calque 9999 absent/);
+    // Les sourcils natifs (tour 2) : un style connu, un calque présent.
+    expect(refusal((data) => (frame(data).eyebrows.broussailleux = 0))).toMatch(
+      /option inconnue : eyebrows broussailleux/,
+    );
+    expect(refusal((data) => (frame(data).eyebrows.fins = 9999))).toMatch(/calque 9999 absent/);
     // L'import fidèle n'a aucune règle du perfectionnement.
     expect(refusal((data) => delete data.holeFill)).toBe('');
     expect(refusal((data) => delete data.eyesOverHair)).toBe('');

@@ -15,6 +15,8 @@ import { chooseRig, probePortrait } from '../../src/gen/portrait64/compose';
 import { loadPortraits } from '../portrait-atlas';
 import {
   allowedColors,
+  browProblems,
+  chevrons,
   components,
   dataSamples,
   eyeProblems,
@@ -181,6 +183,60 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
       }
     }
     expect(count).toBe(525);
+    expect(problems).toEqual([]);
+  }, 120_000);
+
+  it('trace les yeux natifs sans chevron, cils compris (défaut 1 du tour 2)', () => {
+    // Les cils montants de la fille et le coin tombant de l'œil « tombants » partaient du même
+    // pixel : l'œil se lisait barré d'une croix. Chaque gabarit à yeux natifs, chaque forme.
+    const atlas = loadAtlas();
+    const problems: string[] = [];
+    let count = 0;
+    for (const [name, rig] of Object.entries(atlas.rigs)) {
+      const frame = rig.frame;
+      if (frame?.eyes === undefined) continue;
+      for (const [shape, layer] of Object.entries(frame.eyes)) {
+        const lashes = frame.eyelashes === undefined ? undefined : entryOf(frame.eyelashes, shape);
+        const ink = new Set<number>();
+        for (const index of [layer, ...(lashes === undefined ? [] : [lashes])]) {
+          atlas.layer(index).forEach((role, i) => {
+            if (role === 1) ink.add(i);
+          });
+        }
+        count++;
+        const found = chevrons(ink);
+        if (found.length > 0) {
+          const at = found.map((i) => `(${String(i % SIZE)},${String(i >> 6)})`).join(' ');
+          problems.push(`${name} ${shape} : chevrons en ${at}`);
+        }
+      }
+    }
+    expect(count).toBe(10);
+    expect(problems).toEqual([]);
+  });
+
+  it('pose les sourcils natifs de niveau, à écart égal des yeux, en un amas de chaque côté (défauts 2 et 3 du tour 2)', () => {
+    // Les sourcils réduits du bébé et du vieux penchaient d'une rangée au-dessus des yeux natifs, et
+    // la réduction en laissait des points épars, dissemblables d'un œil à l'autre. Chaque style à
+    // poil, chaque forme d'yeux, tête nue.
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const bodies = [bases.toddler, { ...bases.toddler, sex: 'female' }, bases.elder];
+    const problems: string[] = [];
+    let count = 0;
+    for (const base of bodies) {
+      for (const eyebrows of atlas.choices.eyebrows.filter((style) => style !== 'aucun')) {
+        for (const eyes of atlas.choices.eyes) {
+          const config = { ...base, eyebrows, eyes, hairstyle: 'chauve', accessories: [] };
+          const found = browProblems(atlas, config, palettesOf(config));
+          count++;
+          if (found.length > 0) {
+            problems.push(`${config.age} ${config.sex} ${eyebrows} ${eyes} : ${found.join(', ')}`);
+          }
+        }
+      }
+    }
+    expect(count).toBe(75);
     expect(problems).toEqual([]);
   }, 120_000);
 
