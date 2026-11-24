@@ -886,16 +886,16 @@
       "sha256": "d321dc7dcc53f3ffd182a4688cdba9dc9e8938ab0fdc04827fac2860f341b490"
     },
     {
-      "file": "portrait64/prototypes/youth-rig/layers/15_neck.png",
-      "sha256": "f8a8f20a2cd0283dfa3d6474df149827b0e1c6d0a039692fd8bab81a095e8011"
+      "file": "retouched/portrait64/prototypes/youth-rig/layers/15_neck.png",
+      "sha256": "c0be16f6ddf607cbe0d566647998f4e86324929256e5fcec7584b742d3fdbd89"
     },
     {
       "file": "portrait64/prototypes/youth-rig/layers/20_barehead.png",
       "sha256": "904a6716d92722178e20c85afd70e84f7ef716496d11878bd02e962794b3a885"
     },
     {
-      "file": "portrait64/prototypes/youth-rig/layers/25_ears.png",
-      "sha256": "27b8b5df1a6e500ce207252ad2385bacdec65b3f3ad6db43b9e8e1f176721324"
+      "file": "retouched/portrait64/prototypes/youth-rig/layers/25_ears.png",
+      "sha256": "d2548fa232941e2d83c191c5fe81ea788ba4017c44d148113a93c8b54d82fa5f"
     },
     {
       "file": "portrait64/prototypes/youth-rig/layers/30_eye_left_context.png",
@@ -6809,9 +6809,11 @@
     "hair": ["hair_front", "hair_back"],
     "joins": ["sideburns", "moustache", "beard"],
     "minSize": 3,
-    "belowEyes": true,
+    "belowEyes": {
+      "maxSize": 20
+    },
     "foreignClothes": {
-      "maxSize": 8
+      "maxSize": 24
     }
   },
   "beardClip": {

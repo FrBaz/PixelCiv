@@ -218,8 +218,9 @@ function components8(mask: Uint8Array): number[][] {
  * Les fragments de cheveux détachés (défauts 6, 13, 15 et 20 du premier tour) : les composantes
  * visibles des cheveux (à huit voisins, la barbe les reliant) qui ne touchent pas la masse
  * principale se retirent de tous les calques des cheveux quand elles font moins de `minSize`
- * pixels, quand une coiffure de la bibliothèque les laisse tout entières sous la ligne des yeux
- * (les amas du bébé « herisse » sur les joues), ou quand la coiffure du gabarit, dessinée sur son
+ * pixels, quand une coiffure de la bibliothèque les laisse tout entières sous la ligne des yeux,
+ * petites (les amas du bébé « herisse » sur les joues ; non le pan de cheveux longs que l'oreille
+ * « décollées » sépare de la masse, défaut 6 du second tour), ou quand la coiffure du gabarit, dessinée sur son
  * habit, les laisse sous la bouche sur un autre habit (les mèches de la femme « boucle » sur le
  * col). Ce que les cheveux couvraient se voit.
  */
@@ -260,7 +261,9 @@ export function hairCleanup(
     if (item === main || item.hair.length === 0) continue;
     const top = Math.min(...item.part.map((i) => Math.floor(i / SIZE)));
     const small = item.part.length < rule.minSize;
-    const belowEyes = rule.belowEyes && !context.sameHair && top > context.eyeRow;
+    // La taille des cheveux de la composante, non celle de la barbe qui la relie.
+    const belowEyes =
+      !context.sameHair && top > context.eyeRow && item.hair.length <= rule.belowEyes.maxSize;
     const foreign =
       context.sameHair &&
       !context.sameClothes &&

@@ -243,7 +243,8 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
   it('ne laisse aucun cheveu au bord de la toile, aucun fragment, aucune mèche orpheline (c, e, i)', () => {
     // Défauts 6, 11, 12, 13, 15 et 20 du premier tour : chaque gabarit et sexe, chaque coiffure,
     // chaque habit, sans accessoire ; sur un autre habit que le sien, la coiffure du gabarit ne
-    // laisse aucune mèche détachée de 8 pixels au plus sous la bouche.
+    // laisse aucune mèche détachée sous la bouche, pas même la mèche en S de 18 pixels de la femme
+    // « boucle » (défaut 7 du second tour).
     const atlas = loadAtlas();
     const { bases } = loadReference();
     const bodies = [
@@ -281,9 +282,7 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
             const mouth = rig.frame === null ? rig.mouth[1] : 64;
             const strays = parts
               .slice(1)
-              .filter(
-                (part) => part.length <= 8 && part.every((i) => Math.floor(i / SIZE) > mouth),
-              );
+              .filter((part) => part.every((i) => Math.floor(i / SIZE) > mouth));
             if (strays.length > 0) found.push(`${String(strays.length)} mèches orphelines`);
           }
           count++;
@@ -296,6 +295,114 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
       }
     }
     expect(count).toBe(378);
+    expect(problems).toEqual([]);
+  }, 120_000);
+
+  it('ne fait perdre à aucune coiffure un pan de cheveux derrière l’oreille (défaut 6 du tour 2)', () => {
+    // Les oreilles « décollées » et « pointues » séparaient de la masse la mèche latérale des
+    // cheveux longs, que le nettoyage des fragments sous les yeux effaçait tout entière : 194 pixels
+    // du côté gauche du vieux. Chaque gabarit et sexe, chaque coiffure, la tunique et la capuche :
+    // chaque côté garde, avec chaque oreille, au moins 90 % des cheveux qu'il a avec les oreilles
+    // de base.
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const bodies = [
+      bases.toddler,
+      { ...bases.toddler, sex: 'female' },
+      bases.youth,
+      { ...bases.youth, sex: 'female' },
+      bases.woman,
+      bases.adult,
+      bases.elder,
+    ];
+    const sides = (config: (typeof bases)[string]) => {
+      const probe = probePortrait(atlas, config, palettesOf(config), { freckles: false });
+      const codes = ['hair_front', 'hair_back'].map((group) => probe.names.indexOf(group) + 1);
+      const count = [0, 0];
+      probe.groups.forEach((group, i) => {
+        if (group !== 0 && codes.includes(group)) count[i % SIZE < SIZE / 2 ? 0 : 1]++;
+      });
+      return count;
+    };
+    const problems: string[] = [];
+    let count = 0;
+    for (const base of bodies) {
+      for (const hairstyle of atlas.choices.hairstyle) {
+        for (const clothing of ['tunique', 'capuche']) {
+          const config = { ...base, hairstyle, clothing, accessories: [] };
+          const reference = sides({ ...config, ears: 'normales' });
+          for (const ears of atlas.choices.ears) {
+            const kept = sides({ ...config, ears });
+            count++;
+            [0, 1].forEach((side) => {
+              if ((kept[side] ?? 0) < 0.9 * (reference[side] ?? 0)) {
+                problems.push(
+                  `${config.age} ${config.sex} ${hairstyle} ${clothing} ${ears} : côté ${String(side)}, ${String(kept[side])} pixels contre ${String(reference[side])}`,
+                );
+              }
+            });
+          }
+        }
+      }
+    }
+    expect(count).toBe(630);
+    expect(problems).toEqual([]);
+  }, 120_000);
+
+  it('ne laisse aucun pixel du cou isolé, quelle que soit l’oreille (défaut 5 du tour 2)', () => {
+    // Le calque du cou du jeune portait le bas du lobe de l'oreille de base, en (15, 34) : avec les
+    // oreilles « petites », un point de peau restait sur le fond ou dans les cheveux. Chaque gabarit
+    // et sexe, chaque oreille, chaque coiffure, la tunique et la robe : aucun îlot (i), et aucun
+    // pixel visible du cou sans voisin (quatre) du corps (tête, cou, oreilles, habit, sous-peint).
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const bodies = [
+      bases.toddler,
+      { ...bases.toddler, sex: 'female' },
+      bases.youth,
+      { ...bases.youth, sex: 'female' },
+      bases.woman,
+      bases.adult,
+      bases.elder,
+    ];
+    const body = ['head', 'neck', 'ears', 'body', 'collar', 'clasp', 'underpainting'];
+    const problems: string[] = [];
+    let count = 0;
+    for (const base of bodies) {
+      for (const ears of atlas.choices.ears) {
+        for (const hairstyle of atlas.choices.hairstyle) {
+          for (const clothing of ['tunique', 'robe']) {
+            const config = { ...base, ears, hairstyle, clothing, accessories: [] };
+            const probe = probePortrait(atlas, config, palettesOf(config), { freckles: false });
+            const neck = probe.names.indexOf('neck') + 1;
+            const groupAt = (j: number) => probe.names[(probe.groups[j] ?? 0) - 1] ?? '';
+            const orphans: number[] = [];
+            probe.groups.forEach((group, i) => {
+              if (neck === 0 || group !== neck) return;
+              const x = i % SIZE;
+              const near = [x > 0 ? i - 1 : -1, x < SIZE - 1 ? i + 1 : -1, i - SIZE, i + SIZE];
+              const held = near.some(
+                (j) =>
+                  j >= 0 &&
+                  j < SIZE * SIZE &&
+                  (probe.groups[j] ?? 0) !== 0 &&
+                  body.includes(groupAt(j)),
+              );
+              if (!held) orphans.push(i);
+            });
+            const islands = islandsOf(probe);
+            count++;
+            if (orphans.length > 0 || islands.length > 0) {
+              const at = [...orphans, ...islands.map((part) => part[0] ?? 0)]
+                .map((i) => `(${String(i % SIZE)},${String(i >> 6)})`)
+                .join(' ');
+              problems.push(`${config.age} ${config.sex} ${ears} ${hairstyle} ${clothing} : ${at}`);
+            }
+          }
+        }
+      }
+    }
+    expect(count).toBe(630);
     expect(problems).toEqual([]);
   }, 120_000);
 
