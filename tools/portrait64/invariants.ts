@@ -13,7 +13,9 @@
  * (d) aucune mèche avant ne couvre un œil ni sa paupière, ni les joues du vieux ; les cils d'une
  *     fille se voient aux deux yeux ou à aucun ;
  * (e) aucun fragment de cheveux de moins de FRAGMENT_MIN pixels (huit voisins), ni, pour une
- *     coiffure de la bibliothèque, d'amas détaché sous la ligne des yeux (défaut 6) ;
+ *     coiffure de la bibliothèque, d'amas détaché de BELOW_EYES_MAX pixels de cheveux au plus sous
+ *     la ligne des yeux (défaut 6 du premier tour ; un pan plus grand, que l'oreille sépare de la
+ *     masse, reste à dessein, défaut 6 du second) ;
  * (f) toutes les couleurs sont permises par les palettes ;
  * (g) aucun trou enclos (pixels transparents qu'aucun chemin de quatre voisins ne relie au bord)
  *     ne borde que le visage, et aucun de HOLE_MAX pixels au plus ne borde que le visage et les
@@ -56,6 +58,13 @@ const INK_ROLES = [1, 40, 44, 45, 46];
 const GLINT = 42;
 /** Taille d'un fragment de cheveux en dessous de laquelle il est isolé (e). */
 export const FRAGMENT_MIN = 3;
+/**
+ * Taille au plus, en pixels de cheveux, d'un amas détaché sous la ligne des yeux que (e) refuse
+ * pour une coiffure de la bibliothèque (défaut 6 du second tour) : les amas à ôter font au plus
+ * 15 pixels (les joues du bébé « herisse »), les pans de cheveux longs que l'oreille « décollées »
+ * ou « pointues » sépare de la masse, à garder, au moins 29.
+ */
+export const BELOW_EYES_MAX = 20;
 /** La pupille (runtime.py : rôle 40). */
 const PUPIL = 40;
 /** Les rôles de l'œil, sclère et reflet compris (rôles 40 à 46). */
@@ -528,7 +537,8 @@ export function measure(
   }
   const parts = scanline ? [] : components(hair, true).filter((part) => part.some(isHair));
   const small = parts.filter((part) => part.length < FRAGMENT_MIN);
-  // Une coiffure de la bibliothèque ne laisse aucun amas détaché sous la ligne des yeux (défaut 6).
+  // Une coiffure de la bibliothèque ne laisse aucun petit amas détaché sous la ligne des yeux
+  // (défaut 6 du premier tour) ; le pan que l'oreille sépare de la masse reste (défaut 6 du second).
   const library = rigOf !== undefined && config.hairstyle !== rigOf.defaults.hairstyle;
   const main = parts.reduce<number[]>(
     (best, part) => (part.length > best.length ? part : best),
@@ -540,6 +550,7 @@ export function measure(
         (part) =>
           part !== main &&
           part.length >= FRAGMENT_MIN &&
+          part.filter(isHair).length <= BELOW_EYES_MAX &&
           part.every((i) => Math.floor(i / SIZE) > eyeRow),
       )
     : [];

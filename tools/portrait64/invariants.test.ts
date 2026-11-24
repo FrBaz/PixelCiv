@@ -350,6 +350,44 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
     expect(problems).toEqual([]);
   }, 120_000);
 
+  it('ne compte pas comme fragment le pan gardé, et voit encore les amas à ôter (e, défaut 6 du tour 2)', () => {
+    // Le pan de cheveux longs que l'oreille « décollées », « pointues » ou « grandes » sépare de la
+    // masse reste (défaut 6 du second tour) : l'invariant (e) ne le compte plus parmi les amas
+    // détachés sous les yeux (il comptait celui de #107, aînée de la partie de référence, 189 pixels).
+    // Les petits amas, eux, comptent encore : sans la règle des fragments sous les yeux, ceux du
+    // bébé « herisse » sur les joues échouent.
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const problems: string[] = [];
+    for (const base of [bases.elder, bases.adult, bases.toddler]) {
+      for (const hairstyle of ['long', 'tresse']) {
+        for (const ears of ['decollees', 'pointues', 'grandes']) {
+          for (const clothing of ['tunique', 'capuche']) {
+            // Sans barbe : celle du vieux relie le pan à la masse.
+            const config = { ...base, hairstyle, ears, clothing, beard: 'aucune', accessories: [] };
+            const palettes = palettesOf(config);
+            const { fragments } = measure(atlas, config, palettes, allowedColors(atlas, palettes));
+            if (fragments !== undefined) {
+              problems.push(`${config.age} ${hairstyle} ${ears} ${clothing} : ${fragments}`);
+            }
+          }
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+    const clean = atlas.hairCleanup;
+    if (clean === undefined) throw new Error('règle des fragments absente');
+    const loose = { ...atlas, hairCleanup: { ...clean, belowEyes: { maxSize: 0 } } };
+    const herisse = { ...bases.toddler, hairstyle: 'herisse', accessories: [] };
+    const palettes = palettesOf(herisse);
+    expect(
+      measure(atlas, herisse, palettes, allowedColors(atlas, palettes)).fragments,
+    ).toBeUndefined();
+    expect(
+      measure(loose, herisse, palettes, allowedColors(loose, palettes)).fragments,
+    ).toBeDefined();
+  }, 120_000);
+
   it('ne laisse aucun pixel du cou isolé, quelle que soit l’oreille (défaut 5 du tour 2)', () => {
     // Le calque du cou du jeune portait le bas du lobe de l'oreille de base, en (15, 34) : avec les
     // oreilles « petites », un point de peau restait sur le fond ou dans les cheveux. Chaque gabarit
