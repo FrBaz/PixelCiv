@@ -472,6 +472,19 @@ function render(
           group: step.group,
           image: renderIndexed(roles, lut(drawnTable, step.group)),
         });
+        // Perfectionnement (tour 4) : les bijoux tracés de la tête (boucles, diadème) dans leur
+        // propre calque, posé juste au-dessus des autres tracés de la tête, que leurs pixels ne
+        // croisent qu'au diadème sur le chapeau : le nettoyage des cheveux peut les ignorer seuls.
+        const jewels = atlas.drawnOrder.jewels;
+        const jewelGroup = groups.jewels;
+        if (step.drawn === 'head' && jewels !== undefined && jewelGroup !== undefined) {
+          const own = drawnRoles(atlas, head, jewels, chosen, keep);
+          layers.push({
+            name: nameOf(jewelGroup),
+            group: jewelGroup,
+            image: renderIndexed(own, lut(drawnTable, jewelGroup)),
+          });
+        }
         break;
       }
     }

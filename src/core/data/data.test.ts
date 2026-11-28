@@ -2083,11 +2083,27 @@ describe('Portrait64 : data/portrait64.json (ADR 0023)', () => {
     const contour = (data: Mutable) => data.contourFirst as { role: number; groups: string[] };
     expect(refusal((data) => (contour(data).role = 250))).toMatch(/rôle 250 absent de la coiffure/);
     expect(refusal((data) => (contour(data).groups = []))).not.toBe('');
+    // Tour 4 : les bijoux de la tête, connus, avec leur groupe, jamais tracés deux fois.
+    const drawn = (data: Mutable) => data.drawnOrder as { head: string[]; jewels?: string[] };
+    const named = (data: Mutable) => data.groups as { jewels?: string };
+    expect(refusal((data) => delete named(data).jewels)).toMatch(/avec leur groupe/);
+    expect(refusal((data) => drawn(data).head.push('diademe'))).toMatch(
+      /à la fois bijou et tête : diademe/,
+    );
+    expect(refusal((data) => drawn(data).jewels?.push('couronne'))).toMatch(
+      /accessoire inconnu : couronne/,
+    );
     // L'import fidèle n'a aucune règle du perfectionnement.
     expect(refusal((data) => delete data.holeFill)).toBe('');
     expect(refusal((data) => delete data.eyesOverHair)).toBe('');
     expect(refusal((data) => delete data.skinInHair)).toBe('');
     expect(refusal((data) => delete data.contourFirst)).toBe('');
+    expect(
+      refusal((data) => {
+        delete drawn(data).jewels;
+        delete named(data).jewels;
+      }),
+    ).toBe('');
   });
 });
 

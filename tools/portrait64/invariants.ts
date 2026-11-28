@@ -16,8 +16,9 @@
  *     coiffure de la bibliothèque, d'amas détaché de BELOW_EYES_MAX pixels de cheveux au plus sous
  *     la ligne des yeux (défaut 6 du premier tour ; un pan plus grand, que l'oreille sépare de la
  *     masse, reste à dessein, défaut 6 du second) ; les cheveux se comptent tels qu'ils seraient
- *     sans les accessoires (ACCESSORY_GROUPS) : une mèche qui passe derrière une boucle d'oreille
- *     n'est pas un fragment (défaut 1 du troisième tour) ;
+ *     sans les bijoux (ACCESSORY_GROUPS) : une mèche qui passe derrière une boucle d'oreille n'est
+ *     pas un fragment (défaut 1 du troisième tour), mais un morceau de mèche que coupent les
+ *     lunettes, le cache-œil ou le chapeau en est un (défaut 3 du quatrième) ;
  * (f) toutes les couleurs sont permises par les palettes ;
  * (g) aucun trou enclos (pixels transparents qu'aucun chemin de quatre voisins ne relie au bord)
  *     ne borde que le visage, et aucun de HOLE_MAX pixels au plus ne borde que le visage et les
@@ -114,16 +115,12 @@ const CLOTHES_HOLE_GROUPS = [...CLOTHES_GROUPS, 'beard', 'ears', 'holes'];
 /** Taille au plus d'un jour enclos dans l'habit (g) : la fente de la capuche du jeune en fait 4. */
 export const CLOTHES_HOLE_MAX = 4;
 /**
- * Les groupes des accessoires (e, et le test « aucun accessoire n'ouvre le fond ») : ceux des
- * tracés cuits de la tête et du cou, les bijoux de la femme et les lunettes natives.
+ * Les groupes des bijoux, que (e) ignore comme le nettoyage des cheveux (hairCleanup.ignore) : les
+ * tracés cuits du cou (collier, foulard), les boucles et le collier de la femme, et les bijoux
+ * tracés de la tête (boucles, diadème ; tour 4). Les lunettes, le cache-œil et le chapeau n'en sont
+ * pas : un morceau de mèche qu'ils coupent est un fragment.
  */
-export const ACCESSORY_GROUPS = [
-  'head_accessories',
-  'neck_accessories',
-  'earrings',
-  'necklace',
-  'native_lunettes',
-];
+export const ACCESSORY_GROUPS = ['neck_accessories', 'earrings', 'necklace', 'head_jewels'];
 
 export type Invariant =
   'iris' | 'lunettes' | 'bords' | 'mèches' | 'fragments' | 'couleurs' | 'trous' | 'peau' | 'îlots';

@@ -370,13 +370,29 @@ export const Portrait64Schema = z
          * calque des groupes nommés, déjà posé, a un rôle hors de la peau (l'encre des yeux).
          */
         yieldsTo: z.record(NameSchema, z.array(NameSchema)).optional(),
+        /**
+         * Perfectionnement (tour 4), absent de l'import fidèle : le groupe du calque des bijoux
+         * tracés de la tête (drawnOrder.jewels), posé juste au-dessus des autres tracés de la tête.
+         */
+        jewels: NameSchema.optional(),
         eyes: NameSchema,
         hairLayers: z.object({ back: NameSchema, front: NameSchema }).strict(),
         clothesLayers: z.object({ body: NameSchema, collar: NameSchema }).strict(),
       })
       .strict(),
     order: z.array(OrderStepSchema).min(1),
-    drawnOrder: z.object({ neck: z.array(NameSchema), head: z.array(NameSchema) }).strict(),
+    drawnOrder: z
+      .object({
+        neck: z.array(NameSchema),
+        head: z.array(NameSchema),
+        /**
+         * Perfectionnement (tour 4), absent de l'import fidèle : les bijoux tracés de la tête
+         * (boucles, diadème), retirés de `head` et dessinés dans leur propre calque, du groupe
+         * groups.jewels.
+         */
+        jewels: z.array(NameSchema).optional(),
+      })
+      .strict(),
     details: z
       .object({
         order: z.array(z.enum(['freckles', 'wrinkles', 'scar'])).length(3),
@@ -642,8 +658,21 @@ export const Portrait64Schema = z
     layer(['hairFit', 'scanline', 'layer'], data.hairFit.scanline.layer);
     if (new Set(data.details.order).size !== 3) issue(['details', 'order'], 'trois détails');
     accessory(['hat', 'accessory'], data.hat.accessory);
-    for (const name of [...data.drawnOrder.neck, ...data.drawnOrder.head]) {
+    const jewels = data.drawnOrder.jewels ?? [];
+    for (const name of [...data.drawnOrder.neck, ...data.drawnOrder.head, ...jewels]) {
       accessory(['drawnOrder'], name);
+    }
+    // Les bijoux de la tête (tour 4) : leur groupe nommé, aucun tracé dessiné deux fois.
+    if ((data.drawnOrder.jewels === undefined) !== (data.groups.jewels === undefined)) {
+      issue(
+        ['drawnOrder', 'jewels'],
+        'les bijoux de la tête vont avec leur groupe (groups.jewels)',
+      );
+    }
+    for (const name of jewels) {
+      if (data.drawnOrder.head.includes(name)) {
+        issue(['drawnOrder', 'jewels'], `tracé à la fois bijou et tête : ${name}`);
+      }
     }
     for (const name of Object.keys(data.groups.accessories)) accessory(['groups'], name);
     for (const name of Object.keys(data.drawnClip ?? {})) accessory(['drawnClip'], name);

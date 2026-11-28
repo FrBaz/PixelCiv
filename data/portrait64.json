@@ -238,6 +238,7 @@
       "hair_shadow",
       "head",
       "head_accessories",
+      "head_jewels",
       "moustache",
       "mouth",
       "nose",
@@ -265,7 +266,8 @@
       "mouth": ["eyes"],
       "eyebrows": ["eyes"],
       "freckles": ["eyes"]
-    }
+    },
+    "jewels": "head_jewels"
   },
   "order": [
     {
@@ -352,7 +354,8 @@
   ],
   "drawnOrder": {
     "neck": ["foulard", "collier"],
-    "head": ["boucles", "lunettes", "cache_oeil", "chapeau", "diademe"]
+    "head": ["lunettes", "cache_oeil", "chapeau"],
+    "jewels": ["boucles", "diademe"]
   },
   "details": {
     "order": ["freckles", "wrinkles", "scar"],
@@ -6826,7 +6829,14 @@
     "hair": ["hair_front", "hair_back"],
     "maxSize": 5,
     "role": 107,
-    "ignore": ["earrings", "necklace", "head_accessories", "neck_accessories", "native_lunettes"],
+    "ignore": [
+      "earrings",
+      "necklace",
+      "head_accessories",
+      "neck_accessories",
+      "native_lunettes",
+      "head_jewels"
+    ],
     "chin": [
       {
         "needs": [["neck"], ["head", "beard"]],
@@ -6854,7 +6864,7 @@
   "hairCleanup": {
     "hair": ["hair_front", "hair_back"],
     "joins": ["sideburns", "moustache", "beard"],
-    "ignore": ["earrings", "necklace", "head_accessories", "neck_accessories", "native_lunettes"],
+    "ignore": ["earrings", "necklace", "neck_accessories", "head_jewels"],
     "minSize": 3,
     "belowEyes": {
       "maxSize": 20

@@ -648,7 +648,8 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
         const config = { ...base, hairstyle, beard: 'aucune', accessories: ['boucles'] };
         const probe = probeOf(config);
         if (name === 'elder') {
-          const ring = probe.names.indexOf('head_accessories') + 1;
+          // Les boucles tracées sont des bijoux, dans leur propre calque (tour 4).
+          const ring = probe.names.indexOf(atlas.groups.jewels ?? 'head_accessories') + 1;
           let contacts = 0;
           probe.groups.forEach((group, i) => {
             if (group !== ring) return;
@@ -663,7 +664,9 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
         const crowned = probeOf({ ...base, hairstyle, accessories: ['diademe'] });
         const bare = probeOf({ ...base, hairstyle, accessories: [] });
         crowned.groups.forEach((group, i) => {
-          if (group !== crowned.names.indexOf('head_accessories') + 1) return;
+          if (group !== crowned.names.indexOf(atlas.groups.jewels ?? 'head_accessories') + 1) {
+            return;
+          }
           if ((bare.groups[i] ?? 0) === 0) problems.push(`${name} ${hairstyle} : diadème en l'air`);
         });
       }
@@ -784,6 +787,56 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
           if (a.some((value, i) => value !== b[i]))
             problems.push(`vieux ${beard} ${jaw} ${hairstyle} changé`);
         }
+      }
+    }
+    expect(problems).toEqual([]);
+  }, 120_000);
+
+  it('ôte les morceaux de mèche que coupent les lunettes, le cache-œil et le chapeau (défaut 3 du tour 4)', () => {
+    // Les boucles et le diadème, tracés dans le calque des lunettes, du cache-œil et du chapeau,
+    // faisaient ignorer tout ce calque au nettoyage des cheveux : les morceaux de mèche que ces
+    // trois-là coupaient restaient (deux pixels noirs sous le pont des lunettes du vieux « boucle »,
+    // sept pixels de contour sur l'oreille sous le cache-œil de l'homme). Les bijoux ont leur
+    // calque : sur les corps de la planche des accessoires, chacun avec chaque accessoire, et sur le
+    // vieux à lunettes de chaque coiffure, (e) ne voit aucun fragment, les bijoux seuls ignorés.
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const { appearance } = loadGameData();
+    const bodies = [
+      { ...bases.toddler, sex: 'female', hairstyle: 'court' },
+      { ...bases.toddler, sex: 'male', hairstyle: 'court' },
+      { ...bases.youth, sex: 'female', hairstyle: 'long' },
+      { ...bases.youth, sex: 'male', hairstyle: 'court' },
+      { ...bases.woman, hairstyle: 'long' },
+      { ...bases.adult, hairstyle: 'court' },
+      { ...bases.elder, hairstyle: 'court' },
+      { ...bases.elder, hairstyle: 'carre' },
+    ];
+    const worn = { ears: 'normales', clothing: 'tunique', beard: 'aucune' };
+    const configs = [
+      ...bodies.flatMap((body) =>
+        atlas.accessories.map((item) => ({ ...body, ...worn, accessories: [item] })),
+      ),
+      ...atlas.choices.hairstyle.map((hairstyle) => ({
+        ...bases.elder,
+        hairstyle,
+        beard: 'aucune',
+        accessories: ['lunettes'],
+      })),
+    ];
+    expect(configs.length).toBe(8 * 7 + 9);
+    const problems: string[] = [];
+    for (const config of configs) {
+      const grey = config.wrinkles === 'marquees' ? 2 : 0;
+      const tones = { skin: 'light', hair: 'brown', grey, fabric: 'navy', eyes: 'brown' };
+      const palettes = portraitPalettes(appearance, tones);
+      if (palettes === undefined) throw new Error('palettes du jeu');
+      const failures = measure(atlas, config, palettes, allowedColors(atlas, palettes));
+      if (failures.fragments !== undefined) {
+        problems.push(
+          `${config.age} ${config.sex} ${config.hairstyle} ${config.accessories.join('+')} : ` +
+            failures.fragments,
+        );
       }
     }
     expect(problems).toEqual([]);
