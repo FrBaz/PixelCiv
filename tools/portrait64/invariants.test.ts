@@ -28,6 +28,7 @@ import {
   lashSides,
   lensInteriors,
   measure,
+  mouthStroke,
   openedBy,
   samples,
   SIZE,
@@ -296,6 +297,62 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
     expect(count).toBe(75);
     expect(problems).toEqual([]);
   }, 120_000);
+
+  it('trace les bouches du bébé d’un trait lisible, chacune la sienne (défaut 1 du tour 4)', () => {
+    // La réduction du bébé (0,67) ramenait à un point chacun des tirets de deux pixels des bouches
+    // « neutre », « sourire » et « sérieuse » de l'auteur : deux points sous le nez, et les trois
+    // options confondues. Chaque bouche a au moins quatre pixels du trait, aucun isolé (huit
+    // voisins), et deux pixels du trait au moins la séparent de chacune des deux autres ; le trait
+    // tranche de 50 au moins sur la peau la plus claire et, sur la plus foncée, autant que celui
+    // des « levres », qui garde ses sept pixels.
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const shapes = ['neutre', 'sourire', 'serieuse'];
+    const near = [-SIZE - 1, -SIZE, -SIZE + 1, -1, 1, SIZE - 1, SIZE, SIZE + 1];
+    const problems: string[] = [];
+    for (const sex of ['female', 'male']) {
+      for (const skin of ['tres_claire', 'tres_brune']) {
+        const strokeOf = (mouth: string) => {
+          const config = { ...bases.toddler, sex, skin, mouth, accessories: [] };
+          return mouthStroke(atlas, config, palettesOf(config));
+        };
+        const lips = strokeOf('levres');
+        expect(lips.pixels.length).toBe(7);
+        const floor = skin === 'tres_claire' ? 50 : lips.contrast;
+        const strokes = shapes.map((mouth) => strokeOf(mouth));
+        strokes.forEach(({ pixels, contrast }, k) => {
+          const ink = new Set(pixels);
+          // Un pixel du trait au bord de la toile n'aurait pas tous ses voisins : la bouche en
+          // est loin.
+          const alone = pixels.filter((i) => !near.some((d) => ink.has(i + d)));
+          if (pixels.length < 4 || alone.length > 0 || contrast < floor) {
+            problems.push(
+              `${sex} ${skin} ${shapes[k] ?? ''} : ${String(pixels.length)} pixels du trait, ` +
+                `${String(alone.length)} isolés, contraste ${contrast.toFixed(1)} ` +
+                `(${floor.toFixed(1)} au moins)`,
+            );
+          }
+        });
+        for (const [a, b] of [
+          [0, 1],
+          [0, 2],
+          [1, 2],
+        ] as const) {
+          const first = new Set(strokes[a]?.pixels);
+          const second = new Set(strokes[b]?.pixels);
+          const apart =
+            [...first].filter((i) => !second.has(i)).length +
+            [...second].filter((i) => !first.has(i)).length;
+          if (apart < 2) {
+            problems.push(
+              `${sex} ${skin} : ${shapes[a] ?? ''} et ${shapes[b] ?? ''} à ${String(apart)} pixel`,
+            );
+          }
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
 
   it('ne laisse aucun cheveu au bord de la toile, aucun fragment, aucune mèche orpheline (c, e, i)', () => {
     // Défauts 6, 11, 12, 13, 15 et 20 du premier tour : chaque gabarit et sexe, chaque coiffure,

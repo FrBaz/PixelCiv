@@ -211,6 +211,12 @@ const FrameSchema = z
      * à écart égal des yeux natifs), au lieu des sourcils réduits.
      */
     eyebrows: z.record(NameSchema, IndexSchema).optional(),
+    /**
+     * Perfectionnement (tour 4), absent de l'import fidèle : les bouches tracées à la taille
+     * finale, un calque par option (le contexte de peau réduit et le trait redessiné, dans les
+     * rôles de la table du calque de bouche qu'elles remplacent), au lieu des bouches réduites.
+     */
+    mouth: z.record(NameSchema, IndexSchema).optional(),
   })
   .strict();
 
@@ -743,6 +749,10 @@ export const Portrait64Schema = z
         for (const [style, index] of Object.entries(rig.frame.eyebrows ?? {})) {
           option(at('frame', 'eyebrows', style), 'eyebrows', style);
           layer(at('frame', 'eyebrows', style), index);
+        }
+        for (const [shape, index] of Object.entries(rig.frame.mouth ?? {})) {
+          option(at('frame', 'mouth', shape), 'mouth', shape);
+          layer(at('frame', 'mouth', shape), index);
         }
       }
       // Le rôle qui bouche les trous existe dans la table du crâne de chaque gabarit, celui des

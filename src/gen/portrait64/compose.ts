@@ -568,21 +568,30 @@ function render(
           image: renderIndexed(lashRoles, lut(drawnTable, lashGroup)),
           roles: lashRoles,
         };
-  // Perfectionnement (tour 2) : les sourcils tracés à la taille finale, dans la table du calque de
-  // sourcils qu'ils remplacent. Le groupe d'un trait est son choix (groups.features).
-  const browGroup: ChoiceField = 'eyebrows';
-  const browLayer =
-    frame.eyebrows === undefined ? undefined : entryOf(frame.eyebrows, config.eyebrows);
-  const browTable = refs.get(browGroup)?.[0]?.table;
-  const nativeBrows: Layer | null =
-    browLayer === undefined || browTable === undefined
-      ? null
-      : {
-          name: 'native_eyebrows',
-          group: browGroup,
-          image: renderIndexed(atlas.layer(browLayer), lut(browTable, browGroup)),
-          roles: atlas.layer(browLayer),
-        };
+  /**
+   * Un trait tracé à la taille finale, dans la table du calque du trait qu'il remplace, ou null si
+   * l'option choisie n'en a pas. Le groupe d'un trait est son choix (groups.features).
+   */
+  const nativeFeature = (
+    field: ChoiceField,
+    byOption: Readonly<Record<string, number>> | undefined,
+  ): Layer | null => {
+    const index =
+      byOption === undefined ? undefined : entryOf(byOption, String(fieldOf(config, field)));
+    const table = refs.get(field)?.[0]?.table;
+    if (index === undefined || table === undefined) return null;
+    const roles = atlas.layer(index);
+    return {
+      name: `native_${field}`,
+      group: field,
+      image: renderIndexed(roles, lut(table, field)),
+      roles,
+    };
+  };
+  // Perfectionnement (tour 2) : les sourcils tracés à la taille finale ; (tour 4) les bouches dont
+  // la réduction ramenait le trait à deux points.
+  const nativeBrows = nativeFeature('eyebrows', frame.eyebrows);
+  const nativeMouth = nativeFeature('mouth', frame.mouth);
   return polished(
     placeLayers(layers, {
       atlas,
@@ -597,6 +606,7 @@ function render(
       nativeEyes,
       nativeLashes,
       nativeBrows,
+      nativeMouth,
       probe: probe === null ? null : packRgb(0, probe.codeOf(UNDERPAINTING), 0),
     }),
   );

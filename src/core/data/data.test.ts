@@ -1976,7 +1976,7 @@ describe('Portrait64 : data/portrait64.json (ADR 0023)', () => {
     const data = Portrait64Schema.parse(original);
     expect(Object.keys(data.rigs).sort()).toEqual(['adult', 'elder', 'toddler', 'woman', 'youth']);
     // Les calques ajoutés par le perfectionnement (ADR 0023, § 4) suivent ceux de l'import.
-    expect(data.layers).toHaveLength(312);
+    expect(data.layers).toHaveLength(315);
     expect(data.layers.slice(286).every((layer) => layer.file.startsWith('retouched/'))).toBe(true);
     expect(data.select.at(-1)?.when).toEqual({});
   });
@@ -2064,6 +2064,13 @@ describe('Portrait64 : data/portrait64.json (ADR 0023)', () => {
       /option inconnue : eyebrows broussailleux/,
     );
     expect(refusal((data) => (frame(data).eyebrows.fins = 9999))).toMatch(/calque 9999 absent/);
+    // Les bouches natives du bébé (tour 4) : une option connue, un calque présent.
+    const mouths = (data: Mutable) =>
+      (data.rigs.toddler as unknown as { frame: { mouth: Record<string, number> } }).frame.mouth;
+    expect(refusal((data) => (mouths(data).boudeuse = 0))).toMatch(
+      /option inconnue : mouth boudeuse/,
+    );
+    expect(refusal((data) => (mouths(data).neutre = 9999))).toMatch(/calque 9999 absent/);
     // Tour 3 : les règles du menton en liste non vide, le rôle des jours de l'habit présent dans
     // chaque table d'habit, la peau cernée de cheveux nommant ses groupes.
     const holes = (data: Mutable) =>

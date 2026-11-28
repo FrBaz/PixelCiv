@@ -182,6 +182,16 @@ export function checkPortraitSources(sources: Portrait64Sources): string[] {
       if (table === undefined) problems.push(`${name}/sourcils natifs ${style} : sans table`);
       else check(`${name}/sourcils natifs ${style}`, layer, table);
     }
+    // Les bouches natives (tour 4) ont les rôles de la table de la bouche qu'elles remplacent.
+    for (const [shape, layer] of Object.entries(rig.frame?.mouth ?? {})) {
+      const own = shape === rig.defaults.mouth;
+      const table = own
+        ? rig.parts.find((part) => part.group === 'mouth')?.table
+        : (rig.features.mouth as Readonly<Record<string, { table: number }>> | undefined)?.[shape]
+            ?.table;
+      if (table === undefined) problems.push(`${name}/bouche native ${shape} : sans table`);
+      else check(`${name}/bouche native ${shape}`, layer, table);
+    }
     if (rig.eyelashes !== null) check(`${name}/cils`, rig.eyelashes.layer, data.drawnTable);
   }
   for (const [style, entry] of Object.entries(data.hair)) {

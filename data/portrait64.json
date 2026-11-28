@@ -1668,6 +1668,18 @@
     {
       "file": "retouched/drawn/adult/head-boucles-petites.png",
       "sha256": "3caae6a76206bed5186a5b97e7fd0c4445b84422ded9712d42cc35c4d4cbed87"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-mouth-neutre.png",
+      "sha256": "d332697c057aee2aaa821b5c1b81f558f7e424686c9222ec197d84c56a7822d8"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-mouth-sourire.png",
+      "sha256": "985d68fd073ec577bc717db49cb8a89c32f1ee0a46cffbb66167bdc7cda78934"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-mouth-serieuse.png",
+      "sha256": "f9d86c77588777643a064806229c17cf63beef43b50d47cf84111d086f75b3b4"
     }
   ],
   "tables": [
@@ -6760,6 +6772,11 @@
           "epais": 308,
           "arques": 309,
           "droits": 310
+        },
+        "mouth": {
+          "neutre": 312,
+          "sourire": 313,
+          "serieuse": 314
         }
       },
       "drawn": {

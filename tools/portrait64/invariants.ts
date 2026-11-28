@@ -416,6 +416,37 @@ export function browProblems(
   return problems;
 }
 
+/** Le rôle du trait des bouches, leur contour sombre. */
+export const MOUTH_INK = 50;
+
+/**
+ * Le trait de la bouche d'un portrait (défaut 1 du tour 4) : ses pixels visibles du rôle
+ * MOUTH_INK posés par le groupe de la bouche, et le plus faible écart de luminance (Rec. 601, de
+ * 0 à 255) entre l'un d'eux et le ton de base de la peau. La réduction du bébé ramenait les
+ * tirets de ses bouches « neutre », « sourire » et « sérieuse » à deux points.
+ */
+export function mouthStroke(
+  atlas: PortraitAtlas,
+  config: Portrait64Config,
+  palettes: Portrait64Palettes,
+): { readonly pixels: number[]; readonly contrast: number } {
+  const probe = probePortrait(atlas, config, palettes, { freckles: false });
+  const image = composePortrait(atlas, config, palettes, { freckles: false });
+  const mouth = probe.names.indexOf('mouth') + 1;
+  const luma = (r: number, g: number, b: number) => 0.299 * r + 0.587 * g + 0.114 * b;
+  const [sr, sg, sb] = palettes.skin[0] ?? [0, 0, 0];
+  const skin = luma(sr, sg, sb);
+  const pixels: number[] = [];
+  let contrast = Infinity;
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    if (mouth === 0 || probe.groups[i] !== mouth || probe.roles[i] !== MOUTH_INK) continue;
+    pixels.push(i);
+    const own = luma(image[i * 4] ?? 0, image[i * 4 + 1] ?? 0, image[i * 4 + 2] ?? 0);
+    contrast = Math.min(contrast, skin - own);
+  }
+  return { pixels, contrast: pixels.length === 0 ? 0 : contrast };
+}
+
 /**
  * Les problèmes des yeux d'un portrait (a) : l'encre, la pupille, le reflet et l'iris de chaque
  * œil, leur écart et leur hauteur.
