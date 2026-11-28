@@ -447,6 +447,45 @@ export function mouthStroke(
   return { pixels, contrast: pixels.length === 0 ? 0 : contrast };
 }
 
+/** Le rôle du contour des calques de Portrait64. */
+const CONTOUR = 1;
+
+/**
+ * Le bord des cheveux sur le fond (défaut 2 du tour 4) : la plus longue suite de pixels des cheveux
+ * sans contour (rôle 1) au sommet (pixels sous un pixel du fond, suite d'une même rangée) et à
+ * chaque flanc (pixels à côté d'un pixel du fond, suite d'une même colonne). La carte de la tête du
+ * vieux sautait le contour de la calotte du carré, douze pixels clairs de suite, et celui du flanc
+ * gauche de sa tresse, neuf.
+ */
+export function hairRims(probe: PortraitProbe): {
+  readonly top: number;
+  readonly left: number;
+  readonly right: number;
+} {
+  const hair = HAIR_GROUPS.map((group) => probe.names.indexOf(group) + 1).filter(
+    (code) => code > 0,
+  );
+  const inside = (x: number, y: number) => x >= 0 && x < SIZE && y >= 0 && y < SIZE;
+  const bare = (x: number, y: number) =>
+    hair.includes(probe.groups[y * SIZE + x] ?? 0) && probe.roles[y * SIZE + x] !== CONTOUR;
+  const open = (x: number, y: number) => !inside(x, y) || probe.groups[y * SIZE + x] === 0;
+  /** La plus longue suite des pixels nus au bord, du côté (dx, dy), le long de (ax, ay). */
+  const longest = (dx: number, dy: number, ax: number, ay: number) => {
+    const rim = (x: number, y: number) => inside(x, y) && bare(x, y) && open(x + dx, y + dy);
+    let best = 0;
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) {
+        if (!rim(x, y) || rim(x - ax, y - ay)) continue;
+        let length = 0;
+        while (rim(x + length * ax, y + length * ay)) length++;
+        best = Math.max(best, length);
+      }
+    }
+    return best;
+  };
+  return { top: longest(0, -1, 1, 0), left: longest(-1, 0, 0, 1), right: longest(1, 0, 0, 1) };
+}
+
 /**
  * Les problèmes des yeux d'un portrait (a) : l'encre, la pupille, le reflet et l'iris de chaque
  * œil, leur écart et leur hauteur.

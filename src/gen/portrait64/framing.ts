@@ -270,8 +270,66 @@ export interface FramingInput {
   readonly nativeBrows?: Layer | null;
   /** Perfectionnement (tour 4) : la bouche tracée à la taille finale, ou null. */
   readonly nativeMouth?: Layer | null;
+  /**
+   * Perfectionnement (tour 4) : les rôles d'origine des calques des groupes du contour d'abord
+   * (contourFirst), par nom.
+   */
+  readonly contourRoles?: ReadonlyMap<string, Uint8Array>;
   /** Mode sonde : la valeur des pixels du sous-peint, sinon null. */
   readonly probe: number | null;
+}
+
+/** Les côtés où le contour d'abord cherche un contour sauté : le sommet, puis les deux flancs. */
+const CONTOUR_SIDES: readonly (readonly [number, number])[] = [
+  [0, -1],
+  [-1, 0],
+  [1, 0],
+];
+
+/**
+ * Perfectionnement (tour 4) : le contour d'abord. La carte de la tête saute des rangées et des
+ * colonnes de l'ancienne toile ; quand elle saute le contour (rôle `role`) qui bordait le calque sur
+ * le fond, au sommet ou à un flanc, le pixel du bord qu'elle retient à sa place prend la couleur de
+ * ce contour, s'il n'en est pas déjà. La calotte du carré du vieux se lisait tranchée à plat, sans
+ * contour sur douze pixels, et le flanc de sa tresse sur neuf (défaut 2 du tour 4). `source` et
+ * `roles` sont le calque dans l'ancienne toile, `placed` le même calque cadré par `map` ;
+ * `background` dit si un pixel de l'ancienne toile est du fond, qu'aucun calque ne couvre. Les
+ * pixels transparents le restent.
+ */
+export function contourFirst(
+  placed: Uint32Array,
+  source: Uint32Array,
+  roles: Uint8Array,
+  map: SampleMap,
+  role: number,
+  background: (x: number, y: number) => boolean,
+): Uint32Array {
+  // Le rôle d'un pixel de l'ancienne toile tel que l'image le montre (le chapeau coupe les cheveux).
+  const roleAt = (x: number, y: number): number =>
+    inCanvas(x, y) && alphaOf(source[y * SIZE + x] ?? 0) !== 0 ? (roles[y * SIZE + x] ?? 0) : 0;
+  const out = placed.slice();
+  for (let i = 0; i < PIXELS; i++) {
+    if (alphaOf(placed[i] ?? 0) === 0) continue;
+    const sx = map[i * 2] ?? -1;
+    const sy = map[i * 2 + 1] ?? -1;
+    if (!inCanvas(sx, sy) || roleAt(sx, sy) === role) continue;
+    const x = i % SIZE;
+    const y = (i - x) / SIZE;
+    for (const [dx, dy] of CONTOUR_SIDES) {
+      // Au bord du calque cadré, de ce côté…
+      const nx = x + dx;
+      const ny = y + dy;
+      if (inCanvas(nx, ny) && alphaOf(placed[ny * SIZE + nx] ?? 0) !== 0) continue;
+      // … et le pixel sauté de l'ancienne toile est un contour, posé sur le fond.
+      if (roleAt(sx + dx, sy + dy) !== role) continue;
+      const bx = sx + 2 * dx;
+      const by = sy + 2 * dy;
+      if (inCanvas(bx, by) && !background(bx, by)) continue;
+      out[i] = source[(sy + dy) * SIZE + sx + dx] ?? 0;
+      break;
+    }
+  }
+  return out;
 }
 
 /** place_layers de framing.py : les calques cadrés, le sous-peint et les accessoires natifs. */
@@ -283,6 +341,10 @@ export function placeLayers(layers: readonly Layer[], input: FramingInput): Laye
   const neck = neckMap(rig, frame);
   const hasCollar = layers.some(({ group }) => group === groups.clothesLayers.collar);
   const out: Layer[] = [];
+  // Le fond de l'ancienne toile, pour le contour d'abord (tour 4).
+  const contour = atlas.contourFirst;
+  const old = contour === undefined ? null : composeLayers(layers.map(({ image }) => image));
+  const background = (x: number, y: number) => alphaOf(old?.[y * SIZE + x] ?? 0) === 0;
   const natives = [
     input.nativeEyes ?? null,
     input.nativeLashes ?? null,
@@ -315,6 +377,12 @@ export function placeLayers(layers: readonly Layer[], input: FramingInput): Laye
         const sx = heads[i * 2] ?? -1;
         const sy = heads[i * 2 + 1] ?? -1;
         if (!inCanvas(sx, sy) && alphaOf(extension[i] ?? 0) !== 0) placed[i] = extension[i] ?? 0;
+      }
+    }
+    const own = input.contourRoles?.get(name);
+    if (contour !== undefined && own !== undefined && map === heads) {
+      if (contour.groups.includes(group)) {
+        placed = contourFirst(placed, image, own, heads, contour.role, background);
       }
     }
     const roles = input.eyeRoles.get(name);

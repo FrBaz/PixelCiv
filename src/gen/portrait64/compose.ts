@@ -379,6 +379,10 @@ function render(
   };
 
   const kept = rolesKept(atlas);
+  // Perfectionnement (tour 4) : les rôles des calques que relit le contour d'abord du cadrage, par
+  // nom ; le cadrage les lit là où l'image a ses pixels (le chapeau coupe les cheveux).
+  const contourGroups = atlas.contourFirst?.groups ?? [];
+  const contourRoles = new Map<string, Uint8Array>();
   const addGroup = (group: string) => {
     for (const ref of refs.get(group) ?? []) {
       let image = renderIndexed(ref.roles, lut(ref.table, group));
@@ -396,6 +400,7 @@ function render(
       const exact = kept.has(group) && group !== groups.skull && !cut;
       layers.push({ name, group, image, ...(exact ? { roles: ref.roles } : {}) });
       if (group === groups.eyes) eyeRoles.set(name, ref.roles);
+      if (contourGroups.includes(group)) contourRoles.set(name, ref.roles);
     }
   };
 
@@ -607,6 +612,7 @@ function render(
       nativeLashes,
       nativeBrows,
       nativeMouth,
+      contourRoles,
       probe: probe === null ? null : packRgb(0, probe.codeOf(UNDERPAINTING), 0),
     }),
   );

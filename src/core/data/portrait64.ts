@@ -515,6 +515,12 @@ export const Portrait64Schema = z
      */
     skinInHair: z.object({ groups: NamesSchema, hair: NamesSchema }).strict().optional(),
     /**
+     * Perfectionnement (tour 4), absent de l'import fidèle : le contour d'abord. Au cadrage du bébé
+     * et du vieux, le pixel du bord d'un calque des groupes de `groups` (les cheveux), au sommet ou à
+     * un flanc, prend le contour (rôle `role`) que la carte de la tête a sauté entre lui et le fond.
+     */
+    contourFirst: z.object({ groups: NamesSchema, role: RoleSchema }).strict().optional(),
+    /**
      * Perfectionnement, absent de l'import fidèle : les calques des groupes de `groups` (moustache,
      * favoris) rognés à la silhouette des groupes de `within` (tête, oreilles) déjà posés, élargie de
      * `grow` pixels.
@@ -664,6 +670,12 @@ export const Portrait64Schema = z
         table(['hair', style, 'table'], entry.table);
         layer(['hair', style, 'back'], entry.back);
         layer(['hair', style, 'front'], entry.front);
+        // Le rôle du contour d'abord (perfectionnement, tour 4) existe dans la table de la coiffure.
+        const contour = data.contourFirst?.role;
+        const roles = data.tables.at(entry.table)?.roles;
+        if (contour !== undefined && roles?.some(([known]) => known === contour) !== true) {
+          issue(['contourFirst', 'role'], `rôle ${String(contour)} absent de la coiffure ${style}`);
+        }
       }
     }
     for (const [style, entry] of Object.entries(data.clothes)) {

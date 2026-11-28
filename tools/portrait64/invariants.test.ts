@@ -10,8 +10,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { loadGameData } from '../../src/core/data';
+import { GREY_LEVELS } from '../../src/core/visual';
 import { entryOf } from '../../src/gen/portrait64/atlas';
 import { chooseRig, composePortrait, probePortrait } from '../../src/gen/portrait64/compose';
+import { portraitPalettes } from '../../src/render/portraitLooks';
 import { loadPortraits } from '../portrait-atlas';
 import {
   allowedColors,
@@ -23,6 +26,7 @@ import {
   eyesUnderHair,
   eyesUnderSkin,
   faceHoles,
+  hairRims,
   holesOf,
   islandsOf,
   lashSides,
@@ -346,6 +350,60 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
           if (apart < 2) {
             problems.push(
               `${sex} ${skin} : ${shapes[a] ?? ''} et ${shapes[b] ?? ''} à ${String(apart)} pixel`,
+            );
+          }
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('garde au cadrage le contour du sommet et des flancs des cheveux (défaut 2 du tour 4)', () => {
+    // La carte de la tête du vieux sautait la rangée du contour de la calotte du carré (douze pixels
+    // clairs de suite en y = 8) et la colonne du contour du flanc gauche de sa tresse (neuf pixels).
+    // Pour chaque peau et chaque cran de gris, la calotte du carré et les flancs gauches du carré et
+    // de la tresse du vieux (et de l'aînée, que le jeu compose sur le même gabarit) n'ont pas plus
+    // de trois pixels de suite sans contour ; et le contour d'abord ne fait pire nulle part, pour
+    // chaque gabarit cadré et chaque coiffure.
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const { appearance } = loadGameData();
+    const elder = { ...bases.elder, beard: 'aucune', clothing: 'tunique', accessories: [] };
+    const problems: string[] = [];
+    let count = 0;
+    for (const { id: skin } of appearance.skinPalettes) {
+      for (let grey = 0; grey < GREY_LEVELS; grey++) {
+        const tones = { skin, hair: 'brown', grey, fabric: 'navy', eyes: 'brown' };
+        const palettes = portraitPalettes(appearance, tones);
+        if (palettes === undefined) throw new Error(`palettes inconnues : ${skin}`);
+        for (const hairstyle of ['carre', 'tresse']) {
+          const config = { ...elder, hairstyle };
+          const rims = hairRims(probePortrait(atlas, config, palettes, { freckles: false }));
+          const top = hairstyle === 'carre' ? rims.top : 0;
+          count++;
+          if (top > 3 || rims.left > 3) {
+            problems.push(
+              `vieux ${hairstyle} ${skin} cran ${String(grey)} : sommet ${String(top)}, ` +
+                `flanc gauche ${String(rims.left)}`,
+            );
+          }
+        }
+      }
+    }
+    expect(count).toBe(48);
+    const without = { ...atlas, contourFirst: undefined };
+    const bodies = [bases.toddler, { ...bases.toddler, sex: 'female' }, elder];
+    for (const body of bodies) {
+      for (const hairstyle of atlas.choices.hairstyle) {
+        const config = { ...body, hairstyle };
+        const palettes = palettesOf(config);
+        const after = hairRims(probePortrait(atlas, config, palettes, { freckles: false }));
+        const before = hairRims(probePortrait(without, config, palettes, { freckles: false }));
+        for (const side of ['top', 'left', 'right'] as const) {
+          if (after[side] > before[side]) {
+            problems.push(
+              `${body.age} ${body.sex} ${hairstyle} : ${side} ${String(before[side])} -> ` +
+                String(after[side]),
             );
           }
         }

@@ -182,7 +182,7 @@ describe('portraits d’une partie de référence (ADR 0024, § 5)', () => {
     // registre des écarts (ADR 0023, § 4), et jamais avec la simulation seule.
     expect({ count: views.length, hash: hash.value().toString(16) }).toEqual({
       count: 134,
-      hash: '294440f3',
+      hash: '821ce944',
     });
   }, 60_000);
 });

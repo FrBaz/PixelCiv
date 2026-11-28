@@ -6878,5 +6878,9 @@
   "skinInHair": {
     "groups": ["ears", "neck"],
     "hair": ["hair_front", "hair_back"]
+  },
+  "contourFirst": {
+    "groups": ["hair_front", "hair_back"],
+    "role": 1
   }
 }
