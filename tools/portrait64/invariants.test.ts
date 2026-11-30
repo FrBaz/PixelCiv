@@ -132,7 +132,8 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
       nouveaux: {},
       corrigés: {},
     });
-  }, 120_000);
+    // Une centaine de secondes seul ; plus, sous la charge de la suite entière.
+  }, 300_000);
 
   it('ne laisse aucun trou dans le visage, pour toute mâchoire, oreille, barbe et coiffure (g)', () => {
     // Défauts 1 et 14 du premier tour : le fond de la fiche se voyait sous la lèvre du vieux, entre

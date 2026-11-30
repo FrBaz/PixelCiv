@@ -18,6 +18,9 @@
 // calques, valeurs) ; ses cas et les empreintes se rangent par :
 //   UPDATE_DIVERGENCES='<nom de la correction>' npx vitest run tools/portrait64/fidelity.test.ts
 // puis npx prettier --write tools/portrait64/divergences.json.
+//
+// Les tests qui composent les 1 796 cas prennent chacun de 20 à 30 secondes seuls, davantage sous la
+// charge de la suite entière : leur délai est de 120 secondes.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -147,7 +150,7 @@ describe('fidélité de Portrait64 au pixel près (ADR 0023)', () => {
       .filter((item) => item.sha256WithoutFreckles !== undefined)
       .map((item) => `${item.group} · ${item.label}`);
     expect(withoutFreckles).toEqual(DRAWN_FRECKLES);
-  });
+  }, 120_000);
 
   it('rend chaque cas de Python, ou l’empreinte que lui donne le registre', () => {
     const results = cases.map((item) => ({
@@ -158,7 +161,7 @@ describe('fidélité de Portrait64 au pixel près (ADR 0023)', () => {
     const name = process.env.UPDATE_DIVERGENCES;
     if (name !== undefined && name !== '') updateRegistry(loadRegistry(), name, results);
     expect(checkRegistry(loadRegistry(), results)).toEqual([]);
-  });
+  }, 120_000);
 
   it('ne change un cas que dans les gabarits et les zones des corrections qui le nomment', () => {
     const registry = loadRegistry();
@@ -182,7 +185,7 @@ describe('fidélité de Portrait64 au pixel près (ADR 0023)', () => {
       }
     }
     expect(problems).toEqual([]);
-  });
+  }, 120_000);
 
   it('a un registre cohérent avec les données, les calques et les cas', () => {
     const registry = loadRegistry();
