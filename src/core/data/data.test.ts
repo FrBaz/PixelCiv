@@ -782,6 +782,31 @@ describe('humains des planches et leurs tenues (ADR 0016)', () => {
       'fabrics.5.onGrey.fabric : linen ne peut pas remplacer linen aux cheveux gris',
     );
     expect(grey({ from: 0, fabric: 'ochre' }).join()).toMatch(/onGrey\.from/);
+    // Le rechange des cheveux (défaut 4 du tour 4) : un allèle connu, un tissu connu, ni lui-même
+    // ni un tissu qui se remplace à son tour pour ces cheveux.
+    const forHair = (id: string, onHair: Record<string, string>) =>
+      issues(
+        AppearanceSchema,
+        withAppearance({
+          fabrics: appearance.fabrics.map((fabric) =>
+            fabric.id === id ? { ...fabric, onHair } : fabric,
+          ),
+        }),
+      );
+    const leather = appearance.fabrics.findIndex((fabric) => fabric.id === 'leather');
+    const linen = appearance.fabrics.findIndex((fabric) => fabric.id === 'linen');
+    expect(forHair('leather', { auburn: 'linen' })).toContain(
+      `fabrics.${String(leather)}.onHair.auburn : allèle inconnu : auburn`,
+    );
+    expect(forHair('leather', { brown: 'silk' })).toContain(
+      `fabrics.${String(leather)}.onHair.brown : tissu inconnu : silk`,
+    );
+    expect(forHair('leather', { brown: 'leather' })).toContain(
+      `fabrics.${String(leather)}.onHair.brown : leather se remplace lui-même pour les cheveux brown`,
+    );
+    expect(forHair('linen', { brown: 'leather' })).toContain(
+      `fabrics.${String(linen)}.onHair.brown : leather se remplace lui-même pour les cheveux brown`,
+    );
     // Le grisonnement du portrait (défaut 8 du second tour) : chaque allèle connu, aucun oublié,
     // un ton de la rampe de gris par rang.
     const portrait = (mapping: Record<string, Record<string, number>>) =>

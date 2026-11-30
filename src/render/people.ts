@@ -302,7 +302,7 @@ export class PeopleLayer {
     this.hairIds = (data.genetics.loci[geneRoles(data.genetics).loci.hair]?.alleles ?? []).map(
       (allele) => allele.id,
     );
-    this.clothOf = bannerCloth(appearance);
+    this.clothOf = bannerCloth(appearance, this.hairIds);
     this.table = humanTable(appearance, data.activities);
     // Une seule texture des rôles : l'atlas des humains, puis chaque atlas d'objets, de même
     // largeur, pour que tous soient les particules d'un même conteneur (ADR 0017, § 7).
@@ -928,17 +928,23 @@ export class PeopleLayer {
 
 /**
  * Le tissu de la bannière d'un groupe, compté comme son rang parmi les tissus (textureKey) :
- * celui que porte le plus grand nombre de ses membres, d'après le teint de leur code d'apparence
- * (bannerFabric, rechange compris).
+ * celui que porte le plus grand nombre de ses membres, d'après le teint et les cheveux de leur
+ * code d'apparence (bannerFabric, rechanges compris). `hairIds` donne l'identifiant de chaque
+ * allèle du locus des cheveux.
  */
-export function bannerCloth(appearance: Appearance): CrowdOptions['cloth'] {
+export function bannerCloth(
+  appearance: Appearance,
+  hairIds: readonly string[] = [],
+): CrowdOptions['cloth'] {
   const fabrics = appearance.fabrics.map((fabric) => fabric.id);
   return (culture, codes, first, size) => {
-    const skins = function* () {
+    const members = function* () {
       for (let member = first; member < first + size; member++) {
-        yield decodeVisual(codes[member] ?? 0).skin;
+        const visual = decodeVisual(codes[member] ?? 0);
+        const hair = hairIds.at(visual.hair);
+        yield hair === undefined ? { skin: visual.skin } : { skin: visual.skin, hair };
       }
     };
-    return Math.max(0, fabrics.indexOf(bannerFabric(appearance, culture, skins())));
+    return Math.max(0, fabrics.indexOf(bannerFabric(appearance, culture, members())));
   };
 }

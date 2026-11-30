@@ -197,38 +197,100 @@ describe('palettes des humains (ADR 0016, § 3)', () => {
     );
   });
 
+  it('remplace pour des cheveux le tissu dont ils ne se détacheraient pas (défaut 4 du tour 4)', () => {
+    // Les cheveux bruns se fondaient dans le cuir du pagne : le cuir a un rechange pour eux
+    // (onHair), à son tour remplacé sur la peau, puis aux cheveux gris. Les autres allèles et les
+    // peaux où le cuir a déjà son rechange n'y changent rien ; la carte, la fiche et la bannière
+    // portent le même tissu.
+    const index = (id: string) => appearance.skinPalettes.findIndex((palette) => palette.id === id);
+    const leather = appearance.fabrics.find((fabric) => fabric.id === 'leather');
+    const spare = leather?.onHair?.brown;
+    expect(spare).toBe('linen');
+    const linen = appearance.fabrics.find((fabric) => fabric.id === spare);
+    for (const skin of ['xlight', 'light', 'xdark']) {
+      const expected = linen?.onSkin?.[skin] ?? 'linen';
+      expect(wornFabric(appearance, 'leather', index(skin), 0, 'brown'), skin).toBe(expected);
+      expect(wornFabric(appearance, 'leather', index(skin), 0, 'black'), skin).toBe('leather');
+      expect(wornFabric(appearance, 'leather', index(skin), 0), skin).toBe('leather');
+      expect(fabricTones(appearance, 'leather', index(skin), 0, 'brown')).toEqual(
+        appearance.fabrics.find((fabric) => fabric.id === expected)?.tones,
+      );
+    }
+    expect(wornFabric(appearance, 'leather', index('medium'), 0, 'brown')).toBe('linen');
+    // Tant que les cheveux montrent un ton de leur allèle : au cran 1, non aux crans 2 et 3, où
+    // le grisonnement les prend tous (le gris se détache du cuir).
+    expect(wornFabric(appearance, 'leather', index('light'), 1, 'brown')).toBe(
+      linen?.onSkin?.light,
+    );
+    expect(wornFabric(appearance, 'leather', index('light'), 2, 'brown')).toBe('leather');
+    expect(wornFabric(appearance, 'leather', index('light'), 3, 'brown')).toBe('leather');
+    expect(wornFabric(appearance, 'leather', index('dark'), 3, 'brown')).toBe(
+      wornFabric(appearance, 'linen', index('dark'), 3),
+    );
+    // La bannière d'un groupe en pagne, surtout bruns sur peau claire : le rechange du lin ; surtout
+    // noirs : le cuir.
+    const loincloth = appearance.cultureOutfits.indexOf('loincloth') + 1;
+    const light = appearance.skinPalettes[index('light')]?.upTo ?? 0;
+    const brown = [
+      { skin: light, hair: 'brown' },
+      { skin: light, hair: 'brown' },
+      { skin: light, hair: 'black' },
+    ];
+    expect(bannerFabric(appearance, loincloth, brown)).toBe(linen?.onSkin?.light);
+    expect(
+      bannerFabric(appearance, loincloth, [
+        { skin: light, hair: 'black' },
+        { skin: light, hair: 'black' },
+        { skin: light, hair: 'brown' },
+      ]),
+    ).toBe('leather');
+    // Le pagne de la carte et le tissu du portrait, aux cheveux bruns sur peau claire.
+    const palette = humanPalette(appearance, hairIds, {
+      skin: index('light'),
+      hair: hairIds.indexOf('brown'),
+      grey: 0,
+      outfit: appearance.outfits.findIndex((outfit) => outfit.id === 'loincloth'),
+      body: 'male',
+    });
+    const navy = appearance.fabrics.find((fabric) => fabric.id === linen?.onSkin?.light)?.tones;
+    const shown = new Set(palette.map((color) => hex(color)));
+    expect(navy?.every((tone) => shown.has(tone))).toBe(true);
+    expect(leather?.tones.some((tone) => shown.has(tone))).toBe(false);
+  });
+
   it('donne à la bannière d’un groupe le tissu que porte le plus grand nombre de ses membres, rechange compris', () => {
     const tunic = appearance.cultureOutfits.indexOf('tunic') + 1;
     const loincloth = appearance.cultureOutfits.indexOf('loincloth') + 1;
     // Un code de teint de chaque palette de peau : le dernier qu'elle prend.
     const skin = (id: string) =>
       appearance.skinPalettes.find((palette) => palette.id === id)?.upTo ?? -1;
+    // Des membres sans cheveux connus : seul le teint compte.
+    const members = (...skins: number[]) => skins.map((code) => ({ skin: code }));
     const linen = appearance.fabrics.find((fabric) => fabric.id === 'linen');
     const leather = appearance.fabrics.find((fabric) => fabric.id === 'leather');
     expect(linen?.onSkin?.light).toBeDefined();
     expect(linen?.onSkin?.xlight).toBe(linen?.onSkin?.light);
     expect(leather?.onSkin?.medium).toBeDefined();
     // Une tunique de lin portée surtout par des peaux claires : le lin y prend son rechange.
-    expect(bannerFabric(appearance, tunic, [skin('light'), skin('light'), skin('medium')])).toBe(
-      linen?.onSkin?.light,
-    );
+    expect(
+      bannerFabric(appearance, tunic, members(skin('light'), skin('light'), skin('medium'))),
+    ).toBe(linen?.onSkin?.light);
     // Surtout par des peaux medium : le lin reste le lin. Le pagne de cuir y prend le lin.
-    const mostlyMedium = [skin('medium'), skin('light'), skin('medium')];
+    const mostlyMedium = members(skin('medium'), skin('light'), skin('medium'));
     expect(bannerFabric(appearance, tunic, mostlyMedium)).toBe('linen');
     expect(bannerFabric(appearance, loincloth, mostlyMedium)).toBe(leather?.onSkin?.medium);
     // Le tissu le plus porté, et non celui de la palette la plus nombreuse : deux peaux très
     // claires (marine) contre une medium et une olive (lin), le lin l'emporte.
     expect(
-      bannerFabric(appearance, tunic, [
-        skin('xlight'),
-        skin('xlight'),
-        skin('medium'),
-        skin('olive'),
-      ]),
+      bannerFabric(
+        appearance,
+        tunic,
+        members(skin('xlight'), skin('xlight'), skin('medium'), skin('olive')),
+      ),
     ).toBe('linen');
     // Sans membre, et à égalité, le tissu de la culture.
     expect(bannerFabric(appearance, tunic, [])).toBe('linen');
-    expect(bannerFabric(appearance, tunic, [skin('light'), skin('medium')])).toBe('linen');
+    expect(bannerFabric(appearance, tunic, members(skin('light'), skin('medium')))).toBe('linen');
     // Un seul membre : le tissu de la pièce que porte la femme, sur sa peau, rechange compris.
     for (let palette = 0; palette < appearance.skinPalettes.length; palette++) {
       const code = appearance.skinPalettes[palette]?.upTo ?? 0;
@@ -236,7 +298,7 @@ describe('palettes des humains (ADR 0016, § 3)', () => {
       for (let culture = 1; culture <= appearance.cultureOutfits.length; culture++) {
         const piece = appearance.outfits[cultureOutfit(appearance, culture)]?.female[0];
         const worn = appearance.fabrics.find(
-          (fabric) => fabric.id === bannerFabric(appearance, culture, [code]),
+          (fabric) => fabric.id === bannerFabric(appearance, culture, members(code)),
         );
         expect(worn?.tones).toEqual(fabricTones(appearance, piece.fabric, palette));
       }

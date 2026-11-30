@@ -714,6 +714,13 @@ export const AppearanceSchema = z
             .object({ from: z.number().int().min(1).max(GREYING_STEPS), fabric: IdSchema })
             .strict()
             .optional(),
+          /**
+           * Tissu de rechange des cheveux (tâche 2b.9, défaut 4 du tour 4 du perfectionnement), par
+           * allèle des cheveux : celui que prend ce tissu, dont ces cheveux ne se détacheraient pas
+           * (le brun sur le cuir) ; le rechange par peau de ce tissu, puis celui des cheveux gris,
+           * s'appliquent ensuite.
+           */
+          onHair: z.record(IdSchema, IdSchema).optional(),
         })
         .strict(),
     ).min(1),
@@ -778,6 +785,20 @@ export const AppearanceSchema = z
             `${fabric.onGrey.fabric} ne peut pas remplacer ${fabric.id} aux cheveux gris`,
             path,
           );
+        }
+      }
+      // Le rechange des cheveux (tour 4) : un allèle connu, un tissu connu, qui ne se remplace
+      // pas lui-même pour ces cheveux.
+      for (const [allele, spare] of Object.entries(fabric.onHair ?? {})) {
+        const path = ['fabrics', index, 'onHair', allele];
+        if (!Object.hasOwn(a.hair, allele)) issue(`allèle inconnu : ${allele}`, path);
+        const replacement = fabrics.get(spare);
+        if (replacement === undefined) issue(`tissu inconnu : ${spare}`, path);
+        else if (
+          replacement.id === fabric.id ||
+          (replacement.onHair !== undefined && Object.hasOwn(replacement.onHair, allele))
+        ) {
+          issue(`${spare} se remplace lui-même pour les cheveux ${allele}`, path);
         }
       }
     });

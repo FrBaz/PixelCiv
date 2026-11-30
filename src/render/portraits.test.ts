@@ -10,7 +10,7 @@ import { createState } from '../sim/state';
 import { testData, testParams } from '../sim/testing';
 import { personView } from '../sim/views';
 import type { PortraitEngine } from './portraitEngine';
-import type { PortraitContent } from './portraitLooks';
+import { portraitLook, type PortraitContent } from './portraitLooks';
 import {
   PORTRAIT_BYTES,
   PORTRAIT_CACHE_SIZE,
@@ -146,12 +146,26 @@ describe('cache des portraits (ADR 0024, § 3)', () => {
     expect(again.pixels).toBe(one.pixels);
     expect(twin.pixels).toBe(one.pixels);
     expect(one.pixels).toHaveLength(PORTRAIT_BYTES);
-    // Un autre cran de gris, une autre culture : un autre portrait.
+    // Un autre cran de gris, une culture dont la tenue habille d'un autre tissu : un autre
+    // portrait. Une culture d'une autre tenue qui donne, rechanges compris, le même tissu porté :
+    // la même configuration, le même portrait. L'individu type, aux cheveux bruns sur peau claire,
+    // porte la tunique de lin et le pagne de cuir tous deux en marine (rechanges de la peau et des
+    // cheveux : tâche 2b.9, défaut 4 du tour 4).
+    const cultures = content.appearance.cultureOutfits.map((_, index) => index + 1);
+    const worn = (culture: number) => portraitLook({ ...view, culture }, content)?.tones.fabric;
+    const other = cultures.find((culture) => worn(culture) !== worn(view.culture)) ?? -1;
+    const same = cultures.find(
+      (culture) => culture !== view.culture && worn(culture) === worn(view.culture),
+    );
     const grey = store.portraitOf({ ...view, grey: (view.grey + 1) % 4 }, content);
-    const culture = store.portraitOf({ ...view, culture: view.culture + 1 }, content);
+    const culture = store.portraitOf({ ...view, culture: other }, content);
     expect(grey.status === 'ready' && grey.pixels !== one.pixels).toBe(true);
     expect(culture.status === 'ready' && culture.pixels !== one.pixels).toBe(true);
     expect(store.stats()).toMatchObject({ composed: 3, hits: 2 });
+    expect(same).toBeDefined();
+    const alike = store.portraitOf({ ...view, culture: same ?? -1 }, content);
+    expect(alike.status === 'ready' && alike.pixels).toBe(one.pixels);
+    expect(store.stats()).toMatchObject({ composed: 3, hits: 3 });
     expect(store.portraitOf({ ...view, species: 'troll' }, content)).toEqual({ status: 'unknown' });
   });
 });
@@ -182,7 +196,7 @@ describe('portraits d’une partie de référence (ADR 0024, § 5)', () => {
     // registre des écarts (ADR 0023, § 4), et jamais avec la simulation seule.
     expect({ count: views.length, hash: hash.value().toString(16) }).toEqual({
       count: 134,
-      hash: '821ce944',
+      hash: '277ff419',
     });
   }, 60_000);
 });

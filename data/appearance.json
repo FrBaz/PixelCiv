@@ -129,6 +129,9 @@
         "medium": "linen",
         "olive": "linen",
         "dark": "linen"
+      },
+      "onHair": {
+        "brown": "linen"
       }
     },
     {

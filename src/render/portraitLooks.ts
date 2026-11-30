@@ -134,7 +134,7 @@ export function portraitLook(
     skin,
     hair: genes.hair,
     grey: person.grey,
-    fabric: wornFabric(appearance, fabric, palette, person.grey),
+    fabric: wornFabric(appearance, fabric, palette, person.grey, genes.hair),
     eyes: genes.eyes,
   };
   const palettes = portraitPalettes(appearance, tones);

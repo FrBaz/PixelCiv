@@ -102,19 +102,44 @@ function onSkin(appearance: Appearance, fabric: string, skin: string): string {
 }
 
 /**
- * Le tissu que porte vraiment, sur la palette de peau `palette` et au cran de gris `grey`, qui
- * porte le tissu `fabric` : lui-même, ou son tissu de rechange sur cette peau (onSkin), dont il ne
- * se détacherait pas ; puis, si ce tissu a un rechange pour les cheveux gris (onGrey) et que le
- * cran l'atteint, celui-ci, à son tour remplacé sur cette peau.
+ * Les cheveux montrent-ils encore un ton de leur allèle au cran de gris `grey` ? Oui sans gris, et
+ * tant que le grisonnement de ce cran (greying) laisse un rang des cheveux à l'allèle.
+ */
+function alleleShows(appearance: Appearance, grey: number): boolean {
+  if (grey <= 0) return true;
+  const step = appearance.greying.at(Math.min(grey, GREY_LEVELS - 1) - 1);
+  return step === undefined || [0, 1, 2, 3].some((rank) => !step.ranks.includes(rank));
+}
+
+/**
+ * Le tissu que porte vraiment, sur la palette de peau `palette`, au cran de gris `grey` et aux
+ * cheveux de l'allèle `hair`, qui porte le tissu `fabric` : lui-même, ou son tissu de rechange sur
+ * cette peau (onSkin), dont il ne se détacherait pas ; puis, si ce tissu a un rechange pour ces
+ * cheveux (onHair, tour 4 du perfectionnement de 2b.9) et qu'ils en montrent encore un ton
+ * (alleleShows), celui-ci, à son tour remplacé sur cette peau ; enfin, si le tissu a un rechange
+ * pour les cheveux gris (onGrey) et que le cran l'atteint, celui-ci, à son tour remplacé sur cette
+ * peau.
  */
 export function wornFabric(
   appearance: Appearance,
   fabric: string,
   palette: number,
   grey = 0,
+  hair?: string,
 ): string {
   const skin = appearance.skinPalettes.at(palette)?.id ?? '';
-  const worn = onSkin(appearance, fabric, skin);
+  let worn = onSkin(appearance, fabric, skin);
+  const forHair = appearance.fabrics.find((candidate) => candidate.id === worn)?.onHair;
+  const spare =
+    hair !== undefined &&
+    forHair !== undefined &&
+    Object.hasOwn(forHair, hair) &&
+    alleleShows(appearance, grey)
+      ? forHair[hair]
+      : undefined;
+  if (spare !== undefined && appearance.fabrics.some((candidate) => candidate.id === spare)) {
+    worn = onSkin(appearance, spare, skin);
+  }
   const rule = appearance.fabrics.find((candidate) => candidate.id === worn)?.onGrey;
   if (rule === undefined || grey < rule.from) return worn;
   if (!appearance.fabrics.some((candidate) => candidate.id === rule.fabric)) return worn;
@@ -122,24 +147,26 @@ export function wornFabric(
 }
 
 /**
- * Les tons d'un tissu sur la palette de peau `palette`, au cran de gris `grey` : ceux du tissu
- * porté (wornFabric).
+ * Les tons d'un tissu sur la palette de peau `palette`, au cran de gris `grey` et aux cheveux de
+ * l'allèle `hair` : ceux du tissu porté (wornFabric).
  */
 export function fabricTones(
   appearance: Appearance,
   fabric: string,
   palette: number,
   grey = 0,
+  hair?: string,
 ): Ramp4 | undefined {
-  const worn = wornFabric(appearance, fabric, palette, grey);
+  const worn = wornFabric(appearance, fabric, palette, grey, hair);
   return appearance.fabrics.find((candidate) => candidate.id === worn)?.tones;
 }
 
 /**
  * Le tissu qui porte la couleur d'une tenue : celui de sa première pièce, pour une femme, sur la
- * palette de peau `palette`, ou tel quel sans palette. La bannière d'un groupe le prend, tel que
- * le porte le plus grand nombre de ses membres (bannerFabric) ; le portrait prend le premier tissu
- * de la tenue de son corps, tel qu'il le porte (src/render/portraitLooks.ts).
+ * palette de peau `palette` (sans les rechanges des cheveux), ou tel quel sans palette. La
+ * bannière d'un groupe le prend, tel que le porte le plus grand nombre de ses membres
+ * (bannerFabric) ; le portrait prend le premier tissu de la tenue de son corps, tel qu'il le porte
+ * (src/render/portraitLooks.ts).
  */
 export function outfitColor(
   appearance: Appearance,
@@ -153,23 +180,32 @@ export function outfitColor(
   return fabricTones(appearance, fabric, palette);
 }
 
+/** Un membre d'un groupe, tel que le compte sa bannière : son code de teint, ses cheveux. */
+export interface BannerMember {
+  /** Code de teint, de 0 à 15. */
+  readonly skin: number;
+  /** Allèle exprimé des cheveux, s'il est connu. */
+  readonly hair?: string;
+}
+
 /**
- * Le tissu de la bannière d'un groupe de la culture `culture`, dont les membres ont pour codes de
- * teint `skins` (de 0 à 15) : le premier tissu de sa tenue (outfitColor), tel que le porte chacun
- * sur sa palette de peau, rechange compris (wornFabric) ; celui que porte le plus grand nombre.
- * À égalité, et sans membre, celui de la culture. La couleur de loin est ainsi celle que porte de
- * près le plus grand nombre (ADR 0016, § 3).
+ * Le tissu de la bannière d'un groupe de la culture `culture`, de membres `members` : le premier
+ * tissu de sa tenue (outfitColor), tel que le porte chacun sur sa palette de peau et à ses
+ * cheveux, rechanges compris (wornFabric) ; celui que porte le plus grand nombre. À égalité, et
+ * sans membre, celui de la culture. La couleur de loin est ainsi celle que porte de près le plus
+ * grand nombre (ADR 0016, § 3). Le rechange des cheveux gris n'y entre pas : la bannière d'un
+ * groupe ne change pas de couleur à mesure que ses membres vieillissent.
  */
 export function bannerFabric(
   appearance: Appearance,
   culture: number,
-  skins: Iterable<number>,
+  members: Iterable<BannerMember>,
 ): string {
   const fabric =
     outfitPieces(appearance, cultureOutfit(appearance, culture), 'female').at(0)?.fabric ?? '';
   const counts = new Map<string, number>([[fabric, 0]]);
-  for (const skin of skins) {
-    const worn = wornFabric(appearance, fabric, skinPaletteOf(appearance, skin));
+  for (const { skin, hair } of members) {
+    const worn = wornFabric(appearance, fabric, skinPaletteOf(appearance, skin), 0, hair);
     counts.set(worn, (counts.get(worn) ?? 0) + 1);
   }
   let best = fabric;

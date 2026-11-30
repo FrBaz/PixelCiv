@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BODY_KINDS } from '../src/core/data/humans';
 import { loadGameData } from '../src/core/data';
+import { GREY_LEVELS } from '../src/core/visual';
 import { fabricTones, hairTones } from '../src/render/looks';
 
 // Les couleurs des humains sont des palettes de l'auteur, sans couleur nouvelle (ADR 0016) :
@@ -213,63 +214,86 @@ export function rampGap(hair: readonly string[], cloth: readonly string[]): numb
 }
 
 /**
- * Écart (ΔE76, rampGap) au-dessous duquel des cheveux gris ou blancs se fondent dans le tissu
- * porté (tâche 2b.9, défaut 18 du perfectionnement : 4,1 entre le gris et le lin, 6,5 entre le
- * blanc et le lin).
+ * Écart (ΔE76, rampGap) au-dessous duquel des cheveux se fondent dans le tissu porté (tâche 2b.9,
+ * défaut 18 du perfectionnement : 4,1 entre le gris et le lin, 6,5 entre le blanc et le lin ;
+ * défaut 4 du tour 4 : 11,6 entre le brun et le cuir).
  */
 export const GREY_CONTRAST = 12;
 
-describe('contraste des cheveux gris et des tissus (tâche 2b.9, défaut 18)', () => {
-  it('détache les cheveux gris et blancs du tissu porté, sur toute peau et toute tenue', () => {
-    // Aux crans 2 et 3, pour la première pièce de chaque tenue, chaque corps et chaque peau, les
-    // cheveux du portrait et le tissu qu'il porte, rechanges compris.
+describe('contraste des cheveux et des tissus (tâche 2b.9, défaut 18, défaut 4 du tour 4)', () => {
+  it('détache les cheveux de chaque allèle, à chaque cran de gris, du tissu porté, sur toute peau et toute tenue', () => {
+    // Pour chaque allèle et chaque cran, la première pièce de chaque tenue, chaque corps et chaque
+    // peau : les cheveux du portrait et le tissu qu'il porte, rechanges compris (peau, cheveux,
+    // gris). Le brun du cran 0 se fondait dans le cuir du pagne (11,6).
     const close: string[] = [];
-    for (const outfit of appearance.outfits) {
-      for (const body of ['female', 'male'] as const) {
-        const fabric = outfit[body].at(0)?.fabric;
-        if (fabric === undefined) continue;
-        appearance.skinPalettes.forEach((palette, index) => {
-          for (const grey of [2, 3]) {
-            const hair = hairTones(appearance, Object.keys(appearance.hair)[0] ?? '', grey, true);
-            const cloth = fabricTones(appearance, fabric, index, grey);
-            if (hair === undefined || cloth === undefined) continue;
-            const gap = rampGap(hair, cloth);
-            if (gap < GREY_CONTRAST) {
-              close.push(
-                `${outfit.id} (${body}) sur ${palette.id}, cran ${String(grey)} : ${gap.toFixed(1)}`,
-              );
-            }
-          }
-        });
-      }
-    }
-    expect(close).toEqual([]);
-    // Le cas d'origine : le gris et le blanc contre le lin.
-    const linen = appearance.fabrics.find((entry) => entry.id === 'linen')?.tones ?? [];
-    expect(rampGap(appearance.greyRamps.grey, linen)).toBeLessThan(GREY_CONTRAST);
-  });
-});
-
-describe('contraste des tissus et des peaux (ADR 0016, § 3)', () => {
-  it('ne pose sur le torse aucun tissu, rechange compris, trop proche de la peau qui le porte', () => {
-    const close: string[] = [];
-    for (const outfit of appearance.outfits) {
-      for (const body of BODY_KINDS) {
-        for (const piece of outfit[body]) {
-          if (!piece.regions.some((region) => TORSO.has(region))) continue;
+    let count = 0;
+    for (const allele of Object.keys(appearance.hair)) {
+      for (const outfit of appearance.outfits) {
+        for (const body of ['female', 'male'] as const) {
+          const fabric = outfit[body].at(0)?.fabric;
+          if (fabric === undefined) continue;
           appearance.skinPalettes.forEach((palette, index) => {
-            const fabric = fabricTones(appearance, piece.fabric, index);
-            const gap = deltaOk(fabric?.[1] ?? '#000000', palette.tones[1]);
-            if (gap < CONTRAST) {
-              close.push(
-                `${outfit.id} (${body}) : ${piece.fabric} sur ${palette.id}, ${gap.toFixed(1)}`,
-              );
+            for (let grey = 0; grey < GREY_LEVELS; grey++) {
+              const hair = hairTones(appearance, allele, grey, true);
+              const cloth = fabricTones(appearance, fabric, index, grey, allele);
+              if (hair === undefined || cloth === undefined) continue;
+              count++;
+              const gap = rampGap(hair, cloth);
+              if (gap < GREY_CONTRAST) {
+                close.push(
+                  `${allele} cran ${String(grey)}, ${outfit.id} (${body}) sur ${palette.id} : ` +
+                    gap.toFixed(1),
+                );
+              }
             }
           });
         }
       }
     }
+    expect(count).toBe(
+      Object.keys(appearance.hair).length *
+        appearance.outfits.length *
+        2 *
+        appearance.skinPalettes.length *
+        GREY_LEVELS,
+    );
     expect(close).toEqual([]);
+    // Les cas d'origine : le gris et le blanc contre le lin, le brun contre le cuir.
+    const tones = (id: string) => appearance.fabrics.find((entry) => entry.id === id)?.tones ?? [];
+    expect(rampGap(appearance.greyRamps.grey, tones('linen'))).toBeLessThan(GREY_CONTRAST);
+    const brown = hairTones(appearance, 'brown', 0, true) ?? [];
+    expect(rampGap(brown, tones('leather'))).toBeLessThan(GREY_CONTRAST);
+  });
+});
+
+describe('contraste des tissus et des peaux (ADR 0016, § 3)', () => {
+  it('ne pose sur le torse aucun tissu, rechange compris, trop proche de la peau qui le porte', () => {
+    // Rechanges de la peau, des cheveux (pour chaque allèle) et des cheveux gris (à chaque cran) :
+    // le pagne des bruns prend le lin, puis la marine sur les peaux claires (tâche 2b.9, défaut 4
+    // du tour 4).
+    const close = new Set<string>();
+    for (const outfit of appearance.outfits) {
+      for (const body of BODY_KINDS) {
+        for (const piece of outfit[body]) {
+          if (!piece.regions.some((region) => TORSO.has(region))) continue;
+          appearance.skinPalettes.forEach((palette, index) => {
+            for (const allele of Object.keys(appearance.hair)) {
+              for (let grey = 0; grey < GREY_LEVELS; grey++) {
+                const fabric = fabricTones(appearance, piece.fabric, index, grey, allele);
+                const gap = deltaOk(fabric?.[1] ?? '#000000', palette.tones[1]);
+                if (gap < CONTRAST) {
+                  close.add(
+                    `${outfit.id} (${body}) : ${piece.fabric} sur ${palette.id}, ` +
+                      `${allele} cran ${String(grey)}, ${gap.toFixed(1)}`,
+                  );
+                }
+              }
+            }
+          });
+        }
+      }
+    }
+    expect([...close]).toEqual([]);
   });
 
   it('a besoin des tissus de rechange : sans eux, des pièces du torse se confondraient avec la peau', () => {
