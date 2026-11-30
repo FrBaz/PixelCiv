@@ -523,7 +523,14 @@ function outsideOf(owner: Int16Array, through: Uint8Array | null = null): Uint8A
 export function enclosedHoles(
   layers: readonly Layer[],
 ): { readonly pixels: number[]; readonly around: Set<string> }[] {
-  const owner = owners(layers);
+  return holesOf(layers, owners(layers));
+}
+
+/** Les trous enclos d'un portrait dont `owner` donne le calque visible de chaque pixel. */
+function holesOf(
+  layers: readonly Layer[],
+  owner: Int16Array,
+): { readonly pixels: number[]; readonly around: Set<string> }[] {
   const outside = outsideOf(owner);
   const holes: { pixels: number[]; around: Set<string> }[] = [];
   const done = new Uint8Array(PIXELS);
@@ -613,7 +620,9 @@ export function holeFill(
   // par la tête ou la barbe, ou par l'habit et par la tête.
   const underChin = (size: number, groups: readonly string[]) =>
     (rule.chin ?? []).some((chin) => matches(chin, size, chin.maxSize, groups));
-  for (const { pixels, around } of enclosedHoles(withoutGroups(layers, rule.ignore))) {
+  const shown = withoutGroups(layers, rule.ignore);
+  const owner = owners(shown);
+  for (const { pixels, around } of holesOf(shown, owner)) {
     const groups = [...around];
     const face = inFace(pixels.length, groups) || underChin(pixels.length, groups);
     // Les jours de l'habit (défaut 7 du troisième tour) : bordés par l'habit seul, ou avec la
@@ -636,15 +645,22 @@ export function holeFill(
     seeThrough?.needs.every((wanted) => layers.some(({ group }) => wanted.includes(group))) ??
     false;
   if (seeThrough !== undefined && needed) {
-    const shown = withoutGroups(layers, rule.ignore);
-    const owner = owners(shown);
-    const bare = withoutGroups(shown, seeThrough.groups);
-    for (const { pixels, around } of enclosedHoles(bare)) {
+    // Le calque visible de chaque pixel sans ceux de l'habit : sous un pixel de l'habit, le premier
+    // calque d'un autre groupe qui y est opaque.
+    const through = (index: number) => seeThrough.groups.includes(shown[index]?.group ?? '');
+    const bare = owner.slice();
+    for (let i = 0; i < PIXELS; i++) {
+      let index = owner[i] ?? -1;
+      if (index < 0 || !through(index)) continue;
+      do index--;
+      while (index >= 0 && (through(index) || alphaOf(shown[index]?.image[i] ?? 0) === 0));
+      bare[i] = index;
+    }
+    for (const { pixels, around } of holesOf(shown, bare)) {
       if (!matches(seeThrough, pixels.length, seeThrough.maxSize, [...around])) continue;
       for (const i of pixels) {
         const index = owner[i] ?? -1;
-        if (covered[i] !== 0 || index < 0) continue;
-        if (!seeThrough.groups.includes(shown[index]?.group ?? '')) continue;
+        if (covered[i] !== 0 || index < 0 || !through(index)) continue;
         image[i] = fill;
         filled = true;
       }
