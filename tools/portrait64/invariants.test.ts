@@ -39,6 +39,7 @@ import {
   lensInteriors,
   measure,
   mouthStroke,
+  neckTeeth,
   openedBy,
   samples,
   SIZE,
@@ -739,6 +740,36 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
     expect(count).toBe(630);
     expect(problems).toEqual([]);
   }, 120_000);
+
+  it('ne laisse pendre du cou du bébé aucune dent sur l’habit (défaut 5 du tour 5)', () => {
+    // Sous le menton du bébé, le cou de l'auteur finit en créneaux, un raccord prévu pour la
+    // tunique et son sous-peint de peau : au cadrage, cinq pixels de peau, en (30, 48), (32, 48),
+    // (32, 49), (35, 48) et (36, 48), pendaient sur l'intérieur noir de la capuche. Le bébé, fille
+    // et garçon, chaque mâchoire, chaque habit que le jeu lui donne (data/portraits.json) : aucun
+    // pixel visible du cou n'a l'habit à gauche, à droite et dessous. Les autres gabarits gardent le
+    // trait de l'encolure de l'auteur, qui pend parfois d'un pixel sur l'habit, comme chez Python.
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const outfits = Object.values(loadPortraits(root).outfits);
+    const worn = new Set(outfits.flatMap(({ clothing }) => Object.values(clothing ?? {})));
+    expect([...worn].sort()).toEqual(['capuche', 'chemise', 'robe', 'tunique']);
+    const problems: string[] = [];
+    for (const sex of ['female', 'male']) {
+      for (const jaw of atlas.choices.jaw) {
+        for (const clothing of worn) {
+          const config = { ...bases.toddler, sex, jaw, clothing, accessories: [] };
+          expect(chooseRig(atlas, config)).toBe('toddler');
+          const teeth = neckTeeth(probePortrait(atlas, config, palettesOf(config)));
+          if (teeth.length > 0) {
+            problems.push(
+              `${sex} ${jaw} ${clothing} : ${teeth.slice(0, 5).map(pixelAt).join(' ')}`,
+            );
+          }
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
 
   it('pose boucles, lunettes, diadème et moustache sur le visage (défauts 5, 7, 8, 16, 19, 21)', () => {
     const atlas = loadAtlas();

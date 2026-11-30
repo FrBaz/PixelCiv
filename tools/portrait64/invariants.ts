@@ -361,6 +361,25 @@ export function clothInFace(probe: {
   return pixels;
 }
 
+/**
+ * Les dents du cou (défaut 5 du tour 5) : les pixels visibles du cou qui pendent sur l'habit, de
+ * l'habit à gauche, à droite et dessous. Sous le menton du bébé, le bas du cou finissait en
+ * créneaux, des pixels de peau qui pendaient sur l'intérieur noir de la capuche.
+ */
+export function neckTeeth(probe: {
+  readonly groups: Uint8Array;
+  readonly names: readonly string[];
+}): number[] {
+  const nameOf = (i: number) => probe.names[(probe.groups[i] ?? 0) - 1] ?? '';
+  const pixels: number[] = [];
+  for (let i = SIZE; i < SIZE * (SIZE - 1); i++) {
+    const x = i % SIZE;
+    if (nameOf(i) !== 'neck' || x === 0 || x === SIZE - 1) continue;
+    if ([i - 1, i + 1, i + SIZE].every((j) => CLOTHES_GROUPS.includes(nameOf(j)))) pixels.push(i);
+  }
+  return pixels;
+}
+
 /** Les huit voisins d'un pixel qui s'éloignent du milieu de la toile, de son côté. */
 function outward(ink: ReadonlySet<number>, i: number): number[] {
   const x = i % SIZE;
