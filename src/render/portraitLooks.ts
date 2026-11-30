@@ -43,7 +43,7 @@ export interface PortraitContent {
 
 /**
  * Les palettes d'un portrait par leurs identifiants dans les données : avec la configuration,
- * elles disent tout le portrait, et font sa clé dans le cache (src/render/portraits.ts).
+ * elles disent tout le portrait. La clé du cache (src/render/portraits.ts) prend leurs couleurs.
  */
 export interface PortraitTones {
   /** Palette de peau (skinPalettes). */

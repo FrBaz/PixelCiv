@@ -274,4 +274,24 @@ describe('portraits composés depuis le module de l’atlas (virtual:portrait-at
     expect(portraitKey(full, both)).toBe(portraitKey(full, swapped));
     expect(portraitKey(full, { ...base, nose: 'large' })).not.toBe(portraitKey(full, base));
   });
+
+  it('distingue des taches voulues de leur absence, même à la graine nulle (relecture 2b.9, problème 2)', () => {
+    // La femme et le bébé ont leurs taches dessinées : leur graine effective est nulle, et seul le
+    // drapeau des taches sépare leurs clés. L'adulte, le vieux et le jeune les tirent : à la graine
+    // 0, leur graine effective l'est aussi. Le bébé à son défaut n'en montre aucune.
+    const differ: string[] = [];
+    for (const [name, rig] of Object.entries(full.rigs)) {
+      const plain = { ...rig.defaults, freckles: false, seed: 0 };
+      const spotted = { ...plain, freckles: true };
+      expect(effectiveSeed(full, spotted)).toBe(0);
+      const pixels = composePortrait(full, plain, palettes);
+      const same = composePortrait(full, spotted, palettes).every((v, i) => v === pixels[i]);
+      // Des pixels différents, deux clés ; la clé du bébé, aux pixels égaux, les sépare aussi.
+      if (!same) {
+        expect(portraitKey(full, spotted), name).not.toBe(portraitKey(full, plain));
+        differ.push(name);
+      }
+    }
+    expect(differ.sort()).toEqual(['adult', 'elder', 'woman', 'youth']);
+  });
 });

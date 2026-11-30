@@ -104,12 +104,12 @@ export interface DebugInfo {
   readonly faunaDrawn?: number;
   readonly faunaLayerMs: number;
   /**
-   * Portraits (ADR 0024, § 3) : état du moteur (idle, loading, ready, failed), échecs de son
-   * chargement, portraits gardés et leurs octets, durée du chargement et du dernier portrait.
+   * Portraits (ADR 0024, § 3) : état du moteur (idle, offline, loading, ready, failed ; un échec
+   * est acquis pour la session), portraits gardés et leurs octets, durée du chargement et du
+   * dernier portrait.
    */
   readonly portraits?: {
-    readonly status: 'idle' | 'loading' | 'ready' | 'failed';
-    readonly failures: number;
+    readonly status: 'idle' | 'offline' | 'loading' | 'ready' | 'failed';
     readonly cached: number;
     readonly bytes: number;
     readonly loadMs: number | undefined;

@@ -3,8 +3,8 @@
  * src/render/portraits.ts d'après sa fiche (sa configuration, déduite par data/portraits.json, et
  * les palettes de la carte), sur le fond des portraits (data/appearance.json). Tant que le moteur
  * des portraits se charge, s'il a échoué, ou pour un individu que les données ne décrivent pas, le
- * canevas montre le fond seul ; une fiche qui s'ouvre demande le moteur s'il manque, ce qui
- * réessaie après un échec (ADR 0024, § 3).
+ * canevas montre le fond seul ; une fiche qui s'ouvre demande le moteur s'il manque. Un échec du
+ * chargement est acquis pour la session, et la fiche garde alors le fond (ADR 0024, § 3).
  *
  * Pixel art net : le portrait s'affiche à un nombre entier de pixels physiques par pixel
  * (portraitScale), dans un canevas dont chaque pixel est un pixel physique de l'écran,
@@ -63,7 +63,7 @@ export function Portrait({ person, content }: { person: PersonView; content: She
   const canvas = useRef<HTMLCanvasElement>(null);
   const density = useDensity();
   const { factor, side, css } = portraitScale(density, PORTRAIT64_SIZE);
-  // Le moteur arrivé, ou son chargement échoué, la fiche se redessine.
+  // Le moteur arrivé, ou sa demande refusée, la fiche se redessine.
   const [, setArrived] = useState(0);
   // Du cache, le même objet pour le même portrait : le canevas ne se redessine pas à chaque
   // rafraîchissement de la fiche.

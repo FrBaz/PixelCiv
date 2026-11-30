@@ -4,11 +4,14 @@
  * un import() dynamique, et le cache des derniers portraits.
  *
  * - Chargement : au repos, une fois le monde affiché (preloadWhenIdle, requis 5 de la critique),
- *   ou à la première fiche qui le demande. Un échec, comme un bloc haché disparu après un
- *   déploiement, n'est pas définitif : la fiche montre le fond, la demande suivante réessaie, et
- *   le panneau de débogage compte les échecs (facultatif 2).
+ *   ou à la première fiche qui le demande. Hors ligne (navigator.onLine faux), rien ne se demande :
+ *   le préchargement attend le retour du réseau, et la fiche suivante redemande. Un échec, lui, est
+ *   acquis pour la session (relecture 2b.9, problème 1) : le navigateur garde l'échec d'un module
+ *   dans sa table des modules, et redemander le même URL haché échoue aussitôt, sans requête ; un
+ *   bloc disparu après un déploiement ne reviendrait pas davantage. La fiche montre le fond, et le
+ *   panneau de débogage dit l'échec et qu'il faut recharger la page.
  * - Cache : la clé est la configuration canonique (portraitKey, du compositeur, qui sait seul si
- *   la graine compte) et les identifiants des palettes, jamais l'individu ; deux individus pareils
+ *   la graine compte) et les couleurs des palettes, jamais l'individu ; deux individus pareils
  *   partagent un portrait. PORTRAIT_CACHE_SIZE portraits au plus, le moins récemment vu sort ;
  *   16 Kio chacun. La même clé rend le même objet : la fiche ne redessine pas son canevas à chaque
  *   rafraîchissement.
@@ -26,8 +29,11 @@ export const PORTRAIT_CACHE_SIZE = 64;
 /** Octets d'un portrait : 64 × 64 pixels RGBA. */
 export const PORTRAIT_BYTES = 64 * 64 * 4;
 
-/** L'état du moteur : pas encore demandé, en chargement, prêt, ou en échec jusqu'à la demande suivante. */
-export type PortraitStatus = 'idle' | 'loading' | 'ready' | 'failed';
+/**
+ * L'état du moteur : pas encore demandé, en attente du réseau, en chargement, prêt, ou en échec
+ * pour toute la session.
+ */
+export type PortraitStatus = 'idle' | 'offline' | 'loading' | 'ready' | 'failed';
 
 /** Le portrait d'un individu : ses pixels, l'état du moteur s'il ne les a pas, ou inconnu des données. */
 export type PortraitResult =
@@ -38,7 +44,6 @@ export type PortraitResult =
 /** Ce que montre le panneau de débogage. */
 export interface PortraitStats {
   readonly status: PortraitStatus;
-  readonly failures: number;
   readonly cached: number;
   readonly bytes: number;
   /** Portraits composés, et trouvés dans le cache, depuis le début. */
@@ -54,18 +59,23 @@ export interface PortraitEngineModule {
   createPortraitEngine(): PortraitEngine;
 }
 
-/** La clé d'un portrait : sa configuration canonique, puis ses palettes. */
+/**
+ * La clé d'un portrait : sa configuration canonique, puis ses palettes, tirées de leurs couleurs
+ * mêmes et non d'une liste d'identifiants tenue à la main (relecture 2b.9, problème 2) : une
+ * palette oubliée ferait partager en silence le même portrait à deux teints, deux tissus.
+ */
 function keyOf(engine: PortraitEngine, look: PortraitLook): string {
-  const { skin, hair, grey, fabric, eyes } = look.tones;
-  return [engine.key(look.config), skin, hair, grey, fabric, eyes].join('|');
+  return `${engine.key(look.config)}|${JSON.stringify(look.palettes)}`;
 }
 
 /** Le moteur des portraits, chargé à la demande, et son cache. */
 export class PortraitStore {
   private engine: PortraitEngine | undefined;
   private pending: Promise<void> | undefined;
+  /** L'échec du chargement, acquis pour la session. */
+  private failure: unknown;
+  private failed = false;
   private readonly cache = new Map<string, Uint8ClampedArray<ArrayBuffer>>();
-  private failures = 0;
   private composed = 0;
   private hits = 0;
   private loadMs: number | undefined;
@@ -74,49 +84,57 @@ export class PortraitStore {
   private readonly load: () => Promise<PortraitEngineModule>;
   readonly capacity: number;
   private readonly now: () => number;
+  private readonly online: () => boolean;
 
   constructor(
     load: () => Promise<PortraitEngineModule> = () => import('./portraitEngine'),
     capacity = PORTRAIT_CACHE_SIZE,
     now: () => number = () => performance.now(),
+    online: () => boolean = isOnline,
   ) {
     this.load = load;
     this.capacity = capacity;
     this.now = now;
+    this.online = online;
   }
 
   get status(): PortraitStatus {
     if (this.engine !== undefined) return 'ready';
     if (this.pending !== undefined) return 'loading';
-    return this.failures > 0 ? 'failed' : 'idle';
+    if (this.failed) return 'failed';
+    return this.online() ? 'idle' : 'offline';
   }
 
   /**
    * Charge le moteur, s'il n'est ni chargé ni en chargement. La promesse échoue avec le
-   * chargement ; un échec se compte, et la demande suivante réessaie.
+   * chargement, et tout appel suivant avec le même échec, sans rien redemander : le navigateur
+   * rendrait le même. Hors ligne, elle échoue sans rien demander ni compter : une demande
+   * ultérieure, le réseau revenu, chargera le moteur.
    */
   request(): Promise<void> {
     if (this.engine !== undefined) return Promise.resolve();
-    if (this.pending === undefined) {
-      const start = this.now();
-      const pending = Promise.resolve()
-        .then(() => this.load())
-        .then((module) => {
-          this.engine = module.createPortraitEngine();
-          this.loadMs = this.now() - start;
-        });
-      this.pending = pending;
-      pending.then(
-        () => {
-          this.pending = undefined;
-        },
-        () => {
-          this.failures++;
-          this.pending = undefined;
-        },
-      );
-    }
-    return this.pending;
+    if (this.failed) return Promise.reject(toError(this.failure));
+    if (this.pending !== undefined) return this.pending;
+    if (!this.online()) return Promise.reject(new Error('hors ligne'));
+    const start = this.now();
+    const pending = Promise.resolve()
+      .then(() => this.load())
+      .then((module) => {
+        this.engine = module.createPortraitEngine();
+        this.loadMs = this.now() - start;
+      });
+    this.pending = pending;
+    pending.then(
+      () => {
+        this.pending = undefined;
+      },
+      (error: unknown) => {
+        this.failure = error;
+        this.failed = true;
+        this.pending = undefined;
+      },
+    );
+    return pending;
   }
 
   /**
@@ -161,7 +179,6 @@ export class PortraitStore {
   stats(): PortraitStats {
     return {
       status: this.status,
-      failures: this.failures,
       cached: this.cache.size,
       bytes: this.cache.size * PORTRAIT_BYTES,
       composed: this.composed,
@@ -176,13 +193,33 @@ export class PortraitStore {
 export const portraits = new PortraitStore();
 
 /**
+ * Le réseau, tel que le navigateur le voit : faux seulement s'il se sait hors ligne (Node, sans
+ * navigator.onLine, est en ligne).
+ */
+function isOnline(): boolean {
+  return typeof navigator === 'undefined' || (navigator.onLine as boolean | undefined) !== false;
+}
+
+function toError(failure: unknown): Error {
+  return failure instanceof Error ? failure : new Error(String(failure));
+}
+
+/**
  * Charge le moteur au repos, une fois le monde affiché (requis 5 de la critique) : la première
- * fiche ne paie plus que sa composition. Un échec se réessaiera à la première fiche.
+ * fiche ne paie plus que sa composition. Hors ligne, le préchargement attend le retour du réseau
+ * (l'événement online) : un échec serait acquis pour la session.
  */
 export function preloadWhenIdle(store: PortraitStore = portraits): void {
   const run = () => {
+    if (store.status === 'offline' && typeof addEventListener === 'function') {
+      addEventListener('online', schedule, { once: true });
+      return;
+    }
     store.request().catch(() => undefined);
   };
-  if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 5000 });
-  else setTimeout(run, 1000);
+  function schedule() {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 5000 });
+    else setTimeout(run, 1000);
+  }
+  schedule();
 }

@@ -1,7 +1,8 @@
-// Les portraits des individus (tâche 2b.9, ADR 0024, § 3) : le moteur chargé à la demande, qui
-// réessaie après un échec, le cache borné des derniers portraits, sa clé tirée de la configuration,
-// et l'empreinte de tous les portraits d'une partie de référence.
-import { describe, expect, it } from 'vitest';
+// Les portraits des individus (tâche 2b.9, ADR 0024, § 3) : le moteur chargé à la demande, dont
+// l'échec est acquis pour la session et qui attend le réseau hors ligne, le cache borné des derniers
+// portraits, sa clé tirée de la configuration, et l'empreinte de tous les portraits d'une partie de
+// référence.
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Fingerprint } from '../core/hash';
 import type { PersonView } from '../core/protocol';
 import { emptyLayers, WORLD_SIZES } from '../core/world';
@@ -9,12 +10,13 @@ import { step } from '../sim/day';
 import { createState } from '../sim/state';
 import { testData, testParams } from '../sim/testing';
 import { personView } from '../sim/views';
-import type { PortraitEngine } from './portraitEngine';
-import { portraitLook, type PortraitContent } from './portraitLooks';
+import { createPortraitEngine, type PortraitEngine } from './portraitEngine';
+import { portraitLook, type PortraitContent, type PortraitTones } from './portraitLooks';
 import {
   PORTRAIT_BYTES,
   PORTRAIT_CACHE_SIZE,
   PortraitStore,
+  preloadWhenIdle,
   type PortraitEngineModule,
 } from './portraits';
 
@@ -74,9 +76,16 @@ const variants = (count: number): PersonView[] =>
   Array.from({ length: count }, (_, index) => ({ ...sample, genome: [index, 7, 7, 7] }));
 
 describe('moteur des portraits : chargé à la demande (ADR 0024, § 3)', () => {
-  it('se charge une fois, et réessaie à la demande qui suit un échec (facultatif 2)', async () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('se charge une fois ; un échec est acquis pour la session, sans nouvelle demande', async () => {
     const { engine } = fakeEngine();
     let calls = 0;
+    // Le navigateur garde l'échec d'un module : redemander le même URL échouerait aussitôt
+    // (relecture 2b.9, problème 1). Le faux chargeur réussirait au deuxième appel : le store ne
+    // doit pas le faire.
     const store = new PortraitStore(() => {
       calls++;
       return calls === 1
@@ -87,21 +96,90 @@ describe('moteur des portraits : chargé à la demande (ADR 0024, § 3)', () => 
     expect(store.status).toBe('idle');
     expect(store.portraitOf(view, content)).toEqual({ status: 'idle' });
     const first = store.request();
+    expect(store.request()).toBe(first);
     expect(store.status).toBe('loading');
     expect(store.portraitOf(view, content)).toEqual({ status: 'loading' });
     await expect(first).rejects.toThrow('bloc introuvable');
     await Promise.resolve();
     expect(store.status).toBe('failed');
     expect(store.portraitOf(view, content)).toEqual({ status: 'failed' });
-    expect(store.stats()).toMatchObject({ status: 'failed', failures: 1 });
-    // La fiche suivante redemande le moteur : il vient, et le portrait avec lui.
-    await store.request();
+    expect(store.stats()).toMatchObject({ status: 'failed', loadMs: undefined });
+    // La fiche suivante redemande le moteur : le même échec, et rien de redemandé.
+    await expect(store.request()).rejects.toThrow('bloc introuvable');
+    await expect(store.request()).rejects.toThrow('bloc introuvable');
+    expect(calls).toBe(1);
+    expect(store.status).toBe('failed');
+
+    const loaded = new PortraitStore(() => {
+      calls++;
+      return Promise.resolve<PortraitEngineModule>({ createPortraitEngine: () => engine });
+    });
+    await loaded.request();
+    await loaded.request();
     expect(calls).toBe(2);
+    expect(loaded.status).toBe('ready');
+    expect(loaded.portraitOf(view, content).status).toBe('ready');
+    expect(loaded.stats().loadMs).toBeGreaterThanOrEqual(0);
+  });
+
+  it('hors ligne, ne demande rien et ne compte aucun échec ; le réseau revenu, se charge', async () => {
+    const { engine } = fakeEngine();
+    let calls = 0;
+    let online = false;
+    const store = new PortraitStore(
+      () => {
+        calls++;
+        return Promise.resolve<PortraitEngineModule>({ createPortraitEngine: () => engine });
+      },
+      PORTRAIT_CACHE_SIZE,
+      () => 0,
+      () => online,
+    );
+    expect(store.status).toBe('offline');
+    expect(store.portraitOf(sample, content)).toEqual({ status: 'offline' });
+    await expect(store.request()).rejects.toThrow('hors ligne');
+    expect(calls).toBe(0);
+    expect(store.status).toBe('offline');
+    online = true;
+    expect(store.status).toBe('idle');
+    await store.request();
+    expect(calls).toBe(1);
     expect(store.status).toBe('ready');
-    expect(store.portraitOf(view, content).status).toBe('ready');
+  });
+
+  it('au repos : hors ligne, attend le retour du réseau avant de rien demander', async () => {
+    let online = false;
+    let calls = 0;
+    const store = new PortraitStore(
+      () => {
+        calls++;
+        return Promise.resolve<PortraitEngineModule>({
+          createPortraitEngine: () => fakeEngine().engine,
+        });
+      },
+      PORTRAIT_CACHE_SIZE,
+      () => 0,
+      () => online,
+    );
+    const idle: (() => void)[] = [];
+    const listeners = new Map<string, () => void>();
+    vi.stubGlobal('requestIdleCallback', (run: () => void) => idle.push(run));
+    vi.stubGlobal('addEventListener', (type: string, listener: () => void) => {
+      listeners.set(type, listener);
+    });
+    preloadWhenIdle(store);
+    expect(idle).toHaveLength(1);
+    idle.shift()?.();
+    expect(calls).toBe(0);
+    expect(store.status).toBe('offline');
+    online = true;
+    listeners.get('online')?.();
+    expect(idle).toHaveLength(1);
+    idle.shift()?.();
+    expect(store.status).toBe('loading');
     await store.request();
-    expect(calls).toBe(2);
-    expect(store.stats().loadMs).toBeGreaterThanOrEqual(0);
+    expect(calls).toBe(1);
+    expect(store.status).toBe('ready');
   });
 });
 
@@ -168,6 +246,73 @@ describe('cache des portraits (ADR 0024, § 3)', () => {
     expect(store.stats()).toMatchObject({ composed: 3, hits: 3 });
     expect(store.portraitOf({ ...view, species: 'troll' }, content)).toEqual({ status: 'unknown' });
   });
+});
+
+describe('clé du cache : chaque palette compte (relecture 2b.9, problème 2)', () => {
+  /** Des variantes de la fiche type : chaque teint, chaque allèle des cheveux et des yeux, chaque culture. */
+  function variantsOf(view: PersonView): PersonView[] {
+    const skinTrait = content.genetics.traits.find((trait) => trait.role === 'skin')?.id;
+    const allelesOf = (role: string) =>
+      content.genetics.loci.find((locus) => locus.role === role) ?? { id: '', alleles: [] };
+    const withAllele = (role: string, allele: string): PersonView => {
+      const locus = allelesOf(role).id;
+      return {
+        ...view,
+        loci: view.loci.map((entry) => (entry.locus === locus ? { locus, allele } : entry)),
+      };
+    };
+    return [
+      ...Array.from({ length: 21 }, (_, step) => ({
+        ...view,
+        traits: view.traits.map((trait) =>
+          trait.trait === skinTrait ? { ...trait, value: step / 20 } : trait,
+        ),
+      })),
+      ...allelesOf('hair').alleles.map((allele) => withAllele('hair', allele.id)),
+      ...allelesOf('eyes').alleles.map((allele) => withAllele('eyes', allele.id)),
+      ...content.appearance.cultureOutfits.map((_, index) => ({ ...view, culture: index + 1 })),
+    ];
+  }
+
+  it('donne deux portraits à deux individus de même configuration qui ne diffèrent que par une palette', async () => {
+    // Avec le vrai moteur et un cache sans borne : deux individus de même portraitKey, dont une
+    // seule palette, peau, cheveux, yeux ou tissu porté, change de couleurs, rendent deux objets
+    // et deux images.
+    const store = new PortraitStore(undefined, Number.POSITIVE_INFINITY);
+    await store.request();
+    const engine = createPortraitEngine();
+    const tones: (keyof PortraitTones)[] = ['skin', 'hair', 'eyes', 'fabric'];
+    const found = new Map<keyof PortraitTones, number>();
+    for (const view of views.filter((one) => one.alive).slice(0, 12)) {
+      const base = portraitLook(view, content);
+      if (base === undefined) continue;
+      const baseKey = engine.key(base.config);
+      const basePixels = store.portraitOf(view, content);
+      for (const variant of variantsOf(view)) {
+        const look = portraitLook(variant, content);
+        if (look === undefined || engine.key(look.config) !== baseKey) continue;
+        const changed = tones.filter((tone) => look.tones[tone] !== base.tones[tone]);
+        if (changed.length !== 1 || look.tones.grey !== base.tones.grey) continue;
+        const [tone] = changed;
+        const result = store.portraitOf(variant, content);
+        if (basePixels.status !== 'ready' || result.status !== 'ready') throw new Error('absent');
+        // Des couleurs égales sous un autre identifiant (les cheveux gris cachent l'allèle) : le
+        // même portrait, le même objet.
+        if (JSON.stringify(look.palettes) === JSON.stringify(base.palettes)) {
+          expect(result.pixels, tone).toBe(basePixels.pixels);
+          continue;
+        }
+        expect(result.pixels !== basePixels.pixels, tone).toBe(true);
+        expect(
+          result.pixels.some((value, index) => value !== basePixels.pixels[index]),
+          tone,
+        ).toBe(true);
+        found.set(tone, (found.get(tone) ?? 0) + 1);
+      }
+    }
+    // Chaque palette a été essayée sur plusieurs individus.
+    for (const tone of tones) expect(found.get(tone) ?? 0, tone).toBeGreaterThanOrEqual(2);
+  }, 60_000);
 });
 
 describe('portraits d’une partie de référence (ADR 0024, § 5)', () => {
