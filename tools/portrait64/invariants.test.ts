@@ -29,8 +29,10 @@ import {
   eyesUnderSkin,
   faceHoles,
   glassesFrame,
+  hairInkClumps,
   hairRims,
   holesOf,
+  inkClumps,
   islandsOf,
   lashSides,
   lensInteriors,
@@ -57,6 +59,9 @@ const INVARIANTS: readonly Invariant[] = [
 ];
 
 type Known = Record<Invariant, string[]>;
+
+/** Un pixel de la toile, en (x,y). */
+const pixelAt = (i: number) => `(${String(i % SIZE)},${String(Math.floor(i / SIZE))})`;
 
 /** Ce qui est dans `a` et pas dans `b`, invariant par invariant. */
 function missing(a: Known, b: Known): Partial<Known> {
@@ -432,6 +437,40 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
         }
       }
     }
+    expect(problems).toEqual([]);
+  });
+
+  it('referme chaque bout de boucle sur des cheveux, au bord de la coiffure (défaut 3 du tour 5)', () => {
+    // La fermeture des boucles du premier tour (registre : « boucle : extrémités des boucles
+    // refermées ») accolait à gauche deux contours sans cheveux entre eux : des barres noires de
+    // 2 × 5 pixels chez le jeune et l'homme, de 2 × 4 chez le vieux, un bâtonnet chez le bébé. Ni
+    // le calque retouché, ni la boucle d'aucun gabarit, garçon ou fille, sous aucun habit, ne
+    // montre au bord de la coiffure d'amas d'encre sans cheveux.
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const entry = entryOf(atlas.hair, 'boucle');
+    const front = entry !== undefined && entry.fit !== 'none' ? entry.front : undefined;
+    expect(front).toBeDefined();
+    const layer = atlas.layer(front ?? 0);
+    const problems = inkClumps(layer, (i) => (layer[i] ?? 0) !== 0).map(
+      (clump) => `calque : ${String(clump.length)} pixels en ${pixelAt(clump[0] ?? 0)}`,
+    );
+    const rigs = new Set<string>();
+    for (const [rig, base] of Object.entries(bases)) {
+      for (const sex of ['female', 'male']) {
+        for (const clothing of atlas.choices.clothing) {
+          const config = { ...base, sex, clothing, hairstyle: 'boucle', accessories: [] };
+          if (chooseRig(atlas, config) !== rig) continue;
+          rigs.add(rig);
+          const probe = probePortrait(atlas, config, palettesOf(config), { freckles: false });
+          for (const clump of hairInkClumps(probe)) {
+            const at = pixelAt(clump[0] ?? 0);
+            problems.push(`${rig} ${sex} ${clothing} : ${String(clump.length)} pixels en ${at}`);
+          }
+        }
+      }
+    }
+    expect([...rigs].sort()).toEqual(['adult', 'elder', 'toddler', 'woman', 'youth']);
     expect(problems).toEqual([]);
   });
 

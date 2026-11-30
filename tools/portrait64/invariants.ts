@@ -584,6 +584,57 @@ export function hairRims(probe: PortraitProbe): {
   return { top: longest(0, -1, 1, 0), left: longest(-1, 0, 0, 1), right: longest(1, 0, 0, 1) };
 }
 
+/** L'encre des cheveux : le contour et le rôle 130, que les recettes des cheveux peignent pareil. */
+const HAIR_INK = [CONTOUR, 130];
+/** Les rôles des cheveux qui ne sont pas de l'encre (131 à 141). */
+const isHairTone = (role: number) => role >= 131 && role <= 141;
+/** Les colonnes du bord d'une coiffure, de chaque côté, où se referment ses boucles (défaut 3). */
+export const HAIR_EDGE_COLUMNS = 4;
+
+/**
+ * Les amas d'encre sans cheveux du bord d'une coiffure (défaut 3 du tour 5) : dans les
+ * `HAIR_EDGE_COLUMNS` colonnes les plus à gauche et les plus à droite qu'occupent les cheveux, les
+ * composantes (huit voisins) des pixels d'encre dont aucun des huit voisins n'est un pixel de
+ * cheveux. La fermeture des boucles du premier tour faisait, à gauche, deux contours accolés sans
+ * cheveux entre eux : des barres noires de 2 × 5 pixels dans les cheveux blonds. Un pixel seul est
+ * un bout de contour, pas un amas : seules les composantes de deux pixels ou plus sont rendues.
+ * `roles` donne le rôle de chaque pixel, `inHair` dit s'il est des cheveux.
+ */
+export function inkClumps(roles: ArrayLike<number>, inHair: (i: number) => boolean): number[][] {
+  const columns: number[] = [];
+  for (let i = 0; i < SIZE * SIZE; i++) if (inHair(i)) columns.push(i % SIZE);
+  if (columns.length === 0) return [];
+  const first = Math.min(...columns);
+  const last = Math.max(...columns);
+  const atEdge = (x: number) => x < first + HAIR_EDGE_COLUMNS || x > last - HAIR_EDGE_COLUMNS;
+  const lonely = new Set<number>();
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    const x = i % SIZE;
+    if (!inHair(i) || !HAIR_INK.includes(roles[i] ?? 0) || !atEdge(x)) continue;
+    const y = (i - x) / SIZE;
+    let hairy = false;
+    for (let dy = -1; dy <= 1 && !hairy; dy++) {
+      for (let dx = -1; dx <= 1 && !hairy; dx++) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if ((dx === 0 && dy === 0) || nx < 0 || nx >= SIZE || ny < 0 || ny >= SIZE) continue;
+        const n = ny * SIZE + nx;
+        hairy = inHair(n) && isHairTone(roles[n] ?? 0);
+      }
+    }
+    if (!hairy) lonely.add(i);
+  }
+  return components(lonely, true).filter((clump) => clump.length >= 2);
+}
+
+/** Les amas d'encre sans cheveux du bord des cheveux d'une sonde (défaut 3 du tour 5). */
+export function hairInkClumps(probe: PortraitProbe): number[][] {
+  const hair = HAIR_GROUPS.map((group) => probe.names.indexOf(group) + 1).filter(
+    (code) => code > 0,
+  );
+  return inkClumps(probe.roles, (i) => hair.includes(probe.groups[i] ?? 0));
+}
+
 /**
  * Les problèmes des yeux d'un portrait (a) : l'encre, la pupille, le reflet et l'iris de chaque
  * œil, leur écart et leur hauteur.
