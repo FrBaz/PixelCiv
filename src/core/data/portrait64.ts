@@ -591,6 +591,15 @@ export const Portrait64Schema = z
          * tissu) : le fond se voyait à travers la capuche et la robe.
          */
         clothes: HoleRuleSchema.extend({ group: NameSchema, role: RoleSchema }).strict().optional(),
+        /**
+         * Perfectionnement (tour 5) : les trous des raccords de la barbe à travers l'habit. Les
+         * trous enclos que l'on trouve sans les calques des groupes de `groups` (l'habit, posé sous
+         * la tête), de `maxSize` pixels au plus, qui bordent un groupe de chacune des listes de
+         * `needs` et seulement des groupes de `within`, se bouchent du même rôle là où l'habit s'y
+         * montre : chez l'homme à moustache en capuche, le tissu se voyait dans la barbe, en
+         * (40, 38), où la tunique laisse un trou bouché de peau.
+         */
+        seeThrough: HoleRuleSchema.extend({ groups: NamesSchema }).strict().optional(),
       })
       .strict()
       .optional(),

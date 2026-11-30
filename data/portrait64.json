@@ -6855,6 +6855,12 @@
       "maxSize": 4,
       "group": "body",
       "role": 162
+    },
+    "seeThrough": {
+      "groups": ["body", "collar"],
+      "needs": [["head"], ["moustache", "beard", "sideburns"]],
+      "within": ["head", "moustache", "beard", "sideburns", "mouth", "neck"],
+      "maxSize": 5
     }
   },
   "eyesOverHair": {

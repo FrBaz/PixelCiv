@@ -575,6 +575,13 @@ function matches(
  * Les trous se cherchent sans les calques des groupes de `ignore`, les accessoires, et le
  * bouchage ne se peint pas sur eux (défaut 1 du tour 3 : un trou que bordait la boucle d'oreille
  * restait ouvert).
+ *
+ * Les trous des raccords de la barbe (`seeThrough`) se cherchent encore sans les calques de
+ * l'habit, posé sous la tête, et se bouchent de même là où l'habit s'y montre (défaut 4 du tour
+ * 5) : chez l'homme à moustache en capuche, le pixel (40, 38), enclos par la tête, la moustache et
+ * le cou ou la barbe, montrait le tissu de la capuche au milieu du visage, quand la tunique, qui ne
+ * le couvre pas, y laisse un trou bouché de peau. Sans moustache, ce pixel rejoint le dehors et
+ * l'habit reste ; l'habit vu entre les mèches de la barbe, que la tête ne borde pas, reste aussi.
  */
 export function holeFill(
   atlas: PortraitAtlas,
@@ -597,29 +604,50 @@ export function holeFill(
   const covered = silhouette(layers, rule.ignore ?? [], 0);
   const image = new Uint32Array(PIXELS);
   let filled = false;
+  /** Le trou borde-t-il le visage, et seulement le visage ou les cheveux ? */
+  const inFace = (size: number, groups: readonly string[]) =>
+    size <= rule.maxSize &&
+    groups.some((group) => rule.face.includes(group)) &&
+    groups.every((group) => rule.face.includes(group) || rule.hair.includes(group));
+  // Les trous du menton (défaut 10 du second tour, défaut 2 du troisième) : bordés par le cou et
+  // par la tête ou la barbe, ou par l'habit et par la tête.
+  const underChin = (size: number, groups: readonly string[]) =>
+    (rule.chin ?? []).some((chin) => matches(chin, size, chin.maxSize, groups));
   for (const { pixels, around } of enclosedHoles(withoutGroups(layers, rule.ignore))) {
     const groups = [...around];
-    const face =
-      pixels.length <= rule.maxSize &&
-      groups.some((group) => rule.face.includes(group)) &&
-      groups.every((group) => rule.face.includes(group) || rule.hair.includes(group));
-    // Les trous du menton (défaut 10 du second tour, défaut 2 du troisième) : bordés par le cou et
-    // par la tête ou la barbe, ou par l'habit et par la tête.
-    const underChin = (rule.chin ?? []).some((chin) =>
-      matches(chin, pixels.length, chin.maxSize, groups),
-    );
+    const face = inFace(pixels.length, groups) || underChin(pixels.length, groups);
     // Les jours de l'habit (défaut 7 du troisième tour) : bordés par l'habit seul, ou avec la
     // barbe ou l'oreille.
     const inClothes =
       clothes !== undefined &&
       cloth !== undefined &&
       matches(clothes, pixels.length, clothes.maxSize, groups);
-    if (!face && !underChin && !inClothes) continue;
-    const colour = face || underChin ? fill : (cloth ?? fill);
+    if (!face && !inClothes) continue;
+    const colour = face ? fill : (cloth ?? fill);
     for (const i of pixels) {
       if (covered[i] !== 0) continue;
       image[i] = colour;
       filled = true;
+    }
+  }
+  const seeThrough = rule.seeThrough;
+  // Sans un calque de chacune des listes de `needs` (sans barbe), aucun trou ne la suit.
+  const needed =
+    seeThrough?.needs.every((wanted) => layers.some(({ group }) => wanted.includes(group))) ??
+    false;
+  if (seeThrough !== undefined && needed) {
+    const shown = withoutGroups(layers, rule.ignore);
+    const owner = owners(shown);
+    const bare = withoutGroups(shown, seeThrough.groups);
+    for (const { pixels, around } of enclosedHoles(bare)) {
+      if (!matches(seeThrough, pixels.length, seeThrough.maxSize, [...around])) continue;
+      for (const i of pixels) {
+        const index = owner[i] ?? -1;
+        if (covered[i] !== 0 || index < 0) continue;
+        if (!seeThrough.groups.includes(shown[index]?.group ?? '')) continue;
+        image[i] = fill;
+        filled = true;
+      }
     }
   }
   return filled ? { name: HOLES, group: HOLES, image } : null;

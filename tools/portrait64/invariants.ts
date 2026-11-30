@@ -25,7 +25,9 @@
  *     cheveux, ni que le cou, la tête ou la barbe et l'habit sous le menton, ni que la tête et
  *     l'habit ; aucun de CLOTHES_HOLE_MAX pixels au plus ne borde que l'habit, avec ou sans la
  *     barbe et l'oreille : le fond de la fiche s'y verrait (défauts 1 et 14 du premier tour, 10 du
- *     second, 2 et 7 du troisième) ;
+ *     second, 2 et 7 du troisième) ; aucun pixel de l'habit n'a pour quatre voisins que la tête,
+ *     la barbe, la bouche ou le cou, la tête et la barbe comprises : le tissu s'y verrait dans la
+ *     barbe (défaut 4 du cinquième) ;
  * (h) aucune encre de l'œil (contour, rôles 40 à 46) n'est sous la peau d'un autre trait
  *     (défaut 3 du premier tour : le contexte de peau des sourcils effaçait le haut des yeux) ;
  * (i) rien d'opaque hors de la silhouette principale (défauts 19 et 20 du premier tour : taches de
@@ -328,6 +330,35 @@ export function faceHoles(probe: {
       );
     })
     .flatMap(({ pixels }) => pixels);
+}
+
+/** Les groupes qui enclosent un pixel de l'habit vu dans la barbe (g, défaut 4 du tour 5). */
+const FACE_CLOTH_GROUPS = ['head', 'mouth', ...BEARD_GROUPS, 'neck', 'holes'];
+
+/**
+ * Les pixels de l'habit vus dans la barbe (g, défaut 4 du tour 5) : visibles, de l'habit, et dont
+ * les quatre voisins sont de la tête, de la barbe, de la bouche ou du cou, la tête et la barbe (ou
+ * la moustache, ou les favoris) comprises. Chez l'homme à moustache en capuche, la capuche, posée
+ * sous la tête, se voyait en (40, 38), entre la tête, la moustache et le cou ou la barbe, où la
+ * tunique laisse un trou bouché de peau.
+ */
+export function clothInFace(probe: {
+  readonly groups: Uint8Array;
+  readonly names: readonly string[];
+}): number[] {
+  const nameOf = (i: number) => probe.names[(probe.groups[i] ?? 0) - 1] ?? '';
+  const pixels: number[] = [];
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    const x = i % SIZE;
+    if (!CLOTHES_GROUPS.includes(nameOf(i)) || x === 0 || x === SIZE - 1) continue;
+    if (i < SIZE || i >= SIZE * (SIZE - 1)) continue;
+    const around = [i - 1, i + 1, i - SIZE, i + SIZE].map(nameOf);
+    const enclosed = around.every((group) => FACE_CLOTH_GROUPS.includes(group));
+    if (enclosed && around.includes('head') && around.some((g) => BEARD_GROUPS.includes(g))) {
+      pixels.push(i);
+    }
+  }
+  return pixels;
 }
 
 /** Les huit voisins d'un pixel qui s'éloignent du milieu de la toile, de son côté. */
@@ -863,13 +894,17 @@ export function measure(
   }
   if (strays > 0) failures.couleurs = `${String(strays)} pixels hors des palettes`;
 
-  // (g) les trous du visage.
+  // (g) les trous du visage, et l'habit vu dans la barbe (défaut 4 du tour 5).
   const holes = faceHoles(probe);
-  if (holes.length > 0) {
-    const at = holes
+  const cloth = clothInFace(probe);
+  if (holes.length > 0 || cloth.length > 0) {
+    const at = [...holes, ...cloth]
       .slice(0, 4)
       .map((i) => `(${String(i % SIZE)},${String(Math.floor(i / SIZE))})`);
-    failures.trous = `${String(holes.length)} pixels transparents enclos, ${at.join(' ')}`;
+    failures.trous =
+      holes.length > 0
+        ? `${String(holes.length)} pixels transparents enclos, ${at.join(' ')}`
+        : `${String(cloth.length)} pixels de l'habit dans la barbe, ${at.join(' ')}`;
   }
 
   // (h) l'encre des yeux sous la peau d'un autre trait.

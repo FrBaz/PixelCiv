@@ -20,6 +20,7 @@ import {
   allowedColors,
   browProblems,
   chevrons,
+  clothInFace,
   components,
   contrastRatio,
   dataSamples,
@@ -43,7 +44,14 @@ import {
   SIZE,
   type Invariant,
 } from './invariants';
-import { extensionConfig, loadAtlas, loadReference, palettesOf, root } from './oracle';
+import {
+  extensionConfig,
+  loadAtlas,
+  loadReference,
+  palettesOf,
+  root,
+  type PythonConfig,
+} from './oracle';
 
 const KNOWN = join(root, 'tools/portrait64/invariants-known.json');
 const INVARIANTS: readonly Invariant[] = [
@@ -1081,6 +1089,47 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
         problems.push(`${name} : ${at.join(' ')}`);
       }
     }
+    expect(problems).toEqual([]);
+  });
+
+  it('ne montre l’habit dans aucune barbe, ni trou du visage (défaut 4 du tour 5)', () => {
+    // Chez l'homme à moustache en capuche, le pixel (40, 38), enclos par la tête, la moustache et le
+    // cou ou la barbe, montrait le tissu de la capuche dans la barbe (6 des 13 hommes barbus en
+    // capuche d'une partie) ; la tunique, qui ne le couvre pas, y laisse un trou bouché de peau.
+    // L'homme et le vieux, chaque barbe, en « court », la coiffure qui le laisse voir, à chaque
+    // mâchoire et sous chaque habit ; puis en capuche, sous chaque coiffure (la chevelure arrière du
+    // « herisse » le bouche) : ni pixel de l'habit dans la barbe, ni trou du visage.
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const configs: { rig: string; config: PythonConfig }[] = [];
+    for (const rig of ['adult', 'elder']) {
+      for (const beard of atlas.choices.beard) {
+        const base = { ...bases[rig], beard, accessories: [] };
+        for (const jaw of atlas.choices.jaw) {
+          for (const clothing of atlas.choices.clothing) {
+            configs.push({ rig, config: { ...base, jaw, clothing, hairstyle: 'court' } });
+          }
+        }
+        for (const hairstyle of atlas.choices.hairstyle) {
+          if (hairstyle === 'court') continue;
+          configs.push({ rig, config: { ...base, clothing: 'capuche', hairstyle } });
+        }
+      }
+    }
+    const problems: string[] = [];
+    let hooded = 0;
+    for (const { rig, config } of configs) {
+      expect(chooseRig(atlas, config)).toBe(rig);
+      const probe = probePortrait(atlas, config, palettesOf(config));
+      const pixels = [...clothInFace(probe), ...faceHoles(probe)];
+      const { beard, jaw, clothing, hairstyle } = config;
+      if (clothing === 'capuche' && beard !== 'aucune') hooded++;
+      if (pixels.length > 0) {
+        const at = pixels.slice(0, 3).map(pixelAt).join(' ');
+        problems.push(`${rig} ${beard} ${jaw} ${clothing} ${hairstyle} : ${at}`);
+      }
+    }
+    expect(hooded).toBe(104);
     expect(problems).toEqual([]);
   });
 

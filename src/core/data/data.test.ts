@@ -2103,6 +2103,11 @@ describe('Portrait64 : data/portrait64.json (ADR 0023)', () => {
     expect(refusal((data) => (holes(data).chin = []))).not.toBe('');
     expect(refusal((data) => (holes(data).clothes.role = 250))).toMatch(/rôle 250 absent de/);
     expect(refusal((data) => (holes(data).clothes.maxSize = 0))).not.toBe('');
+    // Tour 5 : la règle des raccords de la barbe à travers l'habit, avec ses groupes.
+    const through = (data: Mutable) =>
+      (data.holeFill as { seeThrough: { groups: string[]; maxSize: number } }).seeThrough;
+    expect(refusal((data) => (through(data).groups = []))).not.toBe('');
+    expect(refusal((data) => (through(data).maxSize = 0))).not.toBe('');
     expect(refusal((data) => ((data.skinInHair as { groups: string[] }).groups = []))).not.toBe('');
     // Tour 4 : le rôle du contour d'abord présent dans la table de chaque coiffure, des groupes.
     const contour = (data: Mutable) => data.contourFirst as { role: number; groups: string[] };

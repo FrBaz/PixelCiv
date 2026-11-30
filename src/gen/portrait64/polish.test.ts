@@ -148,6 +148,45 @@ describe('perfectionnement de Portrait64 : trous des raccords', () => {
     expect(filled?.image[at(27, 22)]).toBe(0);
   });
 
+  it('bouche le raccord de la barbe où l’habit se montre, pas l’habit entre ses mèches (défaut 4 du tour 5)', () => {
+    const rules = {
+      ...atlas,
+      holeFill: {
+        face: ['head'],
+        hair: [],
+        maxSize: 5,
+        role: 107,
+        seeThrough: {
+          groups: ['body'],
+          needs: [['head'], ['moustache', 'beard']],
+          within: ['head', 'moustache', 'beard', 'neck'],
+          maxSize: 5,
+        },
+      },
+    } as unknown as PortraitAtlas;
+    // La capuche sous tout le portrait ; la tête, percée en (20, 15), la moustache à droite de ce
+    // trou, le cou dessous ; une barbe percée en (40, 30), que la tête ne borde pas ; une tête
+    // ouverte sur le dehors en (20, 30).
+    const body = layer('body', CLOTH, square(0, 0, SIZE - 1, SIZE - 1));
+    const head = layer('head', SKIN, [
+      ...square(10, 10, 20, 20, [at(20, 15), at(20, 16)]),
+      ...square(10, 28, 19, 32),
+      at(20, 29),
+      at(20, 31),
+    ]);
+    const moustache = layer('moustache', HAIR, [at(21, 15)]);
+    const neck = layer('neck', SKIN, [at(20, 16)]);
+    const beard = layer('beard', HAIR, square(38, 28, 42, 32, [at(40, 30)]));
+    const layers = [body, head, moustache, neck, beard];
+    const filled = holeFill(rules, rig, layers, lut, () => undefined);
+    expect(filled?.image[at(20, 15)]).toBe(packRgb(107, 3, 7));
+    expect(filled?.image[at(40, 30)]).toBe(0);
+    expect(filled?.image[at(20, 30)]).toBe(0);
+    // Sans la règle, la capuche reste au raccord.
+    const plain = { ...rules, holeFill: { ...rules.holeFill, seeThrough: undefined } };
+    expect(holeFill(plain as PortraitAtlas, rig, layers, lut, () => undefined)).toBeNull();
+  });
+
   it('ne fait rien sans la règle des données : l’import fidèle rend l’image de Python', () => {
     const head = layer('head', SKIN, square(10, 10, 20, 20, [at(15, 15)]));
     const faithful = { ...atlas, holeFill: undefined } as unknown as PortraitAtlas;
