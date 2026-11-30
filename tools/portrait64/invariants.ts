@@ -42,7 +42,7 @@ import {
   type PortraitProbe,
 } from '../../src/gen/portrait64/compose';
 import { EYES_OVER_HAIR } from '../../src/gen/portrait64/polish';
-import { anchorsOf, colorTable } from '../../src/gen/portrait64/recipes';
+import { anchorsOf, colorTable, parseColor } from '../../src/gen/portrait64/recipes';
 import type {
   Portrait64Config,
   Portrait64Palettes,
@@ -440,6 +440,107 @@ export function mouthStroke(
     pixels.push(i);
     const own = luma(image[i * 4] ?? 0, image[i * 4 + 1] ?? 0, image[i * 4 + 2] ?? 0);
     contrast = Math.min(contrast, skin - own);
+  }
+  return { pixels, contrast: pixels.length === 0 ? 0 : contrast };
+}
+
+/** Le blanc de l'œil : la sclère et le reflet (runtime.py : rôles 41 et 42). */
+const EYE_WHITES = [41, 42];
+
+/**
+ * Le blanc de chaque œil d'un portrait (défaut 1 du tour 5) : ses pixels visibles de sclère ou de
+ * reflet posés par le groupe des yeux, à gauche puis à droite du milieu de la toile. L'œil
+ * « etroits » natif du bébé ne gardait sous la paupière que l'iris et la pupille, deux pixels
+ * sombres : un trait noir, des yeux qui se lisaient fermés.
+ */
+export function eyeWhites(atlas: PortraitAtlas, probe: PortraitProbe): [number, number] {
+  const eyes = probe.names.indexOf(atlas.groups.eyes) + 1;
+  const sides: [number, number] = [0, 0];
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    if (eyes === 0 || probe.groups[i] !== eyes) continue;
+    if (EYE_WHITES.includes(probe.roles[i] ?? 0)) sides[i % SIZE < MIDDLE ? 0 : 1]++;
+  }
+  return sides;
+}
+
+/** La luminance relative d'une couleur (WCAG 2), de 0 à 1. */
+function luminance(r: number, g: number, b: number): number {
+  const linear = (c: number) => (c <= 10.31475 ? c / 3294.6 : ((c / 255 + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+}
+
+/** Le rapport de contraste de deux couleurs (WCAG 2), de 1 à 21. */
+export function contrastRatio(a: Rgb, b: Rgb): number {
+  const [la, lb] = [luminance(...a), luminance(...b)];
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/**
+ * La monture des lunettes natives sur la peau (défaut 2 du tour 5) : chaque pixel visible du bord
+ * des lunettes natives (pixel opaque de leur calque voisin, par quatre voisins, du dehors), posé
+ * sur la peau de la tête (rôles de peau du même portrait sans lunettes, contours exclus), et le
+ * plus faible rapport de contraste de l'un d'eux avec le ton de base de la peau.
+ * Le haut des verres retracé au premier tour avait la teinte du reflet, presque blanche : il se
+ * perdait sur les peaux claires.
+ */
+export function glassesFrame(
+  atlas: PortraitAtlas,
+  config: Portrait64Config,
+  palettes: Portrait64Palettes,
+): { readonly pixels: number[]; readonly contrast: number } {
+  const probe = probePortrait(atlas, config, palettes, { freckles: false });
+  const glasses = probe.layers.find(({ group }) => group.startsWith('native_'));
+  if (glasses === undefined) return { pixels: [], contrast: 0 };
+  const code = probe.names.indexOf(glasses.group) + 1;
+  const bare = { ...config, accessories: config.accessories.filter((item) => item !== 'lunettes') };
+  const under = probePortrait(atlas, bare, palettes, { freckles: false });
+  const head = under.names.indexOf(atlas.groups.skull) + 1;
+  const image = composePortrait(atlas, config, palettes, { freckles: false });
+  const skin = composePortrait(atlas, bare, palettes, { freckles: false });
+  // La peau de la tête : ses rôles de peau, sauf ceux que la recette rend en contour (rôle 100).
+  const [or, og, ob] = palettes.outline ?? parseColor(atlas.outline);
+  const skinRole = (role: number, i: number) =>
+    atlas.roles.skin.some(([low, high]) => role >= low && role <= high) &&
+    !(skin[i * 4] === or && skin[i * 4 + 1] === og && skin[i * 4 + 2] === ob);
+  const opaque = (i: number) => (glasses.image[i] ?? 0) >>> 24 !== 0;
+  const outside = new Set<number>();
+  const stack: number[] = [];
+  for (let k = 0; k < SIZE; k++) {
+    for (const i of [k, (SIZE - 1) * SIZE + k, k * SIZE, k * SIZE + SIZE - 1]) {
+      if (!opaque(i) && !outside.has(i)) {
+        outside.add(i);
+        stack.push(i);
+      }
+    }
+  }
+  const near = (i: number) =>
+    [i % SIZE > 0 ? i - 1 : -1, i % SIZE < SIZE - 1 ? i + 1 : -1, i - SIZE, i + SIZE].filter(
+      (n) => n >= 0 && n < SIZE * SIZE,
+    );
+  while (stack.length > 0) {
+    const i = stack.pop() ?? 0;
+    for (const n of near(i)) {
+      if (!opaque(n) && !outside.has(n)) {
+        outside.add(n);
+        stack.push(n);
+      }
+    }
+  }
+  const color = (pixels: Uint8ClampedArray, i: number): Rgb => [
+    pixels[i * 4] ?? 0,
+    pixels[i * 4 + 1] ?? 0,
+    pixels[i * 4 + 2] ?? 0,
+  ];
+  const base = palettes.skin[0] ?? [0, 0, 0];
+  const pixels: number[] = [];
+  let contrast = Infinity;
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    if (!opaque(i) || !near(i).some((n) => outside.has(n))) continue;
+    if (probe.groups[i] !== code || under.groups[i] !== head || !skinRole(under.roles[i] ?? 0, i)) {
+      continue;
+    }
+    pixels.push(i);
+    contrast = Math.min(contrast, contrastRatio(color(image, i), base));
   }
   return { pixels, contrast: pixels.length === 0 ? 0 : contrast };
 }

@@ -1422,7 +1422,7 @@
     },
     {
       "file": "retouched/drawn/elder/native-lunettes.png",
-      "sha256": "9b005af3cda90d394399a465f410dda66de1e41946f98efd3f778ea93e4f65f5"
+      "sha256": "68ddcee39d988c056ae65655a6bc6718997dfb488bba5b2a5ef0e50e6da263ec"
     },
     {
       "file": "drawn/woman/wrinkles-legeres.png",
@@ -1562,7 +1562,7 @@
     },
     {
       "file": "retouched/drawn/toddler/native-lunettes.png",
-      "sha256": "6b80b59c7cf1f6ff05c5002525d787c0a0faa6f14d10ffb7fdba51e4d4b5d873"
+      "sha256": "c844a46b336373bb4cc8d3e429d1db300c70f68366bb1f2a6229983bc684ac1c"
     },
     {
       "file": "drawn/toddler/eyelashes.png",
@@ -1598,7 +1598,7 @@
     },
     {
       "file": "retouched/drawn/toddler/native-eyes-etroits.png",
-      "sha256": "ef4bf4ec84e409167c0e98d02c56180eaafc48dbdcdc8a256222afb9abb118c8"
+      "sha256": "9bee9ded9cc1b69793aa1ec1ba1d76b62958226260d2c258f442683f2fc9c6e9"
     },
     {
       "file": "retouched/drawn/toddler/native-eyes-tombants.png",

@@ -21,11 +21,14 @@ import {
   browProblems,
   chevrons,
   components,
+  contrastRatio,
   dataSamples,
   eyeProblems,
+  eyeWhites,
   eyesUnderHair,
   eyesUnderSkin,
   faceHoles,
+  glassesFrame,
   hairRims,
   holesOf,
   islandsOf,
@@ -350,6 +353,80 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
           if (apart < 2) {
             problems.push(
               `${sex} ${skin} : ${shapes[a] ?? ''} et ${shapes[b] ?? ''} à ${String(apart)} pixel`,
+            );
+          }
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('montre le blanc de chaque œil natif, cils et lunettes compris (défaut 1 du tour 5)', () => {
+    // L'œil « etroits » natif du bébé ne gardait sous sa paupière que l'iris et la pupille : un
+    // trait noir sur deux pixels sombres, des yeux qui se lisaient fermés. Chaque œil natif de
+    // chaque gabarit cadré, de chaque forme, garçon et fille, avec ou sans lunettes, montre au
+    // moins un pixel de sclère ou de reflet de chaque côté, dans le calque comme au portrait.
+    const atlas = loadAtlas();
+    const { bases } = loadReference();
+    const problems: string[] = [];
+    let count = 0;
+    for (const [name, rig] of Object.entries(atlas.rigs)) {
+      const frame = rig.frame;
+      if (frame?.eyes === undefined) continue;
+      const base = name === 'toddler' ? bases.toddler : bases.elder;
+      for (const [shape, layer] of Object.entries(frame.eyes)) {
+        const inLayer = [0, 0];
+        atlas.layer(layer).forEach((role, i) => {
+          if (role === 41 || role === 42) inLayer[i % SIZE < SIZE / 2 ? 0 : 1]++;
+        });
+        if (inLayer.includes(0)) problems.push(`${name} ${shape} : calque ${inLayer.join('/')}`);
+        for (const sex of ['female', 'male']) {
+          for (const accessories of [[], ['lunettes']]) {
+            const config = { ...base, sex, eyes: shape, accessories };
+            if (chooseRig(atlas, config) !== name) continue;
+            count++;
+            const probe = probePortrait(atlas, config, palettesOf(config), { freckles: false });
+            const whites = eyeWhites(atlas, probe);
+            if (whites.includes(0)) {
+              problems.push(
+                `${name} ${sex} ${shape} ${accessories.join('')} : ${whites.join('/')}`,
+              );
+            }
+          }
+        }
+      }
+    }
+    expect(count).toBe(30);
+    expect(problems).toEqual([]);
+  });
+
+  it('détache de la peau la plus claire la monture des lunettes natives (défaut 2 du tour 5)', () => {
+    // Le haut des verres des lunettes natives du bébé et du vieux, retracé au premier tour, avait
+    // la teinte du reflet (#d6dedb) : un rapport de 1,02 sur la peau la plus claire, une monture
+    // ouverte en haut ou un trait blanc en double sourcil. Chaque pixel du bord des lunettes posé
+    // sur la peau tranche d'un rapport de 1,5 au moins sur celle-ci, pour chaque forme d'œil.
+    const atlas = loadAtlas();
+    const { bases, palettes } = loadReference();
+    const lightness = (name: string) => {
+      const hex = palettes.skin[name][0];
+      const channel = (k: number) => parseInt(hex.slice(k, k + 2), 16);
+      return contrastRatio([channel(1), channel(3), channel(5)], [0, 0, 0]);
+    };
+    const skin = Object.keys(palettes.skin).sort((a, b) => lightness(b) - lightness(a))[0];
+    expect(skin).toBe('tres_claire');
+    const problems: string[] = [];
+    for (const [rig, sexes] of [
+      ['toddler', ['female', 'male']],
+      ['elder', ['male']],
+    ] as const) {
+      for (const sex of sexes) {
+        for (const eyes of atlas.choices.eyes) {
+          const config = { ...bases[rig], sex, skin, eyes, accessories: ['lunettes'] };
+          expect(chooseRig(atlas, config)).toBe(rig);
+          const { pixels, contrast } = glassesFrame(atlas, config, palettesOf(config));
+          if (pixels.length < 20 || contrast < 1.5) {
+            problems.push(
+              `${rig} ${sex} ${eyes} : ${String(pixels.length)} pixels, ${contrast.toFixed(2)}`,
             );
           }
         }

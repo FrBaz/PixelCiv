@@ -98,7 +98,7 @@ describe('module de l’atlas des portraits (virtual:portrait-atlas)', () => {
   it('a une empreinte et un poids bornés', () => {
     // Change quand un calque change : un calque retouché passe aussi par le registre des écarts.
     expect(sha256(JSON.stringify(module.boxes) + module.pixels)).toBe(
-      'b2d2154c5fe79e4e8574c2d01511d1f5ad71929380aac556f3d77a59374234ce',
+      'fc44b804a7421bc3f2fe2f12de5ac8d1868a425bcb97e208b45c82f51bffbff6',
     );
     const text = portraitModuleSource(root);
     // 186 Ko, 41 Ko compressés par gzip à la construction de cette tâche.
