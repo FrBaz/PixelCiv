@@ -209,6 +209,16 @@ export function checkPortraitSources(sources: Portrait64Sources): string[] {
   return problems;
 }
 
+/**
+ * Ce que l'avis des licences distribué avec le jeu (licenses.txt, que l'écran des crédits reprendra,
+ * IHM-08) dit de l'emploi de Portrait64, comme CREDITS.md : les calques du commit copiés puis
+ * retouchés (assets/portraits/retouched/), et les tracés de Pillow cuits en calques
+ * (assets/portraits/drawn/), recolorés et composés à l'exécution (relecture de 2b.9, problème 9).
+ */
+export function portrait64Use(commit: string): string {
+  return `Le jeu en distribue les calques (commit ${commit}), copiés puis retouchés, et ses tracés de Pillow cuits en calques, recolorés et composés à l'exécution.`;
+}
+
 /** CREDITS.md cite-t-il Portrait64 (son lien) ? */
 export function portraitCredited(root: string, data: Portrait64Data): boolean {
   return readFileSync(join(root, 'CREDITS.md'), 'utf8').includes(data.source.url);

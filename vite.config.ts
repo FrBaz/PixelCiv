@@ -5,7 +5,7 @@ import { decorAtlas } from './tools/decor-atlas.ts';
 import { faunaAtlas } from './tools/fauna-atlas.ts';
 import { humanAtlas, loadHumans } from './tools/human-atlas.ts';
 import { pixelAtlas } from './tools/pixel-atlas.ts';
-import { loadPortrait64, portraitAtlas } from './tools/portrait-atlas.ts';
+import { loadPortrait64, portrait64Use, portraitAtlas } from './tools/portrait-atlas.ts';
 
 // Licences et crédits des paquets et des assets distribués, contrôlés au build (ADR 0008) :
 // le pack des planches des humains (ADR 0016) et Portrait64, le générateur de portraits de
@@ -22,7 +22,7 @@ const licenses = bundleLicenses({
       title: portraits.title,
       author: portraits.author,
       url: portraits.url,
-      use: `Le jeu en distribue les calques (commit ${portraits.commit}), recolorés et composés à l'exécution.`,
+      use: portrait64Use(portraits.commit),
     },
   ],
 });

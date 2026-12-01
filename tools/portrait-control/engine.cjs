@@ -7,9 +7,11 @@
 // - abort : la première requête du bloc portraitEngine-*.js, celle du préchargement au repos, est
 //   coupée, puis la route rétablie. Trois fiches s'ouvrent : aucune autre requête, le fond seul, et
 //   le panneau dit l'échec. La page rechargée, le moteur se charge.
-// - offline : le contexte passe hors ligne dès le monde affiché, avant le préchargement. Aucune
-//   requête, le panneau dit « hors ligne » et trois fiches montrent le fond. Le réseau revenu, le
-//   moteur se charge seul, et la fiche ouverte montre son portrait sans autre appui.
+// - offline : le contexte passe hors ligne dès que le réseau se tait (les fichiers du jeu chargés,
+//   le monde en génération), avant le préchargement. Aucune requête, le panneau dit « hors ligne »
+//   et trois fiches montrent le fond. Le réseau revenu, le moteur se charge seul, et la fiche
+//   ouverte montre son portrait sans autre appui. Passer hors ligne au monde affiché faisait une
+//   course sur PC, où le préchargement part avant que Playwright ne coupe le réseau.
 // - normal : le témoin, moteur chargé au repos et portraits dessinés.
 // Écrit <dossier>/<appareil>-<mode>.json et une capture du portrait de chaque fiche ; sort en
 // erreur si l'attendu manque.
@@ -167,10 +169,11 @@ async function openMember(page, index) {
     if (!ok) failures.push(what);
   };
 
-  await page.goto(address, { waitUntil: 'load' });
-  await page.waitForSelector('.time-date', { timeout: 300000 });
+  // Hors ligne : dès que le réseau se tait, avant que le monde ne s'affiche et ne demande le moteur.
+  await page.goto(address, { waitUntil: mode === 'offline' ? 'networkidle' : 'load' });
   if (mode === 'offline') await context.setOffline(true);
   result.requestsBeforeOffline = requests.length;
+  await page.waitForSelector('.time-date', { timeout: 300000 });
   await openDebug(page);
   // Le préchargement au repos : requestIdleCallback, cinq secondes au plus.
   await sleep(8000);

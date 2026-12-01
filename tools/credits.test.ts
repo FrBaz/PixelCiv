@@ -6,6 +6,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { portrait64Use } from './portrait-atlas';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -137,6 +138,21 @@ describe('crédits des portraits (AST-02, ADR 0023)', () => {
     expect(row).toContain(author);
     expect(row).toContain(url);
     expect(row).toContain('`assets/portraits/`');
+  });
+
+  it('disent, dans l’avis distribué comme dans CREDITS.md, les calques retouchés et les tracés cuits', () => {
+    // Relecture de 2b.9, problème 9 : l'avis de licenses.txt ne parlait que des calques du commit.
+    const { commit } = portrait64.source;
+    const use = portrait64Use(commit);
+    expect(use).toContain(`commit ${commit}`);
+    expect(use).toContain('retouchés');
+    expect(use).toContain('tracés de Pillow cuits en calques');
+    expect(section).toContain('retouchés');
+    expect(section).toContain('tracés de Pillow en calques');
+    // Le build prend cet avis, et non un autre texte.
+    expect(readFileSync(path.join(root, 'vite.config.ts'), 'utf8')).toContain(
+      'use: portrait64Use(portraits.commit)',
+    );
   });
 
   it('n’inventent aucun terme de licence : le dépôt de l’auteur n’en a pas', () => {
