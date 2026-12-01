@@ -1,6 +1,6 @@
 {
   "iris": [],
-  "lunettes": [
+  "glasses": [
     "adult|accessories=lunettes,hairstyle=carre",
     "adult|accessories=lunettes,hairstyle=long",
     "elder|accessories=lunettes,hairstyle=boucle",
@@ -20,8 +20,8 @@
     "youth|accessories=lunettes,hairstyle=long",
     "youth|accessories=lunettes,hairstyle=tresse"
   ],
-  "bords": [],
-  "mèches": [
+  "edges": [],
+  "strands": [
     "adult|scar=joue,wrinkles=marquees",
     "adult|scar=nez,wrinkles=marquees",
     "adult|scar=sourcil,wrinkles=marquees",
@@ -389,8 +389,8 @@
     "elder|hairstyle=court"
   ],
   "fragments": [],
-  "couleurs": [],
-  "trous": [],
-  "peau": [],
-  "îlots": []
+  "colors": [],
+  "holes": [],
+  "skin": [],
+  "islands": []
 }

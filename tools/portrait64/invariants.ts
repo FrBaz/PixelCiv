@@ -125,7 +125,7 @@ export const CLOTHES_HOLE_MAX = 4;
 export const ACCESSORY_GROUPS = ['neck_accessories', 'earrings', 'necklace', 'head_jewels'];
 
 export type Invariant =
-  'iris' | 'lunettes' | 'bords' | 'mèches' | 'fragments' | 'couleurs' | 'trous' | 'peau' | 'îlots';
+  'iris' | 'glasses' | 'edges' | 'strands' | 'fragments' | 'colors' | 'holes' | 'skin' | 'islands';
 
 /** Les échecs d'une configuration : chaque invariant manqué, et ce qui le montre. */
 export type Failures = Partial<Record<Invariant, string>>;
@@ -826,7 +826,7 @@ export function measure(
     }
     if (offFace.length > 0)
       problems.push(`${String(offFace.length)} pixels de verre hors du visage`);
-    if (problems.length > 0) failures.lunettes = problems.join(', ');
+    if (problems.length > 0) failures.glasses = problems.join(', ');
   }
 
   // (c) les cheveux au bord de la toile (gauche, droite, haut).
@@ -836,7 +836,7 @@ export function measure(
     if (isHair(k * SIZE + SIZE - 1)) border++;
     if (k > 0 && k < SIZE - 1 && isHair(k)) border++;
   }
-  if (border > 0) failures.bords = `${String(border)} pixels de cheveux au bord`;
+  if (border > 0) failures.edges = `${String(border)} pixels de cheveux au bord`;
 
   // (d) les mèches avant sur les yeux et leurs paupières, et sur les joues du vieux.
   // L'œil lui-même (contour et rôles 40 à 46), non le contexte de peau que portent ses calques.
@@ -856,7 +856,7 @@ export function measure(
     }
   }
   if (covered > 0 || cheeks > 0 || lashes[0] > 0 !== lashes[1] > 0) {
-    failures['mèches'] =
+    failures.strands =
       `${String(covered)} pixels d'œil et ${String(cheeks)} de joue sous les mèches, ` +
       `cils ${String(lashes[0])}/${String(lashes[1])}`;
   }
@@ -911,7 +911,7 @@ export function measure(
     if (image[i + 3] === 0) continue;
     if (!allowed.has(packRgb(image[i] ?? 0, image[i + 1] ?? 0, image[i + 2] ?? 0))) strays++;
   }
-  if (strays > 0) failures.couleurs = `${String(strays)} pixels hors des palettes`;
+  if (strays > 0) failures.colors = `${String(strays)} pixels hors des palettes`;
 
   // (g) les trous du visage, et l'habit vu dans la barbe (défaut 4 du tour 5).
   const holes = faceHoles(probe);
@@ -920,7 +920,7 @@ export function measure(
     const at = [...holes, ...cloth]
       .slice(0, 4)
       .map((i) => `(${String(i % SIZE)},${String(Math.floor(i / SIZE))})`);
-    failures.trous =
+    failures.holes =
       holes.length > 0
         ? `${String(holes.length)} pixels transparents enclos, ${at.join(' ')}`
         : `${String(cloth.length)} pixels de l'habit dans la barbe, ${at.join(' ')}`;
@@ -928,7 +928,7 @@ export function measure(
 
   // (h) l'encre des yeux sous la peau d'un autre trait.
   const buried = eyesUnderSkin(atlas, probe);
-  if (buried > 0) failures.peau = `${String(buried)} pixels d'œil sous la peau d'un trait`;
+  if (buried > 0) failures.skin = `${String(buried)} pixels d'œil sous la peau d'un trait`;
 
   // (i) les îlots : rien d'opaque hors de la silhouette principale (défauts 19 et 20).
   const islands = islandsOf(probe);
@@ -938,8 +938,7 @@ export function measure(
       .map(
         (part) => `(${String((part[0] ?? 0) % SIZE)},${String(Math.floor((part[0] ?? 0) / SIZE))})`,
       );
-    failures['îlots'] =
-      `${String(islands.length)} îlots de ${islands.map((part) => part.length).join(', ')} pixels, ${at.join(' ')}`;
+    failures.islands = `${String(islands.length)} îlots de ${islands.map((part) => part.length).join(', ')} pixels, ${at.join(' ')}`;
   }
   return failures;
 }

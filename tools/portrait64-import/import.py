@@ -384,7 +384,7 @@ buzz_reference = png_layer(comp.ROOT / 'prototypes/adult/decomposition/layers/20
 SENTINEL = ('#010203', '#040506', '#070809', '#0A0B0C')
 SENT_RGB = [rt._rgb(s) for s in SENTINEL]
 OUT_RGB = rt._rgb(pal.OUTLINE)
-claire = [rt._rgb(s) for s in pal.SKIN['claire']]
+light_skin = [rt._rgb(s) for s in pal.SKIN['claire']]
 original_skin = comp.SKIN
 comp.SKIN = dict(pal.SKIN)
 comp.SKIN['claire'] = SENTINEL
@@ -396,7 +396,7 @@ for slot in range(4):
     drawn_roles[10 + slot] = {'op': 'anchor', 'material': 'skin', 'slot': slot}
 preview = {0: (0, 0, 0), 1: OUT_RGB}
 for slot in range(4):
-    preview[10 + slot] = claire[slot]
+    preview[10 + slot] = light_skin[slot]
 
 
 def role_of(rgb):

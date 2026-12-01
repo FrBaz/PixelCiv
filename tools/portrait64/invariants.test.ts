@@ -57,14 +57,14 @@ import {
 const KNOWN = join(root, 'tools/portrait64/invariants-known.json');
 const INVARIANTS: readonly Invariant[] = [
   'iris',
-  'lunettes',
-  'bords',
-  'mèches',
+  'glasses',
+  'edges',
+  'strands',
   'fragments',
-  'couleurs',
-  'trous',
-  'peau',
-  'îlots',
+  'colors',
+  'holes',
+  'skin',
+  'islands',
 ];
 
 type Known = Record<Invariant, string[]>;
@@ -96,14 +96,14 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
     expect(list.length).toBe(2979);
     const failures: Known = {
       iris: [],
-      lunettes: [],
-      bords: [],
-      mèches: [],
+      glasses: [],
+      edges: [],
+      strands: [],
       fragments: [],
-      couleurs: [],
-      trous: [],
-      peau: [],
-      îlots: [],
+      colors: [],
+      holes: [],
+      skin: [],
+      islands: [],
     };
     const allowed = new Map<string, Set<number>>();
     for (const { key, config } of list) {
@@ -128,9 +128,9 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
       writeFileSync(KNOWN, `${JSON.stringify(failures, null, 2)}\n`);
     }
     const known = JSON.parse(readFileSync(KNOWN, 'utf8')) as Known;
-    expect({ nouveaux: missing(failures, known), corrigés: missing(known, failures) }).toEqual({
-      nouveaux: {},
-      corrigés: {},
+    expect({ added: missing(failures, known), fixed: missing(known, failures) }).toEqual({
+      added: {},
+      fixed: {},
     });
     // Une centaine de secondes seul ; plus, sous la charge de la suite entière.
   }, 300_000);
@@ -564,7 +564,7 @@ describe('invariants des défauts nommés de Portrait64 (requis 4)', () => {
           const config = { ...base, hairstyle, clothing, accessories: [] };
           const palettes = palettesOf(config);
           const failures = measure(atlas, config, palettes, allowedColors(atlas, palettes));
-          const found = (['bords', 'fragments', 'îlots'] as const)
+          const found = (['edges', 'fragments', 'islands'] as const)
             .filter((name) => failures[name] !== undefined)
             .map((name) => `${name} : ${failures[name] ?? ''}`);
           if (hairstyle === rig.defaults.hairstyle && clothing !== rig.defaults.clothing) {
