@@ -169,11 +169,15 @@
   "debug.decorValue": "{objects} objets · {ms} ms · {chunks} blocs en {build} ms",
   "debug.fauna": "Gibier : animaux, dessinés, mise à jour, jour",
   "debug.faunaValue": "{animals} animaux · {drawn} dessinés · {update} ms · {ms} ms par jour",
-  "debug.portraits": "Portraits : moteur, cache, chargement, dernier portrait",
-  "debug.portraitsValue": "{status} · {cached} ({kib} Kio) · {load} ms · {last} ms",
+  "debug.portraits": "Portraits : moteur, cache, chargement, chauffe, dernier portrait",
+  "debug.portraitsValue": "{status} · {cached} ({kib} Kio) · {load} ms · {warmed} en {warm} ms · {last} ms",
   "debug.portraitsCached": {
     "one": "{count} gardé",
     "other": "{count} gardés"
+  },
+  "debug.portraitsWarmed": {
+    "one": "{count} chauffé",
+    "other": "{count} chauffés"
   },
   "debug.portraits.idle": "non chargé",
   "debug.portraits.offline": "hors ligne, en attente du réseau",

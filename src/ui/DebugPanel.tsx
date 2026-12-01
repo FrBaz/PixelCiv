@@ -182,6 +182,8 @@ export function DebugPanel() {
             cached: t('debug.portraitsCached', { count: info.portraits.cached }),
             kib: round(info.portraits.bytes / 1024),
             load: round(info.portraits.loadMs ?? 0, 1),
+            warmed: t('debug.portraitsWarmed', { count: info.portraits.warmed }),
+            warm: round(info.portraits.warmMs, 1),
             last: round(info.portraits.lastMs ?? 0, 2),
           }),
     ],

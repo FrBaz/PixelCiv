@@ -5,10 +5,15 @@
  * Sans sa clé, une règle ne fait rien : l'import fidèle, le registre défait, rend l'image de Python.
  *
  * Fonctions pures sur les calques composés : aucune couleur hors des tables de rôles des données.
+ *
+ * Elles se composent sur le fil principal, pendant le rendu de la fiche (ADR 0024, § 3) : leurs
+ * boucles sur les pixels n'appellent ni fermeture ni méthode de tableau et n'allouent rien par
+ * pixel ; le calque visible de chaque pixel (`owners`) se calcule une fois par règle, en boucle
+ * directe (relecture de 2b.9, problème 5).
  */
 import type { Portrait64Rig } from '../../core/data/portrait64';
 import { entryOf } from './atlas';
-import { alphaOf, inSpans, PIXELS, SIZE } from './canvas';
+import { inSpans, PIXELS, SIZE } from './canvas';
 import type { Layer, PortraitAtlas } from './types';
 
 /** Nom du calque des trous bouchés, que le perfectionnement ajoute. */
@@ -36,6 +41,28 @@ export function rolesKept(atlas: PortraitAtlas): ReadonlySet<string> {
 }
 
 /**
+ * Les rôles d'une table (0 à 255) qui tombent dans ces plages : 1 dedans. Une recherche par pixel
+ * au lieu d'un parcours des plages.
+ */
+function spanTable(spans: readonly (readonly [number, number])[]): Uint8Array {
+  const table = new Uint8Array(256);
+  for (let role = 0; role < 256; role++) if (inSpans(role, spans)) table[role] = 1;
+  return table;
+}
+
+/** Les rôles d'encre (ni transparent, ni de la peau) : 1 pour chacun. */
+function inkTable(atlas: PortraitAtlas): Uint8Array {
+  const table = spanTable(atlas.roles.skin);
+  for (let role = 0; role < 256; role++) table[role] = role !== 0 && table[role] === 0 ? 1 : 0;
+  return table;
+}
+
+/** Les pixels opaques d'un calque marqués à 1 dans le masque (l'alpha est binaire). */
+function markOpaque(mask: Uint8Array, image: Uint32Array): void {
+  for (let i = 0; i < PIXELS; i++) if ((image[i] ?? 0) >>> 24 !== 0) mask[i] = 1;
+}
+
+/**
  * La silhouette des calques déjà posés des groupes donnés, élargie de `grow` pixels (huit
  * voisins) : 1 dedans, 0 dehors.
  */
@@ -45,22 +72,22 @@ export function silhouette(
   grow: number,
 ): Uint8Array {
   let mask = new Uint8Array(PIXELS);
-  for (const { group, image } of layers) {
-    if (!groups.includes(group)) continue;
-    for (let i = 0; i < PIXELS; i++) if (alphaOf(image[i] ?? 0) !== 0) mask[i] = 1;
-  }
+  for (const { group, image } of layers) if (groups.includes(group)) markOpaque(mask, image);
   for (let step = 0; step < grow; step++) {
     const next = mask.slice();
-    for (let i = 0; i < PIXELS; i++) {
-      if (mask[i] === 1) continue;
-      const x = i % SIZE;
-      for (let dy = -1; dy <= 1 && next[i] === 0; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          const j = i + dy * SIZE + dx;
-          const nx = x + dx;
-          if (nx >= 0 && nx < SIZE && j >= 0 && j < PIXELS && mask[j] === 1) {
-            next[i] = 1;
-            break;
+    for (let y = 0; y < SIZE; y++) {
+      const top = y > 0 ? y - 1 : y;
+      const bottom = y < SIZE - 1 ? y + 1 : y;
+      for (let x = 0; x < SIZE; x++) {
+        if (mask[y * SIZE + x] === 1) continue;
+        const left = x > 0 ? x - 1 : x;
+        const right = x < SIZE - 1 ? x + 1 : x;
+        search: for (let ny = top; ny <= bottom; ny++) {
+          for (let nx = left; nx <= right; nx++) {
+            if (mask[ny * SIZE + nx] === 1) {
+              next[y * SIZE + x] = 1;
+              break search;
+            }
           }
         }
       }
@@ -118,16 +145,20 @@ export function beardSkinClip(
 ): Layer[] {
   const rule = atlas.beardSkinClip;
   if (rule === undefined || !rig.beardWarp) return [...layers];
+  const skin = spanTable(atlas.roles.skin);
   const candidates = new Uint8Array(PIXELS);
-  layers.forEach((layer, index) => {
-    const roles = layer.roles;
-    if (!rule.groups.includes(layer.group) || roles === undefined) return;
-    for (let i = 0; i < PIXELS; i++) {
-      if (alphaOf(layer.image[i] ?? 0) === 0 || !inSpans(roles[i] ?? 0, atlas.roles.skin)) continue;
-      if (layers.slice(0, index).some((below) => alphaOf(below.image[i] ?? 0) !== 0)) continue;
-      candidates[i] = 1;
+  // Les pixels que porte déjà un calque d'en dessous, calque après calque.
+  const below = new Uint8Array(PIXELS);
+  for (const layer of layers) {
+    const { image, roles } = layer;
+    if (rule.groups.includes(layer.group) && roles !== undefined) {
+      for (let i = 0; i < PIXELS; i++) {
+        if ((image[i] ?? 0) >>> 24 === 0 || skin[roles[i] ?? 0] === 0 || below[i] === 1) continue;
+        candidates[i] = 1;
+      }
     }
-  });
+    markOpaque(below, image);
+  }
   if (!candidates.includes(1)) return [...layers];
   const reached = outsideOf(owners(layers), candidates);
   const removed = new Uint8Array(PIXELS);
@@ -177,10 +208,6 @@ export function beardSkinClip(
   });
 }
 
-/** Un rôle d'encre : ni transparent, ni de la peau. */
-const isInk = (atlas: PortraitAtlas, role: number) =>
-  role !== 0 && !inSpans(role, atlas.roles.skin);
-
 /**
  * La peau qui cède à l'encre (défaut 3 du premier tour) : un calque d'un groupe de
  * `groups.yieldsTo` ne pose pas ses rôles de peau là où un calque déjà posé des groupes nommés a
@@ -190,6 +217,8 @@ const isInk = (atlas: PortraitAtlas, role: number) =>
 export function yieldTo(atlas: PortraitAtlas, layers: readonly Layer[]): Layer[] {
   const rule = atlas.groups.yieldsTo;
   if (rule === undefined) return [...layers];
+  const inks = inkTable(atlas);
+  const skin = spanTable(atlas.roles.skin);
   const out: Layer[] = [];
   for (const layer of layers) {
     const over = entryOf(rule, layer.group);
@@ -200,14 +229,14 @@ export function yieldTo(atlas: PortraitAtlas, layers: readonly Layer[]): Layer[]
     }
     const ink = new Uint8Array(PIXELS);
     for (const below of out) {
-      if (!over.includes(below.group) || below.roles === undefined) continue;
-      for (let i = 0; i < PIXELS; i++) if (isInk(atlas, below.roles[i] ?? 0)) ink[i] = 1;
+      const under = below.roles;
+      if (!over.includes(below.group) || under === undefined) continue;
+      for (let i = 0; i < PIXELS; i++) if (inks[under[i] ?? 0] === 1) ink[i] = 1;
     }
     const image = layer.image.slice();
     const kept = roles.slice();
     for (let i = 0; i < PIXELS; i++) {
-      const role = kept[i] ?? 0;
-      if (ink[i] === 1 && role !== 0 && inSpans(role, atlas.roles.skin)) {
+      if (ink[i] === 1 && skin[kept[i] ?? 0] === 1) {
         image[i] = 0;
         kept[i] = 0;
       }
@@ -227,29 +256,23 @@ export function yieldTo(atlas: PortraitAtlas, layers: readonly Layer[]): Layer[]
 export function eyesOverHair(atlas: PortraitAtlas, layers: readonly Layer[]): Layer[] {
   const rule = atlas.eyesOverHair;
   if (rule === undefined) return [...layers];
-  let last = -1;
-  layers.forEach((layer, index) => {
-    if (rule.over.includes(layer.group)) last = index;
-  });
+  const isOver = layers.map((layer) => rule.over.includes(layer.group));
+  const last = isOver.lastIndexOf(true);
   if (last < 0) return [...layers];
+  const isEyes = layers.map((layer) => rule.groups.includes(layer.group));
+  const inks = inkTable(atlas);
+  const owner = owners(layers);
   const image = new Uint32Array(PIXELS);
   let any = false;
   for (let i = 0; i < PIXELS; i++) {
-    let top = -1;
-    for (let k = layers.length - 1; k >= 0; k--) {
-      if (alphaOf(layers[k]?.image[i] ?? 0) !== 0) {
-        top = k;
-        break;
-      }
-    }
-    const covering = top < 0 ? undefined : layers[top];
-    if (covering === undefined || !rule.over.includes(covering.group)) continue;
+    const top = owner[i] ?? -1;
+    if (top < 0 || !isOver[top]) continue;
     // Le calque visible sans la mèche.
-    const below = layers
-      .slice(0, top)
-      .findLast((layer) => !rule.over.includes(layer.group) && alphaOf(layer.image[i] ?? 0) !== 0);
-    if (below === undefined || !rule.groups.includes(below.group)) continue;
-    if (!isInk(atlas, below.roles?.[i] ?? 0)) continue;
+    let k = top - 1;
+    while (k >= 0 && (isOver[k] || (layers[k]?.image[i] ?? 0) >>> 24 === 0)) k--;
+    if (k < 0 || !isEyes[k]) continue;
+    const below = layers[k];
+    if (inks[below.roles?.[i] ?? 0] !== 1) continue;
     image[i] = below.image[i] ?? 0;
     any = true;
   }
@@ -271,35 +294,38 @@ export interface HairContext {
   readonly mouthRow: number;
 }
 
-/** Les composantes à huit voisins des pixels marqués (1) d'un masque, en ordre de la toile. */
-function components8(mask: Uint8Array): number[][] {
-  const seen = new Uint8Array(PIXELS);
+/**
+ * Les composantes à huit voisins des pixels marqués (1) d'un masque, numérotées dans l'ordre de la
+ * toile : le numéro de chaque pixel (-1 hors du masque) et, pour chacune, la rangée de son premier
+ * pixel, la plus haute.
+ */
+function components8(mask: Uint8Array): { readonly label: Int16Array; readonly tops: number[] } {
+  const label = new Int16Array(PIXELS).fill(-1);
   const stack = new Int32Array(PIXELS);
-  const result: number[][] = [];
+  const tops: number[] = [];
   for (let start = 0; start < PIXELS; start++) {
-    if (mask[start] !== 1 || seen[start] === 1) continue;
-    const part: number[] = [];
+    if (mask[start] !== 1 || label[start] !== -1) continue;
+    const id = tops.length;
+    tops.push(Math.floor(start / SIZE));
     let top = 0;
     stack[top++] = start;
-    seen[start] = 1;
+    label[start] = id;
     while (top > 0) {
       const i = stack[--top] ?? 0;
-      part.push(i);
       const x = i % SIZE;
       for (let dy = -SIZE; dy <= SIZE; dy += SIZE) {
         for (let dx = -1; dx <= 1; dx++) {
           const j = i + dy + dx;
           const nx = x + dx;
           if (nx < 0 || nx >= SIZE || j < 0 || j >= PIXELS) continue;
-          if (mask[j] !== 1 || seen[j] === 1) continue;
-          seen[j] = 1;
+          if (mask[j] !== 1 || label[j] !== -1) continue;
+          label[j] = id;
           stack[top++] = j;
         }
       }
     }
-    result.push(part);
   }
-  return result;
+  return { label, tops };
 }
 
 /**
@@ -323,7 +349,7 @@ export function hairCleanup(
   if (rule === undefined || context.scanline) return [...layers];
   // Les composantes telles qu'elles seraient sans les accessoires (tour 3) : une boucle d'oreille
   // posée sur une mèche la coupait en deux, et le morceau détaché s'effaçait.
-  const owner = owners(withoutGroups(layers, rule.ignore));
+  const owner = owners(layers, rule.ignore);
   const isHair = layers.map((layer) => rule.hair.includes(layer.group));
   const isLinked = layers.map(
     (layer, index) => (isHair[index] ?? false) || rule.joins.includes(layer.group),
@@ -341,35 +367,45 @@ export function hairCleanup(
     if (isLinked[index] ?? false) linked[i] = 1;
   }
   if (count === 0) return [...layers];
-  const parts = components8(linked).map((part) => ({
-    part,
-    hair: part.filter((i) => hair[i] === 1),
-  }));
-  // La masse principale : la composante qui a le plus de cheveux.
-  const main = parts.reduce((best, item) => (item.hair.length > best.hair.length ? item : best));
-  const removed = new Uint8Array(PIXELS);
+  const { label, tops } = components8(linked);
+  // La taille de chaque composante, et ses pixels de cheveux.
+  const sizes = new Int32Array(tops.length);
+  const hairs = new Int32Array(tops.length);
+  for (let i = 0; i < PIXELS; i++) {
+    const id = label[i] ?? -1;
+    if (id < 0) continue;
+    sizes[id]++;
+    if (hair[i] === 1) hairs[id]++;
+  }
+  // La masse principale : la composante qui a le plus de cheveux, la première à égalité.
+  let main = 0;
+  for (let id = 1; id < tops.length; id++) if (hairs[id] > hairs[main]) main = id;
+  const gone = new Uint8Array(tops.length);
   let any = false;
-  for (const item of parts) {
-    if (item === main || item.hair.length === 0) continue;
-    const top = Math.min(...item.part.map((i) => Math.floor(i / SIZE)));
-    const small = item.part.length < rule.minSize;
+  for (let id = 0; id < tops.length; id++) {
+    const top = tops[id] ?? 0;
+    const size = sizes[id];
+    const count = hairs[id];
+    if (id === main || count === 0) continue;
+    const small = size < rule.minSize;
     // La taille des cheveux de la composante, non celle de la barbe qui la relie.
-    const belowEyes =
-      !context.sameHair && top > context.eyeRow && item.hair.length <= rule.belowEyes.maxSize;
+    const belowEyes = !context.sameHair && top > context.eyeRow && count <= rule.belowEyes.maxSize;
     const foreign =
       context.sameHair &&
       !context.sameClothes &&
-      item.part.length <= rule.foreignClothes.maxSize &&
+      size <= rule.foreignClothes.maxSize &&
       top > context.mouthRow;
     if (!small && !belowEyes && !foreign) continue;
-    for (const i of item.hair) removed[i] = 1;
+    gone[id] = 1;
     any = true;
   }
   if (!any) return [...layers];
   return layers.map((layer) => {
     if (!rule.hair.includes(layer.group)) return layer;
     const image = layer.image.slice();
-    for (let i = 0; i < PIXELS; i++) if (removed[i] === 1) image[i] = 0;
+    for (let i = 0; i < PIXELS; i++) {
+      if (hair[i] === 1 && gone[label[i] ?? 0] === 1) image[i] = 0;
+    }
     return { ...layer, image };
   });
 }
@@ -405,33 +441,39 @@ export function skinInHair(atlas: PortraitAtlas, layers: readonly Layer[]): Laye
   });
   if (top < 0) return [...layers];
   const owner = owners(layers);
-  const groupAt = (i: number): string | undefined => {
-    const index = owner[i] ?? -1;
-    return index < 0 ? undefined : layers[index]?.group;
+  const isSkin = layers.map((layer) => rule.groups.includes(layer.group));
+  const isHair = layers.map((layer) => rule.hair.includes(layer.group));
+  /** Le pixel est-il un cheveu visible ? */
+  const hairAt = (j: number) => {
+    const index = owner[j] ?? -1;
+    return index >= 0 && isHair[index];
   };
   const changes: [number, number][] = [];
   for (let i = 0; i < PIXELS; i++) {
     const index = owner[i] ?? -1;
-    const group = groupAt(i);
-    if (index < 0 || index > top || group === undefined || !rule.groups.includes(group)) continue;
+    if (index < 0 || index > top || !isSkin[index]) continue;
     const x = i % SIZE;
     if (x === 0 || x === SIZE - 1 || i < SIZE || i >= PIXELS - SIZE) continue;
+    const enclosed =
+      hairAt(i - SIZE - 1) &&
+      hairAt(i - SIZE) &&
+      hairAt(i - SIZE + 1) &&
+      hairAt(i - 1) &&
+      hairAt(i + 1) &&
+      hairAt(i + SIZE - 1) &&
+      hairAt(i + SIZE) &&
+      hairAt(i + SIZE + 1);
+    if (!enclosed) continue;
+    // Les couleurs des voisins, dans l'ordre de la toile.
     const counts = new Map<number, number>();
-    let enclosed = true;
-    for (let dy = -SIZE; dy <= SIZE && enclosed; dy += SIZE) {
+    for (let dy = -SIZE; dy <= SIZE; dy += SIZE) {
       for (let dx = -1; dx <= 1; dx++) {
         if (dx === 0 && dy === 0) continue;
         const j = i + dy + dx;
-        const neighbour = groupAt(j);
-        if (neighbour === undefined || !rule.hair.includes(neighbour)) {
-          enclosed = false;
-          break;
-        }
         const colour = layers[owner[j] ?? 0]?.image[j] ?? 0;
         counts.set(colour, (counts.get(colour) ?? 0) + 1);
       }
     }
-    if (!enclosed) continue;
     let best = 0;
     let most = 0;
     for (const [colour, count] of counts) {
@@ -451,26 +493,32 @@ export function skinInHair(atlas: PortraitAtlas, layers: readonly Layer[]): Laye
   });
 }
 
-/** Les quatre voisins d'un pixel dans la toile. */
-function neighbours(i: number): number[] {
+/**
+ * Les quatre voisins d'un pixel dans la toile, à gauche, à droite, au-dessus, au-dessous, écrits
+ * dans `out` ; leur nombre.
+ */
+function neighbours(i: number, out: Int32Array): number {
   const x = i % SIZE;
-  const out: number[] = [];
-  if (x > 0) out.push(i - 1);
-  if (x < SIZE - 1) out.push(i + 1);
-  if (i >= SIZE) out.push(i - SIZE);
-  if (i < PIXELS - SIZE) out.push(i + SIZE);
-  return out;
+  let count = 0;
+  if (x > 0) out[count++] = i - 1;
+  if (x < SIZE - 1) out[count++] = i + 1;
+  if (i >= SIZE) out[count++] = i - SIZE;
+  if (i < PIXELS - SIZE) out[count++] = i + SIZE;
+  return count;
 }
 
 /**
  * Le groupe du calque qui pose chaque pixel visible, -1 où le portrait est transparent : son rang
- * dans `layers`.
+ * dans `layers`. Les calques des groupes de `skip` ne comptent pas (les rangs ne changent pas),
+ * comme si leurs images étaient vides (`withoutGroups`).
  */
-export function owners(layers: readonly Layer[]): Int16Array {
+export function owners(layers: readonly Layer[], skip?: readonly string[]): Int16Array {
   const owner = new Int16Array(PIXELS).fill(-1);
-  layers.forEach(({ image }, index) => {
-    for (let i = 0; i < PIXELS; i++) if (alphaOf(image[i] ?? 0) !== 0) owner[i] = index;
-  });
+  for (let index = 0; index < layers.length; index++) {
+    const { group, image } = layers[index];
+    if (skip?.includes(group) === true) continue;
+    for (let i = 0; i < PIXELS; i++) if ((image[i] ?? 0) >>> 24 !== 0) owner[i] = index;
+  }
   return owner;
 }
 
@@ -492,23 +540,30 @@ export function interiorOf(roles: Uint8Array): Uint8Array {
  * ou par ceux que `through` marque (1).
  */
 function outsideOf(owner: Int16Array, through: Uint8Array | null = null): Uint8Array {
+  const open = new Uint8Array(PIXELS);
+  for (let i = 0; i < PIXELS; i++) {
+    if ((owner[i] ?? 0) < 0 || (through !== null && through[i] === 1)) open[i] = 1;
+  }
   const outside = new Uint8Array(PIXELS);
-  const open = (i: number) => (owner[i] ?? 0) < 0 || through?.[i] === 1;
-  const stack: number[] = [];
-  for (let k = 0; k < SIZE; k++) {
-    for (const i of [k, (SIZE - 1) * SIZE + k, k * SIZE, k * SIZE + SIZE - 1]) {
-      if (open(i) && outside[i] === 0) {
-        outside[i] = 1;
-        stack.push(i);
-      }
+  const stack = new Int32Array(PIXELS);
+  let top = 0;
+  for (let i = 0; i < PIXELS; i++) {
+    const x = i % SIZE;
+    const edge = x === 0 || x === SIZE - 1 || i < SIZE || i >= PIXELS - SIZE;
+    if (edge && open[i] === 1) {
+      outside[i] = 1;
+      stack[top++] = i;
     }
   }
-  while (stack.length > 0) {
-    const i = stack.pop() ?? 0;
-    for (const j of neighbours(i)) {
-      if (open(j) && outside[j] === 0) {
+  const around = new Int32Array(4);
+  while (top > 0) {
+    const i = stack[--top] ?? 0;
+    const count = neighbours(i, around);
+    for (let n = 0; n < count; n++) {
+      const j = around[n] ?? 0;
+      if (open[j] === 1 && outside[j] === 0) {
         outside[j] = 1;
-        stack.push(j);
+        stack[top++] = j;
       }
     }
   }
@@ -534,6 +589,7 @@ function holesOf(
   const outside = outsideOf(owner);
   const holes: { pixels: number[]; around: Set<string> }[] = [];
   const done = new Uint8Array(PIXELS);
+  const next = new Int32Array(4);
   for (let start = 0; start < PIXELS; start++) {
     if ((owner[start] ?? 0) >= 0 || outside[start] !== 0 || done[start] !== 0) continue;
     const pixels: number[] = [];
@@ -543,7 +599,9 @@ function holesOf(
     while (todo.length > 0) {
       const i = todo.pop() ?? 0;
       pixels.push(i);
-      for (const j of neighbours(i)) {
+      const count = neighbours(i, next);
+      for (let n = 0; n < count; n++) {
+        const j = next[n] ?? 0;
         const index = owner[j] ?? -1;
         if (index >= 0) around.add(layers[index]?.group ?? '');
         else if (done[j] === 0) {
@@ -621,7 +679,7 @@ export function holeFill(
   const underChin = (size: number, groups: readonly string[]) =>
     (rule.chin ?? []).some((chin) => matches(chin, size, chin.maxSize, groups));
   const shown = withoutGroups(layers, rule.ignore);
-  const owner = owners(shown);
+  const owner = owners(layers, rule.ignore);
   for (const { pixels, around } of holesOf(shown, owner)) {
     const groups = [...around];
     const face = inFace(pixels.length, groups) || underChin(pixels.length, groups);
@@ -653,7 +711,7 @@ export function holeFill(
       let index = owner[i] ?? -1;
       if (index < 0 || !through(index)) continue;
       do index--;
-      while (index >= 0 && (through(index) || alphaOf(shown[index]?.image[i] ?? 0) === 0));
+      while (index >= 0 && (through(index) || (shown[index]?.image[i] ?? 0) >>> 24 === 0));
       bare[i] = index;
     }
     for (const { pixels, around } of holesOf(shown, bare)) {

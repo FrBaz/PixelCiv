@@ -4,7 +4,9 @@
  * un import() dynamique, et le cache des derniers portraits.
  *
  * - Chargement : au repos, une fois le monde affiché (preloadWhenIdle, requis 5 de la critique),
- *   ou à la première fiche qui le demande. Hors ligne (navigator.onLine faux), rien ne se demande :
+ *   ou à la première fiche qui le demande. Puis la chauffe (relecture 2b.9, problème 5) : les
+ *   portraits du moteur (engine.warmUp), un par tâche de repos, composés et jetés, pour que le
+ *   premier portrait d'une fiche ne paie pas le code froid. Hors ligne (navigator.onLine faux), rien ne se demande :
  *   le préchargement attend le retour du réseau, et la fiche suivante redemande. Un échec, lui, est
  *   acquis pour la session (relecture 2b.9, problème 1) : le navigateur garde l'échec d'un module
  *   dans sa table des modules, et redemander le même URL haché échoue aussitôt, sans requête ; un
@@ -52,6 +54,9 @@ export interface PortraitStats {
   /** Durée du chargement (import, puis dépliage de l'atlas), et du dernier portrait composé. */
   readonly loadMs: number | undefined;
   readonly lastMs: number | undefined;
+  /** Portraits de la chauffe composés, et leur durée totale. */
+  readonly warmed: number;
+  readonly warmMs: number;
 }
 
 /** Ce que rend l'import() du moteur. */
@@ -80,22 +85,27 @@ export class PortraitStore {
   private hits = 0;
   private loadMs: number | undefined;
   private lastMs: number | undefined;
+  private warmed = 0;
+  private warmMs = 0;
 
   private readonly load: () => Promise<PortraitEngineModule>;
   readonly capacity: number;
   private readonly now: () => number;
   private readonly online: () => boolean;
+  private readonly idle: (task: () => void) => void;
 
   constructor(
     load: () => Promise<PortraitEngineModule> = () => import('./portraitEngine'),
     capacity = PORTRAIT_CACHE_SIZE,
     now: () => number = () => performance.now(),
     online: () => boolean = isOnline,
+    idle: (task: () => void) => void = whenIdle,
   ) {
     this.load = load;
     this.capacity = capacity;
     this.now = now;
     this.online = online;
+    this.idle = idle;
   }
 
   get status(): PortraitStatus {
@@ -120,8 +130,10 @@ export class PortraitStore {
     const pending = Promise.resolve()
       .then(() => this.load())
       .then((module) => {
-        this.engine = module.createPortraitEngine();
+        const engine = module.createPortraitEngine();
+        this.engine = engine;
         this.loadMs = this.now() - start;
+        this.warm(engine, 0);
       });
     this.pending = pending;
     pending.then(
@@ -185,7 +197,30 @@ export class PortraitStore {
       hits: this.hits,
       loadMs: this.loadMs,
       lastMs: this.lastMs,
+      warmed: this.warmed,
+      warmMs: this.warmMs,
     };
+  }
+
+  /**
+   * La chauffe, à partir du portrait `index` du moteur : chacun dans sa tâche de repos, composé
+   * puis jeté, sans toucher au cache ni aux comptes des fiches. Une fiche ouverte entre deux
+   * tâches compose son portrait aussitôt.
+   */
+  private warm(engine: PortraitEngine, index: number): void {
+    const item = engine.warmUp.at(index);
+    if (item === undefined) return;
+    this.idle(() => {
+      const start = this.now();
+      try {
+        engine.compose(item.config, item.palettes);
+      } catch {
+        // Une chauffe qui échoue ne chauffe pas : rien d'autre à faire.
+      }
+      this.warmMs += this.now() - start;
+      this.warmed++;
+      this.warm(engine, index + 1);
+    });
   }
 }
 
@@ -198,6 +233,15 @@ export const portraits = new PortraitStore();
  */
 function isOnline(): boolean {
   return typeof navigator === 'undefined' || (navigator.onLine as boolean | undefined) !== false;
+}
+
+/**
+ * Une tâche au repos : requestIdleCallback, cinq secondes au plus, ou une seconde sans lui. Une
+ * chauffe tient dans une tâche, qui peut déborder la période de repos : elle ne se coupe pas.
+ */
+function whenIdle(task: () => void): void {
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(task, { timeout: 5000 });
+  else setTimeout(task, 1000);
 }
 
 function toError(failure: unknown): Error {
@@ -218,8 +262,7 @@ export function preloadWhenIdle(store: PortraitStore = portraits): void {
     store.request().catch(() => undefined);
   };
   function schedule() {
-    if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 5000 });
-    else setTimeout(run, 1000);
+    whenIdle(run);
   }
   schedule();
 }

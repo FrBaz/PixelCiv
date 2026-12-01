@@ -1,7 +1,7 @@
 // Les portraits des individus (tâche 2b.9, ADR 0024, § 3) : le moteur chargé à la demande, dont
-// l'échec est acquis pour la session et qui attend le réseau hors ligne, le cache borné des derniers
-// portraits, sa clé tirée de la configuration, et l'empreinte de tous les portraits d'une partie de
-// référence.
+// l'échec est acquis pour la session et qui attend le réseau hors ligne, chauffé au repos, le cache
+// borné des derniers portraits, sa clé tirée de la configuration, et l'empreinte de tous les
+// portraits d'une partie de référence.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Fingerprint } from '../core/hash';
 import type { PersonView } from '../core/protocol';
@@ -54,8 +54,11 @@ function everyone(state: ReturnType<typeof referenceGame>): PersonView[] {
   return views;
 }
 
-/** Un moteur factice : la clé et l'image d'une configuration, et le compte des compositions. */
-function fakeEngine() {
+/**
+ * Un moteur factice : la clé et l'image d'une configuration, le compte des compositions, et les
+ * portraits de sa chauffe (`warmUp`, aucun par défaut).
+ */
+function fakeEngine(warmUp: PortraitEngine['warmUp'] = []) {
   let composed = 0;
   const engine: PortraitEngine = {
     atlas: undefined as never,
@@ -64,6 +67,7 @@ function fakeEngine() {
       composed++;
       return new Uint8ClampedArray(PORTRAIT_BYTES);
     },
+    warmUp,
   };
   return { engine, composed: () => composed };
 }
@@ -180,6 +184,47 @@ describe('moteur des portraits : chargé à la demande (ADR 0024, § 3)', () => 
     await store.request();
     expect(calls).toBe(1);
     expect(store.status).toBe('ready');
+  });
+});
+
+describe('chauffe du moteur au repos (relecture 2b.9, problème 5)', () => {
+  it('compose chaque portrait de la chauffe, un par tâche de repos, hors du cache et des comptes', async () => {
+    const look = portraitLook(sample, content);
+    if (look === undefined) throw new Error('fiche sans portrait');
+    const fake = fakeEngine([look, look, look]);
+    const idle: (() => void)[] = [];
+    let clock = 0;
+    const store = new PortraitStore(
+      () => Promise.resolve({ createPortraitEngine: () => fake.engine }),
+      PORTRAIT_CACHE_SIZE,
+      () => (clock += 5),
+      () => true,
+      (task) => idle.push(task),
+    );
+    expect(idle).toHaveLength(0);
+    await store.request();
+    // Rien n'est composé pendant le chargement : la chauffe attend le repos.
+    expect(fake.composed()).toBe(0);
+    expect(idle).toHaveLength(1);
+    idle.shift()?.();
+    expect(fake.composed()).toBe(1);
+    expect(idle).toHaveLength(1);
+    // Une fiche ouverte entre deux tâches compose son portrait aussitôt.
+    expect(store.portraitOf(sample, content).status).toBe('ready');
+    expect(fake.composed()).toBe(2);
+    idle.shift()?.();
+    idle.shift()?.();
+    expect(idle).toHaveLength(0);
+    expect(fake.composed()).toBe(4);
+    expect(store.stats()).toMatchObject({ warmed: 3, warmMs: 15, cached: 1, composed: 1, hits: 0 });
+  });
+
+  it('le vrai moteur a sa chauffe, que le compositeur compose sans erreur', () => {
+    const engine = createPortraitEngine();
+    expect(engine.warmUp.length).toBeGreaterThan(0);
+    for (const { config, palettes } of engine.warmUp) {
+      expect(engine.compose(config, palettes)).toHaveLength(PORTRAIT_BYTES);
+    }
   });
 });
 
