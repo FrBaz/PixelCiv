@@ -6,6 +6,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { portrait64Use } from './portrait-atlas';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -117,5 +118,61 @@ describe('crédits du pack de sprites (AST-02, ADR 0016)', () => {
     expect(row).toContain(humans.credit.url);
     expect(row).toContain('vérifiée par l’auteur du jeu le 15 novembre 2026'.replace('’', "'"));
     expect(row).toContain('`sprites/humans/skin/`');
+  });
+});
+
+describe('crédits des portraits (AST-02, ADR 0023)', () => {
+  const credits = readFileSync(path.join(root, 'CREDITS.md'), 'utf8');
+  const section = credits.split('\n## Portraits\n')[1]?.split('\n## ')[0] ?? '';
+  const portrait64 = JSON.parse(readFileSync(path.join(root, 'data/portrait64.json'), 'utf8')) as {
+    source: { title: string; author: string; url: string; commit: string };
+  };
+
+  it('nomment Portrait64, son auteur, son dépôt et son commit, dès son intégration', () => {
+    expect(section.startsWith('\nIntégré')).toBe(true);
+    const { title, author, url, commit } = portrait64.source;
+    for (const value of [title, author, url, commit]) expect(section).toContain(value);
+    // La ligne du tableau : titre, auteur, lien, licence, emplacement des calques.
+    const row = section.split('\n').find((line) => line.startsWith(`| ${title}`));
+    expect(row).toBeDefined();
+    expect(row).toContain(author);
+    expect(row).toContain(url);
+    expect(row).toContain('`assets/portraits/`');
+  });
+
+  it('disent, dans l’avis distribué comme dans CREDITS.md, les calques retouchés et les tracés cuits', () => {
+    // Relecture de 2b.9, problème 9 : l'avis de licenses.txt ne parlait que des calques du commit.
+    const { commit } = portrait64.source;
+    const use = portrait64Use(commit);
+    expect(use).toContain(`commit ${commit}`);
+    expect(use).toContain('retouchés');
+    expect(use).toContain('tracés de Pillow cuits en calques');
+    expect(section).toContain('retouchés');
+    expect(section).toContain('tracés de Pillow en calques');
+    // Le build prend cet avis, et non un autre texte.
+    expect(readFileSync(path.join(root, 'vite.config.ts'), 'utf8')).toContain(
+      'use: portrait64Use(portraits.commit)',
+    );
+  });
+
+  it('n’inventent aucun terme de licence : le dépôt de l’auteur n’en a pas', () => {
+    const row = section.split('\n').find((line) => line.startsWith(`| ${portrait64.source.title}`));
+    const licence = row?.split('|')[4]?.trim();
+    expect(licence).toBe("dépôt de l'auteur du jeu, sans fichier de licence");
+    expect(section).not.toMatch(
+      /\b(MIT|Apache|GPL|LGPL|BSD|ISC|MPL|CC[- ]?BY|CC0|Creative Commons|Unlicense)\b|domaine public|licence libre/i,
+    );
+    expect(section).toContain('aucun terme n’est ajouté'.replace('’', "'"));
+  });
+
+  it('sont vérifiés par chaque build du jeu, qui construit l’atlas des portraits (ADR 0024)', () => {
+    // Le jeu charge le moteur des portraits par un import() dynamique, et le moteur importe le
+    // module de l'atlas : le build construit donc ce module, qui refuse de se construire sans le
+    // lien de Portrait64 dans CREDITS.md (tools/portrait-atlas.ts, vérifié par son test).
+    const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
+    expect(read('src/render/portraits.ts')).toContain("import('./portraitEngine')");
+    expect(read('src/render/portraitEngine.ts')).toMatch(/from 'virtual:portrait-atlas';/);
+    expect(read('src/app/main.ts')).toMatch(/from '\.\.\/render\/portraits';/);
+    expect(section).toContain('fiche');
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import altitudeLevelsJson from '../../../data/altitude-levels.json';
 import biomesJson from '../../../data/biomes.json';
+import portrait64Raw from '../../../data/portrait64.json?raw';
 import seasonsJson from '../../../data/seasons.json';
 import fr from '../../i18n/fr.json';
 import { catalogOf, DataError, loadCatalog } from './catalog';
@@ -21,6 +22,8 @@ import {
   MAX_ACTIVITIES,
 } from './activities';
 import { DecorSchema, FloraLookSchema } from './decor';
+import { MAX_RECIPE_DEPTH, Portrait64Schema, type Recipe } from './portrait64';
+import { PortraitsSchema, type Portraits } from './portraits';
 import {
   FaunaFileSchema,
   FaunaListSchema,
@@ -32,11 +35,9 @@ import {
 } from './fauna';
 import {
   AppearanceSchema,
-  FACE_BOUNDS,
   GeneticsSchema,
   geneRoles,
   NomadsSchema,
-  NOSE_BOUNDS,
   SpeciesSchema,
   type Nomads,
 } from './people';
@@ -484,80 +485,29 @@ describe('rôles des gènes et formes des allèles (D-6, A-10, W-12)', () => {
     expect(problems(unknown).at(0)).toMatch(/^loci\.0\.role : /);
   });
 
-  it('refuse un allèle de visage ou de nez sans forme, et des cheveux colorés hors de leurs rampes', () => {
-    const faceless = withLocus('face', (locus) => ({
+  it('refuse un paramètre de dessin dans un allèle : tons et formes sont dans d’autres fichiers', () => {
+    // Les tons des yeux et des cheveux sont dans data/appearance.json, ce que le portrait fait
+    // du visage et du nez dans data/portraits.json (ADR 0024) : une seule source par allèle.
+    const colored = withLocus('eyes', (locus) => ({
+      ...locus,
+      alleles: locus.alleles.map((allele, index) =>
+        index === 0 ? { ...allele, color: '#5b3a1e' } : allele,
+      ),
+    }));
+    expect(problems(colored)).toEqual(['loci.0.alleles.0 : Unrecognized key: "color"']);
+    const shaped = withLocus('face', (locus) => ({
+      ...locus,
+      alleles: locus.alleles.map((allele, index) =>
+        index === 1 ? { ...allele, face: { width: 12, height: 16, power: 2, jaw: 0.2 } } : allele,
+      ),
+    }));
+    expect(problems(shaped)).toEqual(['loci.2.alleles.1 : Unrecognized key: "face"']);
+    // Un allèle de plus, sans paramètre, se valide : son dessin vient des autres fichiers.
+    const heart = withLocus('face', (locus) => ({
       ...locus,
       alleles: [...locus.alleles, { id: 'heart', name: 'gene.face.oval', dominance: 0 }],
     }));
-    expect(problems(faceless)).toEqual(['loci.2.alleles.4.face : demandé par le rôle face']);
-    const noseless = withLocus('nose', (locus) => ({
-      ...locus,
-      alleles: locus.alleles.map((allele, index) =>
-        index === 1 ? { ...allele, nose: undefined } : allele,
-      ),
-    }));
-    expect(problems(noseless)).toEqual(['loci.3.alleles.1.nose : demandé par le rôle nose']);
-    // Les tons des cheveux sont dans data/appearance.json, une seule source par allèle.
-    const colored = withLocus('hair', (locus) => ({
-      ...locus,
-      alleles: locus.alleles.map((allele) => ({ ...allele, color: '#1f1b19' })),
-    }));
-    expect(problems(colored)).toHaveLength(4);
-    expect(problems(colored).at(0)).toBe('loci.1.alleles.0.color : sans emploi pour le rôle hair');
-    // Une forme hors de son rôle, ou hors des bornes du portrait.
-    const misplaced = withLocus('eyes', (locus) => ({
-      ...locus,
-      alleles: locus.alleles.map((allele, index) =>
-        index === 0 ? { ...allele, face: { width: 12, height: 16, power: 2, jaw: 0.2 } } : allele,
-      ),
-    }));
-    expect(problems(misplaced)).toEqual(['loci.0.alleles.0.face : sans emploi pour le rôle eyes']);
-    const roleless = withLocus('eyes', ({ role: _role, ...locus }) => locus);
-    expect(problems(roleless)).toContain(
-      'loci.0.alleles.0.color : sans emploi pour un locus sans rôle',
-    );
-  });
-
-  it('borne les formes à ce que le portrait sait dessiner', () => {
-    /** Les problèmes d'une forme donnée au premier allèle du visage, ou du nez. */
-    const shaped = (role: 'face' | 'nose', shape: object) =>
-      problems(
-        withLocus(role, (locus) => ({
-          ...locus,
-          alleles: locus.alleles.map((allele, index) =>
-            index === 0 ? { ...allele, [role]: { ...allele[role], ...shape } } : allele,
-          ),
-        })),
-      );
-    const { width, height, jaw } = FACE_BOUNDS;
-    for (const shape of [
-      { width: width[0], height: height[0], power: 4, jaw: jaw[1] },
-      { width: width[1], height: height[1], power: 2, jaw: jaw[0] },
-    ]) {
-      expect(shaped('face', shape)).toEqual([]);
-    }
-    for (const shape of [
-      { width: width[0] - 1 },
-      { width: width[1] + 1 },
-      { height: height[0] - 1 },
-      { height: height[1] + 1 },
-      { jaw: jaw[1] + 0.01 },
-      { jaw: -0.01 },
-      { power: 3 },
-      { width: 12.5 },
-    ]) {
-      expect(shaped('face', shape), JSON.stringify(shape)).toHaveLength(1);
-    }
-    const { length, wing } = NOSE_BOUNDS;
-    expect(shaped('nose', { length: length[1], wing: wing[1] })).toEqual([]);
-    for (const shape of [
-      { length: length[0] - 1 },
-      { length: length[1] + 1 },
-      { wing: wing[0] - 1 },
-      { wing: wing[1] + 1 },
-    ]) {
-      expect(shaped('nose', shape), JSON.stringify(shape)).toHaveLength(1);
-    }
+    expect(problems(heart)).toEqual([]);
   });
 });
 
@@ -815,9 +765,90 @@ describe('humains des planches et leurs tenues (ADR 0016)', () => {
     expect(found).toContain('fabrics.5.onSkin.purple : palette de peau inconnue : purple');
     // Le cuir se remplace lui-même par du lin sur la peau medium : pas de chaîne.
     expect(found).toContain('fabrics.5.onSkin.medium : leather se remplace lui-même sur medium');
+    // Le rechange des cheveux gris (tâche 2b.9) : un tissu connu, ni lui-même, sans chaîne.
+    const grey = (onGrey: { from: number; fabric: string }) =>
+      issues(
+        AppearanceSchema,
+        withAppearance({
+          fabrics: appearance.fabrics.map((fabric) =>
+            fabric.id === 'linen' ? { ...fabric, onGrey } : fabric,
+          ),
+        }),
+      );
+    expect(grey({ from: 2, fabric: 'silk' })).toContain(
+      'fabrics.5.onGrey.fabric : tissu inconnu : silk',
+    );
+    expect(grey({ from: 2, fabric: 'linen' })).toContain(
+      'fabrics.5.onGrey.fabric : linen ne peut pas remplacer linen aux cheveux gris',
+    );
+    expect(grey({ from: 0, fabric: 'ochre' }).join()).toMatch(/onGrey\.from/);
+    // Le rechange des cheveux (défaut 4 du tour 4) : un allèle connu, un tissu connu, ni lui-même
+    // ni un tissu qui se remplace à son tour pour ces cheveux.
+    const forHair = (id: string, onHair: Record<string, string>) =>
+      issues(
+        AppearanceSchema,
+        withAppearance({
+          fabrics: appearance.fabrics.map((fabric) =>
+            fabric.id === id ? { ...fabric, onHair } : fabric,
+          ),
+        }),
+      );
+    const leather = appearance.fabrics.findIndex((fabric) => fabric.id === 'leather');
+    const linen = appearance.fabrics.findIndex((fabric) => fabric.id === 'linen');
+    expect(forHair('leather', { auburn: 'linen' })).toContain(
+      `fabrics.${String(leather)}.onHair.auburn : allèle inconnu : auburn`,
+    );
+    expect(forHair('leather', { brown: 'silk' })).toContain(
+      `fabrics.${String(leather)}.onHair.brown : tissu inconnu : silk`,
+    );
+    expect(forHair('leather', { brown: 'leather' })).toContain(
+      `fabrics.${String(leather)}.onHair.brown : leather se remplace lui-même pour les cheveux brown`,
+    );
+    expect(forHair('linen', { brown: 'leather' })).toContain(
+      `fabrics.${String(linen)}.onHair.brown : leather se remplace lui-même pour les cheveux brown`,
+    );
+    // Le grisonnement du portrait (défaut 8 du second tour) : chaque allèle connu, aucun oublié,
+    // un ton de la rampe de gris par rang.
+    const portrait = (mapping: Record<string, Record<string, number>>) =>
+      issues(
+        AppearanceSchema,
+        withAppearance({
+          greying: appearance.greying.map((step, index) =>
+            index === 0 ? { ...step, portrait: mapping } : step,
+          ),
+        }),
+      );
+    const all = Object.fromEntries(
+      Object.keys(appearance.hair).map((allele) => [allele, { 0: 2 }]),
+    );
+    expect(portrait(all)).toEqual([]);
+    expect(portrait({ ...all, green: { 0: 1 } })).toContain(
+      'greying.0.portrait.green : allèle inconnu : green',
+    );
+    const { red: _red, ...withoutRed } = all;
+    expect(portrait(withoutRed)).toContain('greying.0.portrait : allèle sans grisonnement : red');
+    expect(portrait({ ...all, black: { 0: 3 } }).join()).toMatch(/greying\.0\.portrait\.black\.0/);
+    expect(portrait({ ...all, black: { 4: 1 } }).join()).toMatch(/greying\.0\.portrait\.black/);
+    // La rampe propre du portrait (défaut 6 du troisième tour) : un allèle et une rampe connus.
+    const ramps = (mapping: Record<string, string>) =>
+      issues(
+        AppearanceSchema,
+        withAppearance({
+          greying: appearance.greying.map((step, index) =>
+            index === 0 ? { ...step, portraitRamps: mapping } : step,
+          ),
+        }),
+      );
+    expect(ramps({ black: 'cendre' })).toEqual([]);
+    expect(ramps({ green: 'cendre' })).toContain(
+      'greying.0.portraitRamps.green : allèle inconnu : green',
+    );
+    expect(ramps({ black: 'argent' })).toContain(
+      'greying.0.portraitRamps.black : rampe de gris inconnue : argent',
+    );
   });
 
-  it('relève une tenue sur une région inconnue, des cheveux sans tons, ou trop d’apparences possibles', () => {
+  it('relève une tenue sur une région inconnue, des cheveux ou des yeux sans tons, ou trop d’apparences possibles', () => {
     const outfits = appearance.outfits.map((outfit, index) =>
       index === 0 ? { ...outfit, male: [{ fabric: 'linen', regions: ['hips', 'tail'] }] } : outfit,
     );
@@ -837,6 +868,17 @@ describe('humains des planches et leurs tenues (ADR 0016)', () => {
         },
       }),
     ).toContain('data/appearance.json (hair) : allèles inconnus : green');
+    // Les yeux du portrait (ADR 0024, § 2) : une palette par allèle du rôle « eyes », et rien de plus.
+    const { blue: _blue, ...eyes } = appearance.eyes;
+    expect(checkContent({ ...data, appearance: { ...appearance, eyes } })).toEqual([
+      'data/appearance.json (eyes) : allèles sans tons : blue',
+    ]);
+    expect(
+      checkContent({
+        ...data,
+        appearance: { ...appearance, eyes: { ...appearance.eyes, violet: ['#8000ff', '#400080'] } },
+      }),
+    ).toEqual(['data/appearance.json (eyes) : allèles inconnus : violet']);
     // Seize tenues, huit peaux, seize allèles de cheveux : 32 768 apparences possibles.
     const letters = 'abcdefghijklmnop';
     const template = appearance.outfits.at(0);
@@ -1925,5 +1967,294 @@ describe('activités : data/activities.json (ADR 0021, ADR 0022)', () => {
       const found = issues(FaunaSpeciesSchema, { ...deer, ...change });
       expect(found.join(' | '), JSON.stringify(change)).toMatch(expected);
     }
+  });
+});
+
+describe('Portrait64 : data/portrait64.json (ADR 0023)', () => {
+  type Mutable = Record<string, unknown> & {
+    tables: { roles: [number, number][] }[];
+    recipes: Recipe[];
+    layers: { file: string }[];
+    hair: Record<string, unknown>;
+    select: { rig: string; when: Record<string, string> }[];
+    rigs: Record<
+      string,
+      {
+        parts: { table: number; layer: number }[];
+        defaults: Record<string, unknown>;
+        jaw: { deltas: Record<string, number[]> };
+        drawn: { head: Record<string, number> };
+      }
+    >;
+  };
+  const original = JSON.parse(portrait64Raw) as Mutable;
+  /** Les messages du refus d'une copie que `change` a modifiée. */
+  const refusal = (change: (data: Mutable) => void): string => {
+    const copy = structuredClone(original);
+    change(copy);
+    const result = Portrait64Schema.safeParse(copy);
+    return result.success ? '' : result.error.issues.map((issue) => issue.message).join(' | ');
+  };
+  const adult = (data: Mutable) => data.rigs.adult;
+
+  it('est valide, ses cinq gabarits et ses calques compris (286 de l’import, puis le registre)', () => {
+    const data = Portrait64Schema.parse(original);
+    expect(Object.keys(data.rigs).sort()).toEqual(['adult', 'elder', 'toddler', 'woman', 'youth']);
+    // Les calques ajoutés par le perfectionnement (ADR 0023, § 4) suivent ceux de l'import.
+    expect(data.layers).toHaveLength(315);
+    expect(data.layers.slice(286).every((layer) => layer.file.startsWith('retouched/'))).toBe(true);
+    expect(data.select.at(-1)?.when).toEqual({});
+  });
+
+  it('refuse une clé inconnue, une recette inconnue, une ancre hors de sa palette', () => {
+    expect(refusal((data) => (data.extra = 1))).toMatch(/unrecognized|inconnu/i);
+    expect(
+      refusal((data) => data.recipes.push({ op: 'tint', value: '#000000' } as unknown as Recipe)),
+    ).not.toBe('');
+    expect(
+      refusal((data) => data.recipes.push({ op: 'anchor', material: 'hair', slot: 3 })),
+    ).toMatch(/ancre hors de sa palette/);
+    expect(refusal((data) => data.recipes.push({ op: 'literal', value: '#ABCDEF' }))).toMatch(
+      /#rrggbb/,
+    );
+  });
+
+  it('refuse une recette trop profonde', () => {
+    let deep: Recipe = { op: 'anchor', material: 'skin', slot: 0 };
+    for (let i = 0; i < MAX_RECIPE_DEPTH; i++) deep = { op: 'scale', factor: 1, value: deep };
+    expect(refusal((data) => data.recipes.push(deep))).toMatch(/trop profonde/);
+  });
+
+  it('refuse un renvoi vers une table, une recette ou un calque absents', () => {
+    expect(
+      refusal((data) => (adult(data).parts[0] = { ...adult(data).parts[0], table: 99 } as never)),
+    ).toMatch(/table 99 absente/);
+    expect(refusal((data) => data.tables[0]?.roles.push([255, 9999]))).toMatch(
+      /recette 9999 absente/,
+    );
+    expect(refusal((data) => (adult(data).drawn.head.chapeau = 9999))).toMatch(
+      /calque 9999 absent/,
+    );
+    expect(refusal((data) => data.tables[0]?.roles.reverse())).toMatch(/croissants/);
+  });
+
+  it('refuse une option qu’aucun choix ne déclare, un gabarit inconnu, une règle finale conditionnelle', () => {
+    expect(refusal((data) => (adult(data).defaults.hairstyle = 'perruque'))).toMatch(
+      /option inconnue : hairstyle perruque/,
+    );
+    expect(refusal((data) => (data.hair.perruque = { fit: 'none' }))).toMatch(/option inconnue/);
+    expect(refusal((data) => delete data.hair.court)).toMatch(/coiffure sans entrée : court/);
+    expect(refusal((data) => data.select.unshift({ rig: 'vieille', when: {} }))).toMatch(
+      /gabarit inconnu : vieille/,
+    );
+    expect(
+      refusal((data) => {
+        const last = data.select.at(-1);
+        if (last !== undefined) last.when = { sex: 'male' };
+      }),
+    ).toMatch(/sans condition/);
+    expect(refusal((data) => (adult(data).drawn.head.couronne = 0))).toMatch(
+      /accessoire inconnu : couronne/,
+    );
+  });
+
+  it('refuse une mâchoire sans une valeur par rangée, un chemin de calque sorti', () => {
+    expect(refusal((data) => adult(data).jaw.deltas.carre.pop())).toMatch(/une valeur par rangée/);
+    expect(refusal((data) => delete adult(data).jaw.deltas.carre)).toMatch(
+      /mâchoire sans décalages/,
+    );
+    expect(
+      refusal((data) => {
+        data.layers[0].file = 'portrait64/../../secret.png';
+      }),
+    ).toMatch(/chemin sorti/);
+  });
+
+  it('refuse une règle du perfectionnement mal formée (ADR 0023, § 4)', () => {
+    const rule = (data: Mutable) => data.holeFill as { role: number; maxSize: number };
+    expect(refusal((data) => (rule(data).role = 200))).toMatch(/rôle 200 absent du crâne/);
+    expect(refusal((data) => (rule(data).maxSize = 0))).not.toBe('');
+    const frame = (data: Mutable) =>
+      (
+        data.rigs.elder as unknown as {
+          frame: { eyes: Record<string, number>; eyebrows: Record<string, number> };
+        }
+      ).frame;
+    expect(refusal((data) => (frame(data).eyes.globuleux = 0))).toMatch(
+      /option inconnue : eyes globuleux/,
+    );
+    expect(refusal((data) => (frame(data).eyes.amande = 9999))).toMatch(/calque 9999 absent/);
+    // Les sourcils natifs (tour 2) : un style connu, un calque présent.
+    expect(refusal((data) => (frame(data).eyebrows.broussailleux = 0))).toMatch(
+      /option inconnue : eyebrows broussailleux/,
+    );
+    expect(refusal((data) => (frame(data).eyebrows.fins = 9999))).toMatch(/calque 9999 absent/);
+    // Les bouches natives du bébé (tour 4) : une option connue, un calque présent.
+    const mouths = (data: Mutable) =>
+      (data.rigs.toddler as unknown as { frame: { mouth: Record<string, number> } }).frame.mouth;
+    expect(refusal((data) => (mouths(data).boudeuse = 0))).toMatch(
+      /option inconnue : mouth boudeuse/,
+    );
+    expect(refusal((data) => (mouths(data).neutre = 9999))).toMatch(/calque 9999 absent/);
+    // Tour 3 : les règles du menton en liste non vide, le rôle des jours de l'habit présent dans
+    // chaque table d'habit, la peau cernée de cheveux nommant ses groupes.
+    const holes = (data: Mutable) =>
+      data.holeFill as { chin: unknown[]; clothes: { role: number; maxSize: number } };
+    expect(refusal((data) => (holes(data).chin = []))).not.toBe('');
+    expect(refusal((data) => (holes(data).clothes.role = 250))).toMatch(/rôle 250 absent de/);
+    expect(refusal((data) => (holes(data).clothes.maxSize = 0))).not.toBe('');
+    // Tour 5 : la règle des raccords de la barbe à travers l'habit, avec ses groupes.
+    const through = (data: Mutable) =>
+      (data.holeFill as { seeThrough: { groups: string[]; maxSize: number } }).seeThrough;
+    expect(refusal((data) => (through(data).groups = []))).not.toBe('');
+    expect(refusal((data) => (through(data).maxSize = 0))).not.toBe('');
+    expect(refusal((data) => ((data.skinInHair as { groups: string[] }).groups = []))).not.toBe('');
+    // Tour 4 : le rôle du contour d'abord présent dans la table de chaque coiffure, des groupes.
+    const contour = (data: Mutable) => data.contourFirst as { role: number; groups: string[] };
+    expect(refusal((data) => (contour(data).role = 250))).toMatch(/rôle 250 absent de la coiffure/);
+    expect(refusal((data) => (contour(data).groups = []))).not.toBe('');
+    // Tour 4 : les bijoux de la tête, connus, avec leur groupe, jamais tracés deux fois.
+    const drawn = (data: Mutable) => data.drawnOrder as { head: string[]; jewels?: string[] };
+    const named = (data: Mutable) => data.groups as { jewels?: string };
+    expect(refusal((data) => delete named(data).jewels)).toMatch(/avec leur groupe/);
+    expect(refusal((data) => drawn(data).head.push('diademe'))).toMatch(
+      /à la fois bijou et tête : diademe/,
+    );
+    expect(refusal((data) => drawn(data).jewels?.push('couronne'))).toMatch(
+      /accessoire inconnu : couronne/,
+    );
+    // L'import fidèle n'a aucune règle du perfectionnement.
+    expect(refusal((data) => delete data.holeFill)).toBe('');
+    expect(refusal((data) => delete data.eyesOverHair)).toBe('');
+    expect(refusal((data) => delete data.skinInHair)).toBe('');
+    expect(refusal((data) => delete data.contourFirst)).toBe('');
+    expect(
+      refusal((data) => {
+        delete drawn(data).jewels;
+        delete named(data).jewels;
+      }),
+    ).toBe('');
+  });
+});
+
+describe('portrait d’un individu : data/portraits.json (ADR 0024)', () => {
+  const data = loadGameData();
+  const original = data.portraits;
+  /** Les messages du refus d'une copie que `change` a modifiée. */
+  const refusal = (change: (copy: Record<string, unknown> & Portraits) => void): string => {
+    const copy = structuredClone(original) as Record<string, unknown> & Portraits;
+    change(copy);
+    const result = PortraitsSchema.safeParse(copy);
+    return result.success ? '' : result.error.issues.map((issue) => issue.message).join(' | ');
+  };
+  /** Les problèmes de cohérence d'une copie (portraits et génétique) que `change` a modifiée. */
+  const problems = (change: (copy: GameData) => void): string[] => {
+    const copy = {
+      ...data,
+      portraits: structuredClone(data.portraits),
+      genetics: structuredClone(data.genetics),
+    };
+    change(copy);
+    return checkContent(copy);
+  };
+
+  it('est valide, et cohérent avec les autres fichiers', () => {
+    expect(PortraitsSchema.parse(structuredClone(original))).toEqual(original);
+    expect(checkContent(data)).toEqual([]);
+    expect(Object.keys(original.outfits).sort()).toEqual(
+      data.appearance.outfits.map((outfit) => outfit.id).sort(),
+    );
+  });
+
+  it('refuse un poids nul ou négatif, une table vide, un bijou en double, une clé inconnue', () => {
+    expect(
+      refusal((copy) => {
+        copy.style.beards = { aucune: 0 };
+      }),
+    ).toMatch(/too_small|>0|positi|Too small/i);
+    expect(
+      refusal((copy) => {
+        copy.style.beards = { aucune: -1 };
+      }),
+    ).not.toBe('');
+    expect(
+      refusal((copy) => {
+        copy.style.beards = {};
+      }),
+    ).toBe('au moins une option');
+    expect(
+      refusal((copy) => {
+        copy.style.jewels.female = [{ items: ['collier', 'collier'], weight: 1 }];
+      }),
+    ).toBe('bijou en double');
+    expect(
+      refusal((copy) => {
+        copy.titles = {};
+      }),
+    ).toMatch(/titles/);
+    expect(
+      refusal((copy) => {
+        copy.baldness.share = 1.5;
+      }),
+    ).not.toBe('');
+  });
+
+  it('refuse un champ de Portrait64 réglé à la fois par un gène et par un tirage', () => {
+    expect(
+      refusal((copy) => {
+        copy.drawn.nose = { female: { droit: 1 }, male: { droit: 1 } };
+      }),
+    ).toBe('nose réglé deux fois : le gène nose et un tirage');
+  });
+
+  it('relève une tenue sans style, des coiffures sans classe d’âge, un locus ou un allèle inconnus', () => {
+    expect(
+      problems((copy) => {
+        delete copy.portraits.outfits.furs;
+      }),
+    ).toEqual(['data/portraits.json (tenues) : manquent furs']);
+    expect(
+      problems((copy) => {
+        delete copy.portraits.style.hairstyles.child;
+      }),
+    ).toEqual(['data/portraits.json (coiffures du style) : manquent child']);
+    expect(
+      problems((copy) => {
+        copy.portraits.genes.tail = { field: 'ears', alleles: {} };
+      }),
+    ).toEqual(['data/portraits.json (gènes) : rôle inconnu tail']);
+    expect(
+      problems((copy) => {
+        const face = copy.portraits.genes.face;
+        face.alleles = { ...face.alleles, heart: 'rond' };
+      }),
+    ).toEqual(['data/portraits.json (allèles du rôle face) : inconnus heart']);
+  });
+
+  it('relève un allèle sans option, une palette de peau ou une classe d’âge inconnues', () => {
+    expect(
+      problems((copy) => {
+        const face = copy.genetics.loci.find((locus) => locus.role === 'face');
+        const first = face?.alleles[0];
+        if (face !== undefined && first !== undefined) {
+          face.alleles.push({ ...first, id: 'heart', name: first.name });
+        }
+      }),
+    ).toEqual(['data/portraits.json (allèles du rôle face) : manquent heart']);
+    expect(
+      problems((copy) => {
+        copy.portraits.freckles.blue = 0.5;
+      }),
+    ).toEqual(['data/portraits.json (taches) : palettes de peau inconnues blue']);
+    expect(
+      problems((copy) => {
+        copy.portraits.style.jewels.stages = ['adult', 'ancient'];
+      }),
+    ).toEqual(['data/portraits.json (bijoux du style) : classes d’âge inconnues ancient']);
+    expect(
+      problems((copy) => {
+        copy.portraits.lightWrinkles.from = 'chin';
+      }),
+    ).toEqual(["data/portraits.json (rides) : human n'a pas d'âge des rides « chin »"]);
   });
 });

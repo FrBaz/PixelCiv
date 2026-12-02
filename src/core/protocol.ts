@@ -11,11 +11,13 @@ import { LAYER_NAMES, type GenerationStage, type WorldLayers, type WorldSize } f
 import type { WorldParams } from './worldParams';
 
 /**
- * Version du protocole, vérifiée à la poignée de main. Version 9 (tâche 2b.8, ADR 0021 et ADR
- * 0022) : chaque étape des humains porte l'octet d'activité de l'humain (HumanLegArrays), l'image
- * des groupes celui de chaque membre, et la fiche d'un vivant son activité.
+ * Version du protocole, vérifiée à la poignée de main. Version 10 (tâche 2b.9, ADR 0024) : la
+ * fiche d'un individu dit s'il mène son groupe, ce que son portrait montre. Version 9 (tâche
+ * 2b.8, ADR 0021 et ADR 0022) : chaque étape des humains porte l'octet d'activité de l'humain
+ * (HumanLegArrays), l'image des groupes celui de chaque membre, et la fiche d'un vivant son
+ * activité.
  */
-export const PROTOCOL_VERSION = 9;
+export const PROTOCOL_VERSION = 10;
 
 /**
  * Pinceau de biome : donne à une case de terre un autre biome de terre. C'est un outil
@@ -143,6 +145,11 @@ export interface PersonView extends PersonSummary {
   readonly children: readonly PersonSummary[];
   readonly siblings: readonly PersonSummary[];
   readonly group?: GroupSummary;
+  /**
+   * Un vivant qui mène son groupe, dont le groupe porte le nom : le seul rang que connaisse la
+   * simulation avant les titres, que son portrait montre (ADR 0024).
+   */
+  readonly leads: boolean;
 }
 
 /** Fiche d'un groupe nomade (IHM-02). */

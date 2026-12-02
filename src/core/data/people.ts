@@ -29,7 +29,9 @@ const ColorSchema = z.string().regex(/^#[0-9a-f]{6}$/, 'couleur #rrggbb');
 /**
  * Rôles d'un locus : la couleur des yeux, celle des cheveux, la forme du visage et celle du
  * nez. Chacun est tenu par un locus, et un seul ; un locus sans rôle se lit dans la fiche,
- * sans se dessiner.
+ * sans se dessiner. Les tons des yeux et des cheveux de chaque allèle sont dans
+ * data/appearance.json (eyes, hair) ; ce que le portrait fait du visage et du nez, dans
+ * data/portraits.json (genes).
  */
 export const LOCUS_ROLES = ['eyes', 'hair', 'face', 'nose'] as const;
 export type LocusRole = (typeof LOCUS_ROLES)[number];
@@ -51,90 +53,18 @@ export type TraitRole = (typeof TRAIT_ROLES)[number];
 export const DRAWN_TRAIT_ROLES: readonly TraitRole[] = ['skin', 'height'];
 
 /**
- * Bornes de la forme du visage. Le portrait d'un adulte y garde ses yeux et sa bouche dans
- * la tête, un front qui se ride avec l'âge, et tout son dessin dans le canevas
- * (src/gen/portrait.test.ts) : plus étroite, la tête perd le coin des yeux ; plus resserrée,
- * la mâchoire coupe la bouche.
+ * Allèle d'un locus discret : le plus dominant des deux s'exprime. Il ne porte aucun paramètre de
+ * dessin : les tons des yeux et des cheveux sont dans data/appearance.json, et ce que montrent le
+ * visage et le nez, dans data/portraits.json (ADR 0016, ADR 0024).
  */
-export const FACE_BOUNDS = {
-  width: [10, 16],
-  height: [10, 20],
-  jaw: [0, 0.6],
-} as const;
-
-/**
- * Forme du visage d'un allèle du rôle « face », en pixels du portrait de 64 × 64 :
- * demi-largeur et demi-hauteur de la tête adulte ; exposant du contour, 2 pour une ellipse,
- * 4 pour un visage carré ; rétrécissement de la mâchoire vers le menton.
- */
-const FaceShapeSchema = z
-  .object({
-    width: z.number().int().min(FACE_BOUNDS.width[0]).max(FACE_BOUNDS.width[1]),
-    height: z.number().int().min(FACE_BOUNDS.height[0]).max(FACE_BOUNDS.height[1]),
-    power: z.union([z.literal(2), z.literal(4)]),
-    jaw: z.number().min(FACE_BOUNDS.jaw[0]).max(FACE_BOUNDS.jaw[1]),
-  })
-  .strict();
-
-export type FaceShape = z.infer<typeof FaceShapeSchema>;
-
-/**
- * Bornes de la forme du nez : son arête monte au plus jusqu'aux yeux de l'adulte, à 4
- * pixels du bout du nez, et ses narines restent dans le visage le plus étroit.
- */
-export const NOSE_BOUNDS = {
-  length: [1, 4],
-  wing: [1, 4],
-} as const;
-
-/**
- * Forme du nez d'un allèle du rôle « nose », en pixels du portrait : longueur de l'arête
- * au-dessus du bout du nez ; bosse au milieu de l'arête ; demi-largeur des narines ; base
- * pleine, d'une narine à l'autre.
- */
-const NoseShapeSchema = z
-  .object({
-    length: z.number().int().min(NOSE_BOUNDS.length[0]).max(NOSE_BOUNDS.length[1]),
-    hump: z.boolean(),
-    wing: z.number().int().min(NOSE_BOUNDS.wing[0]).max(NOSE_BOUNDS.wing[1]),
-    base: z.boolean(),
-  })
-  .strict();
-
-export type NoseShape = z.infer<typeof NoseShapeSchema>;
-
-/** Allèle d'un locus discret : le plus dominant des deux s'exprime. */
 const AlleleSchema = z
   .object({
     id: IdSchema,
     name: MessageKeySchema,
     /** Rang de dominance : à rang égal, l'allèle qui vient d'abord dans la liste l'emporte. */
     dominance: z.number().int().min(0),
-    /**
-     * Couleur, pour le rôle « eyes ». Celle des cheveux n'est pas ici : leurs tons, carte et
-     * portrait, viennent de la rampe de l'allèle dans data/appearance.json (hair), une seule
-     * source par allèle (ADR 0016).
-     */
-    color: ColorSchema.optional(),
-    /** Forme du visage, pour le rôle « face ». */
-    face: FaceShapeSchema.optional(),
-    /** Forme du nez, pour le rôle « nose ». */
-    nose: NoseShapeSchema.optional(),
   })
   .strict();
-
-/**
- * Ce que chaque rôle demande à chacun de ses allèles ; rien pour les cheveux, dont les tons
- * sont dans data/appearance.json (checkContent vérifie qu'ils y sont tous).
- */
-const ROLE_PARAMETER = {
-  eyes: 'color',
-  hair: undefined,
-  face: 'face',
-  nose: 'nose',
-} as const satisfies Record<LocusRole, 'color' | 'face' | 'nose' | undefined>;
-
-const ALLELE_PARAMETERS = ['color', 'face', 'nose'] as const;
 
 const LocusSchema = z
   .object({
@@ -143,29 +73,7 @@ const LocusSchema = z
     role: z.enum(LOCUS_ROLES).optional(),
     alleles: uniqueIds(AlleleSchema).min(2).max(MAX_ALLELES),
   })
-  .strict()
-  .superRefine((locus, context) => {
-    // Chaque allèle porte ce que demande le rôle de son locus, et rien d'autre : un locus
-    // sans rôle ne se dessine pas, ses allèles n'ont ni couleur ni forme.
-    const { role } = locus;
-    const wanted = role === undefined ? undefined : ROLE_PARAMETER[role];
-    locus.alleles.forEach((allele, index) => {
-      for (const parameter of ALLELE_PARAMETERS) {
-        const present = allele[parameter] !== undefined;
-        if (present === (parameter === wanted)) continue;
-        context.addIssue({
-          code: 'custom',
-          message:
-            role === undefined
-              ? 'sans emploi pour un locus sans rôle'
-              : present
-                ? `sans emploi pour le rôle ${role}`
-                : `demandé par le rôle ${role}`,
-          path: ['alleles', index, parameter],
-        });
-      }
-    });
-  });
+  .strict();
 
 /** Trait continu, de 0 à 1, stocké sur 8 bits. */
 const TraitSchema = z
@@ -711,24 +619,26 @@ const GREYING_STEPS = GREY_LEVELS - 1;
 
 /** Rangs d'une rampe de quatre tons : lumière, base, ombre, ombre profonde. */
 const RankSchema = z.number().int().min(0).max(3);
+/** Un ton d'une rampe de gris (Ramp3Schema) : lumière, base, ombre. */
+const GreyToneSchema = z.number().int().min(0).max(2);
 
 /**
- * Couleurs des individus (REN-04, REN-07, REN-09 ; ADR 0016) : celles du portrait (contour,
- * fond, qui doit se détacher du contour et des cheveux les plus sombres, blanc des yeux,
- * bouche), puis celles des humains des planches, que le portrait reprend : les palettes de
- * peau, de la plus claire à la plus foncée, chacune jusqu'au code de teint `upTo` ; les tons
- * des cheveux, par allèle du locus du rôle « hair », et des cheveux gris ; le grisonnement, cran
- * par cran ; les tissus, avec leur tissu de rechange sur une peau dont ils ne se détachent pas ;
- * les tenues ; et celle de chaque culture embryonnaire, à tour de rôle. Toutes ces rampes sont
- * des palettes de l'auteur (sprites/sprite_converter.ipynb, et Portrait64), que vérifie
- * tools/author-palettes.test.ts ; aucune couleur n'en est calculée.
+ * Couleurs des individus (REN-04, REN-07, REN-09 ; ADR 0016, ADR 0024) : le contour des humains
+ * et des icônes de la carte ; le fond des portraits, qui doit se détacher des contours et des
+ * cheveux les plus sombres ; puis celles des humains des planches, que le portrait reprend : les
+ * palettes de peau, de la plus claire à la plus foncée, chacune jusqu'au code de teint `upTo` ;
+ * les tons des cheveux, par allèle du locus du rôle « hair », et des cheveux gris ; le
+ * grisonnement, cran par cran ; les yeux du portrait, par allèle du rôle « eyes » ; les tissus,
+ * avec leur tissu de rechange sur une peau dont ils ne se détachent pas ; les tenues ; et celle
+ * de chaque culture embryonnaire, à tour de rôle. Toutes ces rampes sont des palettes de
+ * l'auteur (sprites/sprite_converter.ipynb, et Portrait64), que vérifie
+ * tools/author-palettes.test.ts ; la carte n'en calcule aucune couleur, le portrait en tire les
+ * siennes par les recettes de Portrait64 (ADR 0023).
  */
 export const AppearanceSchema = z
   .object({
     outline: ColorSchema,
     backdrop: ColorSchema,
-    white: ColorSchema,
-    mouth: ColorSchema,
     skinPalettes: uniqueIds(
       z
         .object({
@@ -758,10 +668,33 @@ export const AppearanceSchema = z
           .object({
             ramp: IdSchema,
             ranks: z.array(RankSchema).min(1).max(4),
+            /**
+             * Le grisonnement du portrait (tâche 2b.9, perfectionnement : défaut 17 du premier
+             * tour, défaut 8 du second), s'il diffère de celui de la carte : pour chaque allèle,
+             * le ton de la rampe de gris (0 à 2) que prend chacun des rangs grisés. Sur mille
+             * pixels de cheveux, la lumière et la base grises contre l'ombre de l'allèle font des
+             * mèches zébrées de noir, et la lumière seule, du gris le plus clair, des mèches
+             * blanches, qu'un sprite de quelques pixels ne montre pas.
+             */
+            portrait: z
+              .record(IdSchema, z.record(z.string().regex(/^[0-3]$/u), GreyToneSchema))
+              .optional(),
+            /**
+             * La rampe de gris d'où le portrait tire ces tons, par allèle, si ce n'est pas celle
+             * du cran (perfectionnement, défaut 6 du troisième tour) : au premier cran, le gris
+             * de l'auteur, un gris beige de teinte 91°, posé seul en lumière sur une base brune
+             * ou noire, se lisait kaki ; le noir et le brun prennent le gris cendré du lin.
+             */
+            portraitRamps: z.record(IdSchema, IdSchema).optional(),
           })
           .strict(),
       )
       .length(GREYING_STEPS),
+    /**
+     * Yeux du portrait (ADR 0024, § 2), par allèle du locus du rôle « eyes » : l'iris et son
+     * ombre, les palettes EYES de Portrait64, comme les cheveux ont leur rampe ici.
+     */
+    eyes: z.record(IdSchema, z.tuple([ColorSchema, ColorSchema])),
     fabrics: uniqueIds(
       z
         .object({
@@ -772,6 +705,22 @@ export const AppearanceSchema = z
            * une peau dont il ne se détache pas (tools/author-palettes.test.ts, contraste).
            */
           onSkin: z.record(IdSchema, IdSchema).optional(),
+          /**
+           * Tissu de rechange des cheveux gris (tâche 2b.9, défaut 18 du perfectionnement) : à
+           * partir du cran de gris `from`, celui que prend ce tissu, dont des cheveux gris ou
+           * blancs ne se détacheraient pas ; son rechange par peau s'applique ensuite.
+           */
+          onGrey: z
+            .object({ from: z.number().int().min(1).max(GREYING_STEPS), fabric: IdSchema })
+            .strict()
+            .optional(),
+          /**
+           * Tissu de rechange des cheveux (tâche 2b.9, défaut 4 du tour 4 du perfectionnement), par
+           * allèle des cheveux : celui que prend ce tissu, dont ces cheveux ne se détacheraient pas
+           * (le brun sur le cuir) ; le rechange par peau de ce tissu, puis celui des cheveux gris,
+           * s'appliquent ensuite.
+           */
+          onHair: z.record(IdSchema, IdSchema).optional(),
         })
         .strict(),
     ).min(1),
@@ -794,6 +743,26 @@ export const AppearanceSchema = z
       if (new Set(step.ranks).size !== step.ranks.length) {
         issue('des rangs distincts', ['greying', index, 'ranks']);
       }
+      // Le portrait grisonne chaque allèle à sa façon, ou aucun : un allèle oublié prendrait sans
+      // bruit le grisonnement de la carte.
+      if (step.portrait !== undefined) {
+        for (const allele of Object.keys(step.portrait)) {
+          if (!Object.hasOwn(a.hair, allele)) {
+            issue(`allèle inconnu : ${allele}`, ['greying', index, 'portrait', allele]);
+          }
+        }
+        for (const allele of Object.keys(a.hair)) {
+          if (!Object.hasOwn(step.portrait, allele)) {
+            issue(`allèle sans grisonnement : ${allele}`, ['greying', index, 'portrait']);
+          }
+        }
+      }
+      // La rampe propre du portrait : un allèle connu, une rampe de gris connue.
+      for (const [allele, ramp] of Object.entries(step.portraitRamps ?? {})) {
+        const path = ['greying', index, 'portraitRamps', allele];
+        if (!Object.hasOwn(a.hair, allele)) issue(`allèle inconnu : ${allele}`, path);
+        if (!Object.hasOwn(a.greyRamps, ramp)) issue(`rampe de gris inconnue : ${ramp}`, path);
+      }
     });
     const fabrics = new Map(a.fabrics.map((fabric) => [fabric.id, fabric]));
     const skins = new Set(a.skinPalettes.map((palette) => palette.id));
@@ -805,6 +774,31 @@ export const AppearanceSchema = z
         if (replacement === undefined) issue(`tissu inconnu : ${spare}`, path);
         else if (replacement.onSkin !== undefined && Object.hasOwn(replacement.onSkin, skin)) {
           issue(`${spare} se remplace lui-même sur ${skin}`, path);
+        }
+      }
+      if (fabric.onGrey !== undefined) {
+        const path = ['fabrics', index, 'onGrey', 'fabric'];
+        const replacement = fabrics.get(fabric.onGrey.fabric);
+        if (replacement === undefined) issue(`tissu inconnu : ${fabric.onGrey.fabric}`, path);
+        else if (replacement.id === fabric.id || replacement.onGrey !== undefined) {
+          issue(
+            `${fabric.onGrey.fabric} ne peut pas remplacer ${fabric.id} aux cheveux gris`,
+            path,
+          );
+        }
+      }
+      // Le rechange des cheveux (tour 4) : un allèle connu, un tissu connu, qui ne se remplace
+      // pas lui-même pour ces cheveux.
+      for (const [allele, spare] of Object.entries(fabric.onHair ?? {})) {
+        const path = ['fabrics', index, 'onHair', allele];
+        if (!Object.hasOwn(a.hair, allele)) issue(`allèle inconnu : ${allele}`, path);
+        const replacement = fabrics.get(spare);
+        if (replacement === undefined) issue(`tissu inconnu : ${spare}`, path);
+        else if (
+          replacement.id === fabric.id ||
+          (replacement.onHair !== undefined && Object.hasOwn(replacement.onHair, allele))
+        ) {
+          issue(`${spare} se remplace lui-même pour les cheveux ${allele}`, path);
         }
       }
     });

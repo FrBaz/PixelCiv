@@ -10,6 +10,7 @@ import flora from '../../../data/flora.json';
 import genetics from '../../../data/genetics.json';
 import humans from '../../../data/humans.json';
 import nomads from '../../../data/nomads.json';
+import portraits from '../../../data/portraits.json';
 import resources from '../../../data/resources.json';
 import seasons from '../../../data/seasons.json';
 import species from '../../../data/species.json';
@@ -24,9 +25,13 @@ import {
   CulturesSchema,
   GeneticsSchema,
   geneRoles,
+  LOCUS_ROLES,
   NomadsSchema,
   SpeciesListSchema,
+  type LocusRole,
 } from './people';
+import { PortraitsSchema } from './portraits';
+import { AGE_CLASSES } from '../visual';
 import {
   AltitudeLevelsSchema,
   BiomesSchema,
@@ -41,13 +46,11 @@ export type {
   Allele,
   Appearance,
   Cultures,
-  FaceShape,
   GeneRoles,
   Genetics,
   Locus,
   LocusRole,
   Nomads,
-  NoseShape,
   Species,
   SpeciesAges,
   Subspecies,
@@ -70,6 +73,7 @@ export type { Decor, DecorRamp, FloraLook, LandUse, Phenology, ShadowMethod } fr
 export type { FaunaRules, FaunaSpecies } from './fauna';
 export type { Parameter, ParameterName, Worldgen } from './worldgen';
 export type { BodyKind, Humans, Outfit, Piece, Ramp3, Ramp4, Region } from './humans';
+export type { PortraitStyle, Portraits, SexName, Weights } from './portraits';
 export type {
   ActivitiesFile,
   Activity,
@@ -102,6 +106,8 @@ export function loadGameData() {
     humans: loadSettings('data/humans.json', HumansSchema, humans),
     /** Les activités des individus, leurs gestes et leurs règles (ADR 0021, ADR 0022). */
     activities: loadSettings('data/activities.json', ActivitiesFileSchema, activities),
+    /** La configuration du portrait d'un individu (ADR 0024). */
+    portraits: loadSettings('data/portraits.json', PortraitsSchema, portraits),
   };
   const problems = checkContent(data);
   if (problems.length > 0) throw new DataError(`contenu incohérent\n${problems.join('\n')}`);
@@ -265,6 +271,7 @@ export function checkContent(data: GameData): string[] {
     }
   }
   problems.push(...checkAppearance(data));
+  problems.push(...checkPortraits(data));
   // Les couches du monde rangent le biome et le gisement (indice + 1) sur un octet.
   if (data.biomes.entries.length > 256)
     problems.push('data/biomes.json : 256 biomes au plus (couche biome sur un octet)');
@@ -392,6 +399,17 @@ export function checkAppearance(data: GameData): string[] {
   if (extra.length > 0) {
     problems.push(`data/appearance.json (hair) : allèles inconnus : ${extra.join(', ')}`);
   }
+  const eyes = genetics.loci.at(geneRoles(genetics).loci.eyes)?.alleles ?? [];
+  const blind = eyes.filter((allele) => !Object.hasOwn(appearance.eyes, allele.id));
+  if (blind.length > 0) {
+    problems.push(
+      `data/appearance.json (eyes) : allèles sans tons : ${blind.map((a) => a.id).join(', ')}`,
+    );
+  }
+  const strange = Object.keys(appearance.eyes).filter((id) => !eyes.some((a) => a.id === id));
+  if (strange.length > 0) {
+    problems.push(`data/appearance.json (eyes) : allèles inconnus : ${strange.join(', ')}`);
+  }
   if (hair.length > 1 << LOOK_BITS.hair) {
     problems.push(
       `data/genetics.json : ${String(1 << LOOK_BITS.hair)} allèles des cheveux au plus`,
@@ -407,6 +425,71 @@ export function checkAppearance(data: GameData): string[] {
     problems.push(
       `data/appearance.json : ${String(looks)} apparences possibles, ${String(MAX_LOOKS)} au plus`,
     );
+  }
+  return problems;
+}
+
+/**
+ * Cohérence de data/portraits.json avec les autres fichiers (ADR 0024) : une configuration par
+ * classe d'âge, des coiffures pour chacune, un style pour chaque tenue de data/appearance.json,
+ * des palettes de peau connues, des rôles de locus connus et une option pour chacun de leurs
+ * allèles, des rides qui suivent un âge de l'espèce. Que chaque option existe dans Portrait64,
+ * l'extension de l'atlas le vérifie au build (portraitOptionProblems).
+ */
+export function checkPortraits(data: GameData): string[] {
+  const problems: string[] = [];
+  const { portraits, appearance, genetics } = data;
+  const file = 'data/portraits.json';
+  const differ = (what: string, ids: readonly string[], wanted: readonly string[]) => {
+    const missing = wanted.filter((id) => !ids.includes(id));
+    const unknown = ids.filter((id) => !wanted.includes(id));
+    if (missing.length > 0) problems.push(`${file} (${what}) : manquent ${missing.join(', ')}`);
+    if (unknown.length > 0) problems.push(`${file} (${what}) : inconnus ${unknown.join(', ')}`);
+  };
+  differ('classes d’âge', Object.keys(portraits.bodies), AGE_CLASSES);
+  differ(
+    'tenues',
+    Object.keys(portraits.outfits),
+    appearance.outfits.map((outfit) => outfit.id),
+  );
+  const styles = [
+    ['du style', portraits.style] as const,
+    ...Object.entries(portraits.outfits).map(([id, own]) => [`de la tenue ${id}`, own] as const),
+  ];
+  const stages: readonly string[] = AGE_CLASSES;
+  for (const [where, style] of styles) {
+    if (style.hairstyles !== undefined) {
+      differ(`coiffures ${where}`, Object.keys(style.hairstyles), AGE_CLASSES);
+    }
+    const unknown = (style.jewels?.stages ?? []).filter((stage) => !stages.includes(stage));
+    if (unknown.length > 0) {
+      problems.push(`${file} (bijoux ${where}) : classes d’âge inconnues ${unknown.join(', ')}`);
+    }
+  }
+  const skins = appearance.skinPalettes.map((palette) => palette.id);
+  const unknownSkins = Object.keys(portraits.freckles).filter((id) => !skins.includes(id));
+  if (unknownSkins.length > 0) {
+    problems.push(`${file} (taches) : palettes de peau inconnues ${unknownSkins.join(', ')}`);
+  }
+  const roles = geneRoles(genetics);
+  const known: readonly string[] = LOCUS_ROLES;
+  for (const [role, gene] of Object.entries(portraits.genes)) {
+    if (!known.includes(role)) {
+      problems.push(`${file} (gènes) : rôle inconnu ${role}`);
+      continue;
+    }
+    const locus = genetics.loci.at(roles.loci[role as LocusRole]);
+    differ(
+      `allèles du rôle ${role}`,
+      Object.keys(gene.alleles),
+      locus?.alleles.map((allele) => allele.id) ?? [],
+    );
+  }
+  const from = portraits.lightWrinkles.from;
+  for (const entry of data.species.entries) {
+    if (!Object.hasOwn(entry.ages.wrinkles, from)) {
+      problems.push(`${file} (rides) : ${entry.id} n'a pas d'âge des rides « ${from} »`);
+    }
   }
   return problems;
 }

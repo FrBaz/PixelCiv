@@ -4,12 +4,12 @@
  * L'atlas, rangé au build par tools/pixel-atlas.ts, donne pour chaque pixel un rôle de
  * teinte. Une palette associe une couleur à chaque rôle : recolorer un motif, c'est
  * remplacer chaque rôle par sa couleur. Les rôles de lumière, de base et d'ombre prennent les
- * tons de même rang d'une rampe des données : aucune couleur n'est calculée (ADR 0016).
+ * tons de même rang d'une rampe des données : aucune couleur n'est calculée (ADR 0016). Les
+ * icônes de la carte sont ses seuls motifs depuis que le portrait est Portrait64 (2b.9).
  */
 import atlas from 'virtual:pixel-atlas';
-import type { Appearance } from '../core/data';
 import { ROLE } from '../core/visual';
-import { parseColor, type Rgb } from './bake';
+import type { Rgb } from './bake';
 
 export { ROLE } from '../core/visual';
 
@@ -63,40 +63,4 @@ export function recolor(name: string, palette: Palette): Uint8ClampedArray<Array
     }
   }
   return recolorRoles(roles, palette);
-}
-
-/**
- * Palette d'un individu, pour son portrait : sa peau, ses cheveux et son habit, chacun pris rang
- * pour rang dans une rampe des données (lumière, base, ombre ; src/render/looks.ts), les yeux de
- * son allèle, et les couleurs communes. Aucune couleur n'est calculée (ADR 0016).
- */
-export function personPalette(
-  appearance: Appearance,
-  tones: {
-    readonly skin: readonly string[];
-    readonly hair: readonly string[];
-    readonly cloth: readonly string[];
-    readonly eye?: Rgb;
-  },
-): Palette {
-  const outline = parseColor(appearance.outline);
-  const rank = (ramp: readonly string[], index: number) => {
-    const color = ramp.at(index);
-    return color === undefined ? outline : parseColor(color);
-  };
-  const palette: (Rgb | undefined)[] = [];
-  palette[ROLE.outline] = outline;
-  palette[ROLE.skinLight] = rank(tones.skin, 0);
-  palette[ROLE.skin] = rank(tones.skin, 1);
-  palette[ROLE.skinShadow] = rank(tones.skin, 2);
-  palette[ROLE.hairLight] = rank(tones.hair, 0);
-  palette[ROLE.hair] = rank(tones.hair, 1);
-  palette[ROLE.hairShadow] = rank(tones.hair, 2);
-  palette[ROLE.clothLight] = rank(tones.cloth, 0);
-  palette[ROLE.cloth] = rank(tones.cloth, 1);
-  palette[ROLE.clothShadow] = rank(tones.cloth, 2);
-  palette[ROLE.eye] = tones.eye ?? outline;
-  palette[ROLE.white] = parseColor(appearance.white);
-  palette[ROLE.mouth] = parseColor(appearance.mouth);
-  return palette;
 }

@@ -20,6 +20,7 @@ const content = {
   species: data.species.entries,
   genetics: data.genetics,
   appearance: data.appearance,
+  portraits: data.portraits,
 };
 
 const creator: CreatorSetup = {

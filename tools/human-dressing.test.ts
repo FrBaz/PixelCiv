@@ -14,8 +14,8 @@ import { decodeRgba } from './png';
 // planche de base. Ce que le jeu peint doit être, pixel pour pixel, ce que la planche et les
 // données disent : un ton gardé reste celui de la planche ; un ton de peau ou de sous-vêtement
 // prend le ton de même rang du tissu de la dernière pièce qui couvre sa région (ou de son tissu
-// de rechange sur cette peau), des cheveux au crâne, sinon de la palette de peau. L'oracle se
-// calcule ici, des seules données, sans les fonctions du rendu.
+// de rechange sur cette peau, puis pour ces cheveux), des cheveux au crâne, sinon de la palette de
+// peau. L'oracle se calcule ici, des seules données, sans les fonctions du rendu.
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const humans = loadHumans(root);
@@ -67,26 +67,36 @@ const rankOf = new Map<string, number>([
 const keptTones = new Set([...outline, ...eye, ...kept]);
 const hairRegion = humans.regions.find((region) => region.hair === true)?.id;
 
-/** Les tons qu'attend chaque région d'une tenue sur un corps et une peau, d'après les données. */
-function expected(outfit: number, body: (typeof BODY_KINDS)[number], skinPalette: number) {
+/**
+ * Les tons qu'attend chaque région d'une tenue sur un corps et une peau, aux cheveux de l'allèle
+ * `allele` sans gris, d'après les données : le tissu de la pièce, son rechange sur cette peau
+ * (onSkin), puis le rechange de celui-ci pour ces cheveux (onHair, tâche 2b.9, défaut 4 du tour 4),
+ * lui-même remplacé sur cette peau. Sans gris, aucun rechange des cheveux gris (onGrey).
+ */
+function expected(
+  outfit: number,
+  body: (typeof BODY_KINDS)[number],
+  skinPalette: number,
+  allele: string,
+) {
   const palette = appearance.skinPalettes[skinPalette];
   const pieces = appearance.outfits[outfit]?.[body] ?? [];
   const tones = new Map<string, readonly string[]>();
+  const fabricOf = (id: string | undefined) => appearance.fabrics.find((entry) => entry.id === id);
+  const onSkin = (id: string | undefined) => fabricOf(id)?.onSkin?.[palette.id] ?? id;
   for (const region of humans.regions) {
     const piece = pieces.findLast((candidate) => candidate.regions.includes(region.id));
     if (piece === undefined) {
-      const hair = appearance.hair[hairIds[1] ?? ''] ?? [];
+      const hair = appearance.hair[allele] ?? [];
       tones.set(
         region.id,
         region.id === hairRegion ? [hair[0], hair[1], hair[2], hair[2]].map(String) : palette.tones,
       );
       continue;
     }
-    const fabric = appearance.fabrics.find((entry) => entry.id === piece.fabric);
-    const spare = fabric?.onSkin?.[palette.id];
-    const worn =
-      spare === undefined ? fabric : appearance.fabrics.find((entry) => entry.id === spare);
-    tones.set(region.id, worn?.tones ?? []);
+    const worn = onSkin(piece.fabric);
+    const forHair = fabricOf(worn)?.onHair?.[allele];
+    tones.set(region.id, fabricOf(forHair === undefined ? worn : onSkin(forHair))?.tones ?? []);
   }
   return tones;
 }
@@ -133,53 +143,58 @@ describe('habillage des planches, pixel pour pixel (ADR 0016, § 3)', () => {
     }
   });
 
-  it('habille chaque image, de chaque tenue, sur chaque peau : tons gardés intacts, tissu ou peau au rang de la planche', () => {
-    const brown = hairIds.indexOf(hairIds[1] ?? '');
-    for (const sex of sexes) {
-      const { rgba, width } = sheets[sex];
-      appearance.outfits.forEach((_, outfit) => {
-        appearance.skinPalettes.forEach((__, skinPalette) => {
-          const palette = humanPalette(appearance, hairIds, {
-            skin: skinPalette,
-            hair: brown,
-            grey: 0,
-            outfit,
-            body: sex,
-          });
-          const tones = expected(outfit, sex, skinPalette);
-          const problems: string[] = [];
-          humans.animations.forEach((animation, a) => {
-            frames[sex][a]?.forEach((image, f) => {
-              const grid = grids[sex][a]?.[f] ?? [];
-              for (let y = 0; y < image.height; y++) {
-                for (let x = 0; x < image.width; x++) {
-                  const at =
-                    ((animation.row * humans.cell.height + y) * width + f * humans.cell.width + x) *
-                    4;
-                  if ((rgba[at + 3] ?? 0) === 0) continue;
-                  const tone = hex(rgba, at);
-                  const actual = colorOf(palette, image.roles[y * image.width + x] ?? 0);
-                  let want: string | undefined;
-                  if (keptTones.has(tone)) want = tone;
-                  else {
-                    const region = humans.regions[letters.indexOf(grid[y]?.[x] ?? '.')]?.id ?? '';
-                    want = tones.get(region)?.[rankOf.get(tone) ?? -1];
-                  }
-                  if (actual !== want && problems.length < 5) {
-                    problems.push(
-                      `${animation.id} ${String(f)} (${String(x)}, ${String(y)}) : ${String(actual)} au lieu de ${String(want)}`,
-                    );
+  it('habille chaque image, de chaque tenue, sur chaque peau, pour chaque allèle des cheveux : tons gardés intacts, tissu ou peau au rang de la planche', () => {
+    // Chaque allèle : le rechange des cheveux (onHair) change le tissu de certains d'entre eux.
+    expect(appearance.fabrics.some((fabric) => fabric.onHair !== undefined)).toBe(true);
+    for (const [hair, allele] of hairIds.entries()) {
+      for (const sex of sexes) {
+        const { rgba, width } = sheets[sex];
+        appearance.outfits.forEach((_, outfit) => {
+          appearance.skinPalettes.forEach((__, skinPalette) => {
+            const palette = humanPalette(appearance, hairIds, {
+              skin: skinPalette,
+              hair,
+              grey: 0,
+              outfit,
+              body: sex,
+            });
+            const tones = expected(outfit, sex, skinPalette, allele);
+            const problems: string[] = [];
+            humans.animations.forEach((animation, a) => {
+              frames[sex][a]?.forEach((image, f) => {
+                const grid = grids[sex][a]?.[f] ?? [];
+                for (let y = 0; y < image.height; y++) {
+                  for (let x = 0; x < image.width; x++) {
+                    const at =
+                      ((animation.row * humans.cell.height + y) * width +
+                        f * humans.cell.width +
+                        x) *
+                      4;
+                    if ((rgba[at + 3] ?? 0) === 0) continue;
+                    const tone = hex(rgba, at);
+                    const actual = colorOf(palette, image.roles[y * image.width + x] ?? 0);
+                    let want: string | undefined;
+                    if (keptTones.has(tone)) want = tone;
+                    else {
+                      const region = humans.regions[letters.indexOf(grid[y]?.[x] ?? '.')]?.id ?? '';
+                      want = tones.get(region)?.[rankOf.get(tone) ?? -1];
+                    }
+                    if (actual !== want && problems.length < 5) {
+                      problems.push(
+                        `${animation.id} ${String(f)} (${String(x)}, ${String(y)}) : ${String(actual)} au lieu de ${String(want)}`,
+                      );
+                    }
                   }
                 }
-              }
+              });
             });
+            expect(
+              problems,
+              `${sex}, ${appearance.outfits[outfit]?.id ?? ''}, ${appearance.skinPalettes[skinPalette]?.id ?? ''}, ${allele}`,
+            ).toEqual([]);
           });
-          expect(
-            problems,
-            `${sex}, ${appearance.outfits[outfit]?.id ?? ''}, ${appearance.skinPalettes[skinPalette]?.id ?? ''}`,
-          ).toEqual([]);
         });
-      });
+      }
     }
   });
 

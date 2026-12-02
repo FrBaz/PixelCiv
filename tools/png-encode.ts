@@ -2,7 +2,7 @@
  * Encodeur PNG des tests des décodeurs (tools/png.test.ts, tools/wave-control/png.test.ts) :
  * des images de 8 bits par canal, chaque ligne filtrée par le filtre qu'on lui donne, pour
  * vérifier que le décodeur défait chacun ; l'en-tête se règle pour fabriquer des formats que le
- * décodeur refuse.
+ * décodeur refuse. Une image d'un canal est indexée (avec la palette qu'on lui donne) ou grise.
  */
 import { deflateSync } from 'node:zlib';
 
@@ -17,13 +17,17 @@ function paeth(left: number, up: number, corner: number): number {
   return a <= b && a <= c ? left : b <= c ? up : corner;
 }
 
-/** Un fichier PNG de `width` pixels de large, une ligne par entrée de `pixels`, filtrée. */
+/**
+ * Un fichier PNG de `width` pixels de large, une ligne par entrée de `pixels`, filtrée. Un canal :
+ * indexé par défaut, gris avec `color: 0` ; `palette` ajoute un bloc PLTE (trois octets par
+ * couleur).
+ */
 export function encodePng(
   width: number,
   pixels: readonly number[][],
-  channels: 3 | 4,
+  channels: 1 | 3 | 4,
   filters: readonly number[],
-  header: { depth?: number; color?: number; interlace?: number } = {},
+  header: { depth?: number; color?: number; interlace?: number; palette?: readonly number[] } = {},
 ): Uint8Array {
   const stride = width * channels;
   const lines = pixels.map((line) => Uint8Array.from(line));
@@ -53,13 +57,12 @@ export function encodePng(
   const view = new DataView(ihdr.buffer);
   view.setUint32(0, width);
   view.setUint32(4, pixels.length);
-  ihdr.set(
-    [header.depth ?? 8, header.color ?? (channels === 3 ? 2 : 6), 0, 0, header.interlace ?? 0],
-    8,
-  );
+  const color = header.color ?? { 1: 3, 3: 2, 4: 6 }[channels];
+  ihdr.set([header.depth ?? 8, color, 0, 0, header.interlace ?? 0], 8);
   const parts = [
     Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]),
     chunk('IHDR', ihdr),
+    ...(header.palette === undefined ? [] : [chunk('PLTE', Uint8Array.from(header.palette))]),
     chunk('IDAT', deflateSync(Uint8Array.from(raw))),
     chunk('IEND', new Uint8Array(0)),
   ];

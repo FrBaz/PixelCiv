@@ -3,13 +3,15 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BODY_KINDS } from '../src/core/data/humans';
 import { loadGameData } from '../src/core/data';
-import { fabricTones } from '../src/render/looks';
+import { GREY_LEVELS } from '../src/core/visual';
+import { fabricTones, hairTones } from '../src/render/looks';
 
 // Les couleurs des humains sont des palettes de l'auteur, sans couleur nouvelle (ADR 0016) :
-// SKIN et HAIR de son carnet, versé dans le dépôt (sprites/sprite_converter.ipynb), et CLOTH de
-// Portrait64, que 2b.9 portera (avatargenerator/portrait64/palettes.py, « Palettes fournies par
-// l'utilisateur, conservées sans modification »), recopié ici tel quel. Les palettes de l'auteur
-// rangent leurs tons base, ombre, ombre profonde, lumière ; les données, lumière d'abord.
+// SKIN et HAIR de son carnet, versé dans le dépôt (sprites/sprite_converter.ipynb), CLOTH et EYES
+// de Portrait64 (avatargenerator/portrait64/palettes.py, « Palettes fournies par l'utilisateur,
+// conservées sans modification »), recopiés ici tels quels ; les yeux, pour le portrait depuis
+// 2b.9 (ADR 0024, § 2). Les palettes de l'auteur rangent leurs tons base, ombre, ombre profonde,
+// lumière ; les données, lumière d'abord. Les yeux gardent l'ordre de l'auteur : iris, ombre.
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const data = loadGameData();
@@ -50,6 +52,17 @@ const CLOTH = pythonPalettes(
   'CLOTH',
 );
 
+const EYES = pythonPalettes(
+  `EYES = {
+    "vert": ("#6E8153", "#354733"),
+    "bleu": ("#709CAF", "#354F6B"),
+    "marron": ("#A47743", "#50352A"),
+    "noisette": ("#AB9A58", "#605034"),
+    "gris": ("#A5AAA3", "#535B61"),
+}`,
+  'EYES',
+);
+
 /** Le nom de l'auteur de chaque rampe des données. */
 const SKIN_OF: Record<string, string> = {
   xlight: 'tres_claire',
@@ -77,11 +90,13 @@ const CLOTH_OF: Record<string, string> = {
   leather: 'cuir',
   charcoal: 'charbon',
 };
+const EYES_OF: Record<string, string> = { brown: 'marron', green: 'vert', blue: 'bleu' };
 /**
  * Écarts déclarés : rampes des données qui ne sont pas des palettes de l'auteur, chacune nommée
- * dans la dernière section de l'ADR 0016. Aucune aujourd'hui.
+ * dans la dernière section de l'ADR 0016 : la rampe cendrée du portrait (point 25), faite des
+ * tons du lin de l'auteur, dont seul le dernier sert.
  */
-const DEVIATIONS = new Set<string>();
+const DEVIATIONS = new Set<string>(['greyRamps.cendre']);
 
 /** Une palette de l'auteur rangée comme les données : lumière, base, ombre, ombre profonde. */
 const byRank = (tones: readonly string[]) => [tones[3], tones[0], tones[1], tones[2]];
@@ -121,6 +136,16 @@ describe('palettes de l’auteur (ADR 0016)', () => {
     }
   });
 
+  it('prend les yeux du portrait chez l’auteur, iris puis ombre, un allèle par palette', () => {
+    expect(Object.keys(EYES)).toHaveLength(5);
+    expect(Object.keys(appearance.eyes).sort()).toEqual(Object.keys(EYES_OF).sort());
+    for (const [id, tones] of Object.entries(appearance.eyes)) {
+      const name = `eyes.${id}`;
+      if (DEVIATIONS.has(name)) continue;
+      expect(tones, name).toEqual(EYES[EYES_OF[id] ?? '']);
+    }
+  });
+
   it('grisonne par le gris de l’auteur, puis par son blanc', () => {
     expect(appearance.greying.map((step) => step.ramp)).toEqual(['grey', 'grey', 'white']);
     expect(appearance.greying.at(-1)?.ranks).toEqual([0, 1, 2, 3]);
@@ -155,26 +180,120 @@ export function deltaOk(a: string, b: string): number {
 export const CONTRAST = 15;
 const TORSO = new Set(['chest', 'belly', 'hips']);
 
-describe('contraste des tissus et des peaux (ADR 0016, § 3)', () => {
-  it('ne pose sur le torse aucun tissu, rechange compris, trop proche de la peau qui le porte', () => {
+/** Écart CIE 1976 (ΔE76) de deux couleurs #rrggbb, dans l'espace Lab (blanc D65). */
+export function deltaE76(a: string, b: string): number {
+  const lab = (hex: string) => {
+    const [r = 0, g = 0, bl = 0] = [1, 3, 5].map((at) => {
+      const c = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    const f = (v: number) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116);
+    const x = f((0.4124 * r + 0.3576 * g + 0.1805 * bl) / 0.95047);
+    const y = f(0.2126 * r + 0.7152 * g + 0.0722 * bl);
+    const z = f((0.0193 * r + 0.1192 * g + 0.9505 * bl) / 1.08883);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  };
+  const [p, q] = [lab(a), lab(b)];
+  return Math.hypot(...p.map((value, index) => value - (q[index] ?? 0)));
+}
+
+/**
+ * L'écart des trois tons des cheveux et des quatre tons d'un tissu, à leur meilleur alignement :
+ * l'écart moyen, rang pour rang, décalé d'un rang ou non, le plus petit. Le gris de l'auteur est
+ * le lin décalé d'un rang : rang pour rang ils diffèrent, pixel contre pixel ils se confondent.
+ */
+export function rampGap(hair: readonly string[], cloth: readonly string[]): number {
+  let best = Number.POSITIVE_INFINITY;
+  for (const shift of [-1, 0, 1]) {
+    const pairs = [0, 1, 2]
+      .filter((rank) => rank + shift >= 0 && rank + shift < cloth.length)
+      .map((rank) => deltaE76(hair[rank] ?? '#000000', cloth[rank + shift] ?? '#000000'));
+    best = Math.min(best, pairs.reduce((sum, value) => sum + value, 0) / pairs.length);
+  }
+  return best;
+}
+
+/**
+ * Écart (ΔE76, rampGap) au-dessous duquel des cheveux se fondent dans le tissu porté (tâche 2b.9,
+ * défaut 18 du perfectionnement : 4,1 entre le gris et le lin, 6,5 entre le blanc et le lin ;
+ * défaut 4 du tour 4 : 11,6 entre le brun et le cuir).
+ */
+export const GREY_CONTRAST = 12;
+
+describe('contraste des cheveux et des tissus (tâche 2b.9, défaut 18, défaut 4 du tour 4)', () => {
+  it('détache les cheveux de chaque allèle, à chaque cran de gris, du tissu porté, sur toute peau et toute tenue', () => {
+    // Pour chaque allèle et chaque cran, la première pièce de chaque tenue, chaque corps et chaque
+    // peau : les cheveux du portrait et le tissu qu'il porte, rechanges compris (peau, cheveux,
+    // gris). Le brun du cran 0 se fondait dans le cuir du pagne (11,6).
     const close: string[] = [];
-    for (const outfit of appearance.outfits) {
-      for (const body of BODY_KINDS) {
-        for (const piece of outfit[body]) {
-          if (!piece.regions.some((region) => TORSO.has(region))) continue;
+    let count = 0;
+    for (const allele of Object.keys(appearance.hair)) {
+      for (const outfit of appearance.outfits) {
+        for (const body of ['female', 'male'] as const) {
+          const fabric = outfit[body].at(0)?.fabric;
+          if (fabric === undefined) continue;
           appearance.skinPalettes.forEach((palette, index) => {
-            const fabric = fabricTones(appearance, piece.fabric, index);
-            const gap = deltaOk(fabric?.[1] ?? '#000000', palette.tones[1]);
-            if (gap < CONTRAST) {
-              close.push(
-                `${outfit.id} (${body}) : ${piece.fabric} sur ${palette.id}, ${gap.toFixed(1)}`,
-              );
+            for (let grey = 0; grey < GREY_LEVELS; grey++) {
+              const hair = hairTones(appearance, allele, grey, true);
+              const cloth = fabricTones(appearance, fabric, index, grey, allele);
+              if (hair === undefined || cloth === undefined) continue;
+              count++;
+              const gap = rampGap(hair, cloth);
+              if (gap < GREY_CONTRAST) {
+                close.push(
+                  `${allele} cran ${String(grey)}, ${outfit.id} (${body}) sur ${palette.id} : ` +
+                    gap.toFixed(1),
+                );
+              }
             }
           });
         }
       }
     }
+    expect(count).toBe(
+      Object.keys(appearance.hair).length *
+        appearance.outfits.length *
+        2 *
+        appearance.skinPalettes.length *
+        GREY_LEVELS,
+    );
     expect(close).toEqual([]);
+    // Les cas d'origine : le gris et le blanc contre le lin, le brun contre le cuir.
+    const tones = (id: string) => appearance.fabrics.find((entry) => entry.id === id)?.tones ?? [];
+    expect(rampGap(appearance.greyRamps.grey, tones('linen'))).toBeLessThan(GREY_CONTRAST);
+    const brown = hairTones(appearance, 'brown', 0, true) ?? [];
+    expect(rampGap(brown, tones('leather'))).toBeLessThan(GREY_CONTRAST);
+  });
+});
+
+describe('contraste des tissus et des peaux (ADR 0016, § 3)', () => {
+  it('ne pose sur le torse aucun tissu, rechange compris, trop proche de la peau qui le porte', () => {
+    // Rechanges de la peau, des cheveux (pour chaque allèle) et des cheveux gris (à chaque cran) :
+    // le pagne des bruns prend le lin, puis la marine sur les peaux claires (tâche 2b.9, défaut 4
+    // du tour 4).
+    const close = new Set<string>();
+    for (const outfit of appearance.outfits) {
+      for (const body of BODY_KINDS) {
+        for (const piece of outfit[body]) {
+          if (!piece.regions.some((region) => TORSO.has(region))) continue;
+          appearance.skinPalettes.forEach((palette, index) => {
+            for (const allele of Object.keys(appearance.hair)) {
+              for (let grey = 0; grey < GREY_LEVELS; grey++) {
+                const fabric = fabricTones(appearance, piece.fabric, index, grey, allele);
+                const gap = deltaOk(fabric?.[1] ?? '#000000', palette.tones[1]);
+                if (gap < CONTRAST) {
+                  close.add(
+                    `${outfit.id} (${body}) : ${piece.fabric} sur ${palette.id}, ` +
+                      `${allele} cran ${String(grey)}, ${gap.toFixed(1)}`,
+                  );
+                }
+              }
+            }
+          });
+        }
+      }
+    }
+    expect([...close]).toEqual([]);
   });
 
   it('a besoin des tissus de rechange : sans eux, des pièces du torse se confondraient avec la peau', () => {

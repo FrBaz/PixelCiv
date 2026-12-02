@@ -464,7 +464,8 @@ function keptPalette(): HumanPalette {
 
 /**
  * Palette d'une apparence. Pour chaque région, ses rôles prennent, rang pour rang : le tissu de
- * la dernière pièce de la tenue qui la couvre (ou son tissu de rechange sur cette peau) ; sinon,
+ * la dernière pièce de la tenue qui la couvre (ou son tissu de rechange sur cette peau, pour ces
+ * cheveux et à ce cran de gris : wornFabric) ; sinon,
  * au crâne, les cheveux à leur cran de gris ; sinon la palette de peau. Un sous-vêtement que
  * rien ne couvre garderait ses tons de la planche, ce que le build interdit (tools/
  * human-atlas.ts). `hairIds` donne l'identifiant de chaque allèle du locus des cheveux.
@@ -479,7 +480,13 @@ export function humanPalette(
   const hair = hairTones(appearance, hairIds.at(look.hair) ?? '', look.grey);
   const cover = new Map<number, readonly string[]>();
   for (const piece of outfitPieces(appearance, look.outfit, look.body)) {
-    const fabric = fabricTones(appearance, piece.fabric, look.skin);
+    const fabric = fabricTones(
+      appearance,
+      piece.fabric,
+      look.skin,
+      look.grey,
+      hairIds.at(look.hair),
+    );
     if (fabric === undefined) continue;
     for (const region of piece.regions) cover.set(atlas.regions.indexOf(region), fabric);
   }

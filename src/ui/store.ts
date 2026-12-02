@@ -103,6 +103,20 @@ export interface DebugInfo {
    */
   readonly faunaDrawn?: number;
   readonly faunaLayerMs: number;
+  /**
+   * Portraits (ADR 0024, § 3) : état du moteur (idle, offline, loading, ready, failed ; un échec
+   * est acquis pour la session), portraits gardés et leurs octets, durée du chargement, portraits
+   * de la chauffe et leur durée totale (relecture 2b.9, problème 5), durée du dernier portrait.
+   */
+  readonly portraits?: {
+    readonly status: 'idle' | 'offline' | 'loading' | 'ready' | 'failed';
+    readonly cached: number;
+    readonly bytes: number;
+    readonly loadMs: number | undefined;
+    readonly lastMs: number | undefined;
+    readonly warmed: number;
+    readonly warmMs: number;
+  };
   readonly memoryMb: number | undefined;
   /** Moteur de rendu (webgl, webgpu) et densité de pixels de l'écran. */
   readonly renderer: { readonly name: string; readonly resolution: number };

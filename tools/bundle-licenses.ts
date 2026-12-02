@@ -159,11 +159,15 @@ export function licenseText(directory: string): string | undefined {
 
 const RULE = '-'.repeat(72);
 
-/** Un asset tiers distribué avec le jeu : son titre, son auteur et son lien (AST-02). */
+/**
+ * Un asset tiers distribué avec le jeu : son titre, son auteur, son lien (AST-02), et ce que le
+ * jeu en fait, en une phrase propre à chacun.
+ */
 export interface AssetCredit {
   readonly title: string;
   readonly author: string;
   readonly url: string;
+  readonly use: string;
 }
 
 /**
@@ -200,8 +204,7 @@ export function licenseNotice(
           RULE,
           '',
           ...assets.map(
-            (asset) =>
-              `« ${asset.title} », de ${asset.author} : ${asset.url}. Le jeu en distribue les pixels, recodés en rôles de teinte, réduits et recolorés.`,
+            (asset) => `« ${asset.title} », de ${asset.author} : ${asset.url}. ${asset.use}`,
           ),
           '',
         ];

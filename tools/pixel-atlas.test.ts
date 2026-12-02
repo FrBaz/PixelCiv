@@ -16,8 +16,8 @@ import {
 
 describe("pipeline d'assets (AST-04)", () => {
   it('lit une grille de rôles, et nomme la source et la ligne en défaut', () => {
-    const grid = parseGrid('essai', '# commentaire\n.s\nhc\n');
-    expect(grid).toEqual({ width: 2, height: 2, roles: [0, 3, 6, 9] });
+    const grid = parseGrid('essai', '# commentaire\n.c\nxC\n');
+    expect(grid).toEqual({ width: 2, height: 2, roles: [0, 3, 4, 2] });
     expect(() => parseGrid('essai', '..\n.')).toThrow(/essai, ligne 2/);
     expect(() => parseGrid('essai', '.q')).toThrow(/rôle inconnu « q »/);
     expect(() => parseGrid('essai', '# rien')).toThrow(/vide/);
@@ -32,43 +32,43 @@ describe("pipeline d'assets (AST-04)", () => {
   });
 
   it('ignore une marque d’ordre des octets en tête de source (A-7)', () => {
-    expect(parseGrid('essai', '\uFEFF# commentaire\n.s\n')).toEqual({
+    expect(parseGrid('essai', '\uFEFF# commentaire\n.c\n')).toEqual({
       width: 2,
       height: 1,
       roles: [0, 3],
     });
-    expect(parseGrid('essai', '\uFEFF.s\n')).toEqual({ width: 2, height: 1, roles: [0, 3] });
+    expect(parseGrid('essai', '\uFEFF.c\n')).toEqual({ width: 2, height: 1, roles: [0, 3] });
   });
 
   it('fait les variantes de hauteur qu’une source demande, en doublant ou en ôtant une rangée (ADR 0014)', () => {
-    const grid = parseGrid('essai', '# motif\n# variantes 2 à 4, rangée 2\nss\nhc\noo\n');
+    const grid = parseGrid('essai', '# motif\n# variantes 2 à 4, rangée 2\ncc\nxC\noo\n');
     expect(grid.variants).toEqual({ min: 2, max: 4, row: 2 });
     expect(variantGrid(grid, 2).roles).toEqual([3, 3, 1, 1]);
     expect(variantGrid(grid, 3).roles).toEqual(grid.roles);
-    expect(variantGrid(grid, 4)).toEqual({ width: 2, height: 4, roles: [3, 3, 6, 9, 6, 9, 1, 1] });
+    expect(variantGrid(grid, 4)).toEqual({ width: 2, height: 4, roles: [3, 3, 4, 2, 4, 2, 1, 1] });
     expect(() => variantGrid(grid, 5)).toThrow(/non demandée/);
-    expect(() => variantGrid(parseGrid('essai', 'ss'), 1)).toThrow(/non demandée/);
+    expect(() => variantGrid(parseGrid('essai', 'cc'), 1)).toThrow(/non demandée/);
     // Une rangée de plus ou de moins au plus, la hauteur de la source comprise, une rangée du
     // motif, une seule demande, et une forme exacte.
-    expect(() => parseGrid('essai', '# variantes 1 à 4, rangée 2\nss\nhc\noo')).toThrow(
+    expect(() => parseGrid('essai', '# variantes 1 à 4, rangée 2\ncc\nxC\noo')).toThrow(
       /essai, ligne 1 : de 2 à 4 rangées/,
     );
-    expect(() => parseGrid('essai', '# variantes 4 à 4, rangée 2\nss\nhc\noo')).toThrow(
+    expect(() => parseGrid('essai', '# variantes 4 à 4, rangée 2\ncc\nxC\noo')).toThrow(
       /rangées au plus/,
     );
-    expect(() => parseGrid('essai', '# variantes 2 à 4, rangée 4\nss\nhc\noo')).toThrow(
+    expect(() => parseGrid('essai', '# variantes 2 à 4, rangée 4\ncc\nxC\noo')).toThrow(
       /rangée hors du motif/,
     );
-    expect(() => parseGrid('essai', '# variantes 2 à 4\nss\nhc\noo')).toThrow(/attendu/);
+    expect(() => parseGrid('essai', '# variantes 2 à 4\ncc\nxC\noo')).toThrow(/attendu/);
     expect(() =>
-      parseGrid('essai', '# variantes 2 à 4, rangée 1\n# variantes 2 à 3, rangée 1\nss\nhc\noo'),
+      parseGrid('essai', '# variantes 2 à 4, rangée 1\n# variantes 2 à 3, rangée 1\ncc\nxC\noo'),
     ).toThrow(/essai, ligne 2 : variantes déjà demandées/);
     expect(variantName('sprites/adult-male-0', 10)).toBe('sprites/adult-male-0@10');
   });
 
   it('range les motifs sans recouvrement, avec leurs rôles', () => {
-    const a = parseGrid('a', 'ss\nss');
-    const b = parseGrid('b', 'hhh');
+    const a = parseGrid('a', 'cc\ncc');
+    const b = parseGrid('b', 'xxx');
     const atlas = packAtlas({ a, b }, 4);
     expect(Object.keys(atlas.frames).sort()).toEqual(['a', 'b']);
     const frameA = atlas.frames.a;
@@ -80,7 +80,7 @@ describe("pipeline d'assets (AST-04)", () => {
       frameB.y < frameA.y + frameA.height;
     expect(overlap).toBe(false);
     expect(atlas.roles[frameA.y * atlas.width + frameA.x]).toBe(3);
-    expect(atlas.roles[frameB.y * atlas.width + frameB.x + 2]).toBe(6);
+    expect(atlas.roles[frameB.y * atlas.width + frameB.x + 2]).toBe(4);
   });
 
   it('lit toutes les sources du jeu : les bannières, les seuls motifs pixel art de la carte (ADR 0016)', () => {
@@ -97,7 +97,7 @@ describe("pipeline d'assets (AST-04)", () => {
     const root = join(directory, 'pixel');
     const source = (name: string) => join(root, 'sprites', `${name}.txt`);
     mkdirSync(join(root, 'sprites'), { recursive: true });
-    writeFileSync(source('a'), '# a\nss\n');
+    writeFileSync(source('a'), '# a\ncc\n');
     // Un vrai serveur de développement, sans observateur de fichiers : les événements de
     // l'observateur sont émis à la main, à coup sûr et sans attendre le système.
     const server = await createServer({
@@ -133,10 +133,10 @@ describe("pipeline d'assets (AST-04)", () => {
           expect(reloads()).toBe(count);
         });
       };
-      writeFileSync(source('b'), '# b\nhh\n');
+      writeFileSync(source('b'), '# b\nxx\n');
       await event('add', source('b'), 1);
       expect(await names()).toEqual(['sprites/a', 'sprites/b']);
-      writeFileSync(source('a'), '# a\nss\nss\n');
+      writeFileSync(source('a'), '# a\ncc\ncc\n');
       await event('change', source('a'), 2);
       expect(code(await client.transformRequest(MODULE))).toContain('"height":2');
       unlinkSync(source('b'));
