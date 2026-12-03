@@ -16,7 +16,7 @@ Le PRD (section 24) fixe un jeu web en TypeScript, rendu par PixiJS, avec une si
 | Données | Zod 4. |
 | Qualité | ESLint 10 avec les règles strictes et typées de typescript-eslint, Prettier, Vitest 5. |
 | Node | `engines` admet Node 22.13 et plus (22, 24, 26) ; l'intégration continue tourne sous Node 26, la LTS active (`.nvmrc`). `@types/node` suit la version minimale admise, 22.13. |
-| Intégration continue | GitHub Actions : lint, types, tests, build et `npm audit --audit-level=high` sur chaque PR et chaque fusion sur `main`, qui déploie ensuite sur GitHub Pages. Les actions sont épinglées par leur commit. Le build emploie des chemins relatifs (`base: './'`) : il sert tel quel en local comme sous `/PixelCiv/`. |
+| Intégration continue | GitHub Actions : lint, types, tests et build sur chaque PR et chaque fusion sur `main`, qui déploie ensuite sur GitHub Pages ; `npm audit --audit-level=high` tourne à côté, dans une tâche à part, qui ne bloque pas le déploiement (depuis le 3 décembre 2026 : un avis paru après une CI verte, celui de cross-spawn 7.0.6, bloquait la publication jusqu'à ce qu'une version corrigée ait deux semaines ; décision de l'auteur). Les actions sont épinglées par leur commit. Le build emploie des chemins relatifs (`base: './'`) : il sert tel quel en local comme sous `/PixelCiv/`. |
 
 Le code est vérifié par trois programmes TypeScript :
 - `tsconfig.worker.json` : le code exécuté dans le worker ou partagé avec lui, avec la bibliothèque WebWorker, où le DOM est une erreur ;
