@@ -1,6 +1,8 @@
 # Intégration continue (tâche 0.3). Chaque PR et chaque fusion sur main passent par le
-# lint, la vérification des types, les tests et le build. Une fusion sur main déploie
-# ensuite le build sur GitHub Pages. Les actions sont épinglées par leur commit.
+# lint, la vérification des types, les tests et le build, et par l'audit des dépendances,
+# dans une tâche à part. Une fusion sur main déploie ensuite le build sur GitHub Pages dès
+# que la première tâche passe, quel que soit l'audit. Les actions sont épinglées par leur
+# commit.
 name: Intégration continue
 
 on:
@@ -34,13 +36,29 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - name: Failles connues de niveau élevé ou critique
-        run: npm audit --audit-level=high
       - name: Envoi du build pour GitHub Pages
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist
+
+  # L'audit est une tâche à part : il reste visible en rouge sur chaque PR et chaque fusion,
+  # mais il ne bloque plus le déploiement (décision de l'auteur, 3 décembre 2026, ADR 0001).
+  # Un avis paru après une CI verte ne peut se corriger qu'avec une version publiée depuis au
+  # moins deux semaines, et le jeu publié ne doit pas attendre jusque-là.
+  audit:
+    name: Failles connues de niveau élevé ou critique
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm audit --audit-level=high
 
   deploy:
     name: Déploiement sur GitHub Pages
