@@ -6,13 +6,23 @@ Le code et le contenu propres au jeu restent sous droits réservés : le dépôt
 
 ## Pack de sprites
 
-Pas intégré. Le pack retenu par l'auteur est la version gratuite de « 2D Pixel Art Male and Female Character », de GandalfHardcore : <https://gandalfhardcore.itch.io/2d-pixel-art-male-and-female-character> (PRD, question 14). Sa licence reste à vérifier avant tout versement (AST-01, AST-02). Les mini-sprites de la carte n'en dépendent pas : ils sont dessinés pour le jeu, sous la licence du dépôt, en grilles de texte de 6 à 9 px de haut (`assets/pixel/`), et recolorés pour chaque individu (REN-04, REN-09). On consignera ici sa licence s'il est intégré.
+Intégré à la tâche 2b.5 (ADR 0016) : « 2D Pixel Art Male and Female Character », version gratuite, de GandalfHardcore, <https://gandalfhardcore.itch.io/2d-pixel-art-male-and-female-character> (PRD, question 14). L'auteur du jeu a versé ses planches dans `sprites/humans/skin/` et vérifié sa licence le 15 novembre 2026 : elle permet de les modifier, et de les distribuer avec le jeu, comme dans ce dépôt public (`docs/design/corrections-phase-2.md`). Ses termes ne sont pas recopiés ici.
 
-| Auteur | Lien | Licence | Emplacement |
-|---|---|---|---|
-| GandalfHardcore | [itch.io](https://gandalfhardcore.itch.io/2d-pixel-art-male-and-female-character) | à vérifier | non versé : `assets/source/` si la licence permet de redistribuer les fichiers, sinon `assets/local/`, hors du dépôt |
+Le jeu part des deux planches de base, `Male Skin1.png` et `Female Skin1.png`. Il en distribue les pixels, recodés au build en rôles de teinte (région du corps et rang du ton), réduits pour les zooms faibles, composés en enfants, et recolorés à l'exécution d'après les palettes de l'auteur du jeu (`tools/human-atlas.ts`, `src/render/humans.ts`) ; les planches elles-mêmes restent dans le dépôt, non publiées avec le jeu. Le jeu publié nomme le pack dans `licenses.txt`, jusqu'à l'écran des crédits (IHM-08).
 
-`assets/source/README.md` décrit la marche à suivre.
+| Titre | Auteur | Lien | Licence | Emplacement |
+|---|---|---|---|---|
+| 2D Pixel Art Male and Female Character (version gratuite) | GandalfHardcore | [itch.io](https://gandalfhardcore.itch.io/2d-pixel-art-male-and-female-character) | vérifiée par l'auteur du jeu le 15 novembre 2026 : modification et distribution avec le jeu permises | `sprites/humans/skin/` |
+
+Les palettes de peau, de cheveux et de tissus que le jeu pose sur ces planches, et celles des yeux de ses portraits, sont celles de l'auteur du jeu (`sprites/sprite_converter.ipynb`, et Portrait64), sous la licence du dépôt. Les mini-sprites de la tâche 2.9 ne servent plus (ADR 0016) ; les bannières des groupes restent dessinées pour le jeu (`assets/pixel/icons/`).
+
+## Portraits
+
+Intégré à la tâche 2b.9 (ADR 0023) : « Portrait64 », le générateur de portraits pixel art de l'auteur du jeu, dépôt FrBaz/AvatarGenerator, <https://github.com/FrBaz/AvatarGenerator>, au commit `cf1ab81`. Le jeu en reprend les calques indexés (`assets/portraits/portrait64/`), copiés, puis retouchés selon `tools/portrait64/divergences.json` (les retouches du perfectionnement sous `assets/portraits/retouched/`, chacune avec son calque d'origine et sa raison) ; ses tables de rôles, ses recettes de couleurs et les réglages de ses gabarits (`data/portrait64.json`) ; il en cuit les tracés de Pillow en calques (`assets/portraits/drawn/`), le tout versé par `tools/portrait64-import/import.py`, et en porte le compositeur en TypeScript (`src/gen/portrait64/`). Depuis l'intégration (ADR 0024), chaque fiche d'un individu montre son portrait, composé à l'exécution des palettes de la carte selon `data/portraits.json` (données du jeu) ; les calques et les données de Portrait64 forment un bloc à part du jeu publié, chargé à la demande, que le build ne construit pas sans ce crédit. Le dépôt AvatarGenerator est celui de l'auteur du jeu : il n'a pas de fichier de licence, et aucun terme n'est ajouté ici (`docs/design/corrections-phase-2.md`). Le jeu publié nomme Portrait64 dans `licenses.txt`, jusqu'à l'écran des crédits (IHM-08).
+
+| Titre | Auteur | Lien | Licence | Emplacement |
+|---|---|---|---|---|
+| Portrait64 (AvatarGenerator, commit cf1ab81) | FrBaz, l'auteur du jeu | [GitHub](https://github.com/FrBaz/AvatarGenerator) | dépôt de l'auteur du jeu, sans fichier de licence | `assets/portraits/`, `data/portrait64.json` |
 
 ## Bibliothèques distribuées avec le jeu
 
@@ -42,8 +52,9 @@ Ces algorithmes ont été réécrits à partir de leur description publiée, san
 | Algorithme | Usage | Auteurs | Référence |
 |---|---|---|---|
 | xoshiro128** | Générateur pseudo-aléatoire (`src/core/rng.ts`) | David Blackman et Sebastiano Vigna | https://prng.di.unimi.it |
-| SplitMix et finaliseur de MurmurHash3 | Graines des flux du générateur (`src/core/rng.ts`) et des noms de chaque langue (`src/gen/names.ts`) | Guy L. Steele Jr., Doug Lea et Christine H. Flood ; Austin Appleby | « Fast Splittable Pseudorandom Number Generators », OOPSLA 2014 ; https://github.com/aappleby/smhasher |
-| FNV-1a | Empreintes de l'état (`src/core/hash.ts`) ; variante de chaque portrait, tirée du génome (`src/ui/Portrait.tsx`) | Glenn Fowler, Landon Curt Noll et Kiem-Phong Vo | http://www.isthe.com/chongo/tech/comp/fnv/ |
+| SplitMix et finaliseur de MurmurHash3 | Graines des flux du générateur (`src/core/rng.ts`) et des noms de chaque langue (`src/gen/names.ts`) ; déphasage de la marche de chaque individu sur la carte (`src/render/crowd.ts`) ; tirages de la pose du décor, case par case (`src/gen/decor.ts`) ; allure propre de chaque animal du gibier (`src/sim/fauna.ts`) et phase de son image au repos (`src/render/fauna.ts`) ; goût de chaque culture pour chaque activité (`src/sim/activities.ts`) | Guy L. Steele Jr., Doug Lea et Christine H. Flood ; Austin Appleby | « Fast Splittable Pseudorandom Number Generators », OOPSLA 2014 ; https://github.com/aappleby/smhasher |
+| FNV-1a | Empreintes de l'état (`src/core/hash.ts`) ; empreinte des portraits d'une partie de référence, dans son test (`src/render/portraits.test.ts`) ; empreintes des planches habillées et de l'atlas des humains, dans leurs tests (`src/render/humans.test.ts`, `tools/human-atlas.test.ts`) ; empreintes de la pose et de l'atlas du décor, dans leurs tests (`src/gen/decor.test.ts`, `tools/decor-atlas.test.ts`) | Glenn Fowler, Landon Curt Noll et Kiem-Phong Vo | http://www.isthe.com/chongo/tech/comp/fnv/ |
+| Espace de couleurs OKLab | Contraste des tissus et des peaux, dans son test (`tools/author-palettes.test.ts`) | Björn Ottosson | « A perceptual color space for image processing », 2020, https://bottosson.github.io/posts/oklab/ |
 | Réduction d'argument de Cody et Waite | Fonctions trigonométriques déterministes (`src/core/dmath.ts`) | William J. Cody et William Waite | *Software Manual for the Elementary Functions*, Prentice-Hall, 1980 |
 | Bruit simplex | Relief, climat, flore et gisements (`src/core/noise.ts`), au noyau resserré à √0,5 | Ken Perlin ; forme et code de Stefan Gustavson (domaine public) | Ken Perlin, « Noise hardware », SIGGRAPH 2001 ; Stefan Gustavson, « Simplex noise demystified », 2005 |
 | Bruit de crêtes | Chaînes de montagnes (`src/worldgen/sampler.ts`) | F. Kenton Musgrave | *Texturing and Modeling: A Procedural Approach*, Academic Press, 1994 |
@@ -53,8 +64,7 @@ Ces algorithmes ont été réécrits à partir de leur description publiée, san
 | Seuil d'aridité de Köppen | Climats secs du classement des biomes (`data/worldgen.json`) | Wladimir Köppen | « Das geographische System der Klimate », *Handbuch der Klimatologie*, 1936 |
 | Mortalité de Siler | Risque de mort selon l'âge, pour chaque espèce (`src/sim/lifecycle.ts` ; paramètres dans `data/species.json`, décrits par `src/core/data/people.ts`) | William Siler | « A competing-risk model for animal mortality », *Ecology* 60, 1979 |
 | Transformation de Box et Muller | Tirages gaussiens des traits continus, à l'apparition comme à l'hérédité (`src/sim/genetics.ts`) | George E. P. Box et Mervin E. Muller | « A Note on the Generation of Random Normal Deviates », *The Annals of Mathematical Statistics* 29, 1958 |
-| Tramage ordonné de Bayer | Couverture de neige et de glace, sans sortir des palettes (`src/render/bake.ts`, `src/render/mapShader.ts`) | Bryce E. Bayer | « An optimum method for two-level rendition of continuous-tone pictures », IEEE International Conference on Communications, 1973 |
-| Spirale de Vogel | Grappe des mini-sprites autour de leur groupe, à l'angle d'or (`src/render/crowd.ts`) | Helmut Vogel | « A better way to construct the sunflower head », *Mathematical Biosciences* 44, 1979 |
+| Tramage ordonné de Bayer | Couverture de neige et de glace, et calme de la mer animée avant le gel, sans sortir des palettes (`src/render/bake.ts`, `src/render/mapShader.ts`, `src/render/waves.ts`) ; ton du sol sous l'ombre portée du décor, neige comprise (`src/render/humanShader.ts`) | Bryce E. Bayer | « An optimum method for two-level rendition of continuous-tone pictures », IEEE International Conference on Communications, 1973 |
 
 ## Outils de développement
 

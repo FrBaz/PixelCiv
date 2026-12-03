@@ -1,10 +1,12 @@
 /**
  * État de la simulation : le monde généré, une couche par attribut en tableaux typés
- * (CLAUDE.md, « Performances » ; ADR 0009), la population et ses groupes (ADR 0011), le
- * temps, le journal des commandes et le générateur de la partie.
+ * (CLAUDE.md, « Performances » ; ADR 0009), la population et ses groupes (ADR 0011), dont la
+ * position et le mouvement de chacun (ADR 0014), le temps, au mois et au jour (ADR 0013), le
+ * journal des commandes et le générateur de la partie.
  */
 import type { ChunkPatch, GameCommand, LoggedCommand } from '../core/protocol';
 import { Rng } from '../core/rng';
+import { worldCalendars } from '../core/snow';
 import {
   CHUNK_SIZE,
   chunkGrid,
@@ -13,8 +15,10 @@ import {
   type WorldSize,
 } from '../core/world';
 import type { WorldParams } from '../core/worldParams';
+import { Fauna, seedFauna, type FaunaContent } from './fauna';
 import { emptyStocks, type FoodStocks } from './forage';
 import type { GroupsContent } from './groups';
+import { Movement } from './movement';
 import { Population } from './population';
 import { emptySociety, type Society } from './society';
 import { terrainCosts, terrainLands } from './terrain';
@@ -25,8 +29,10 @@ export interface SimState {
   /** Paramètres du monde : graine, taille, réglages de la création. */
   readonly params: WorldParams;
   readonly size: WorldSize;
-  /** Pas écoulés depuis le début de la partie, un par mois. */
+  /** Pas mensuels faits depuis le début de la partie, un par mois. */
   tick: number;
+  /** Jours écoulés du mois en cours, de 0 à DAYS_PER_MONTH − 1 (ADR 0013). */
+  day: number;
   /** Couches du monde. Le biome peut changer en cours de partie (pinceau). */
   readonly world: WorldLayers;
   /** Individus vivants, en colonnes, et archive des morts. */
@@ -35,6 +41,14 @@ export interface SimState {
   readonly society: Society;
   /** Stocks de nourriture des cases entamées : cueillette, gibier, poisson. */
   readonly food: FoodStocks;
+  /** Gibier (ADR 0018) : animaux et hardes, en colonnes, et leurs caches. */
+  readonly fauna: Fauna;
+  /**
+   * Caches du mouvement (ADR 0014) : marcheurs, départs, places tenues, portés, guides et
+   * champs de distances. Ils se déduisent des colonnes des vivants et des groupes
+   * (rebuildMovement) : ni la sauvegarde ni l'empreinte n'en tiennent compte.
+   */
+  readonly movement: Movement;
   /**
    * Coût de marche de chaque case (Infinity si elle est infranchissable). Il découle du
    * monde et du contenu : ni la sauvegarde ni l'empreinte n'en tiennent compte.
@@ -49,10 +63,20 @@ export interface SimState {
    * ne touche pas à l'altitude, qui fait les sommets. La couche ne se recalcule donc pas.
    */
   readonly land: Int32Array<ArrayBuffer>;
+  /**
+   * Calendriers de la neige et de la glace de chaque case (src/core/snow.ts, worldCalendars ;
+   * ADR 0019, § 1), que lit la pêche et que l'instantané envoie au rendu. Ils découlent du climat
+   * du monde et de ses eaux, et se calculent avec lui, à la création, à la relecture et au rejeu
+   * d'une partie : ni la sauvegarde ni l'empreinte n'en tiennent compte. Aucune commande ne les
+   * change : le climat ne change pas, et le pinceau ne peint ni n'efface l'eau, qui décide de la
+   * sorte de glace d'une case. Une commande qui changerait l'eau en terre, ou l'inverse, devrait
+   * les recalculer.
+   */
+  readonly calendars: Uint8Array<ArrayBuffer>;
   /** Commandes de jeu appliquées, dans l'ordre : rejouées depuis le monde, elles redonnent l'état. */
   readonly commandLog: LoggedCommand[];
   /**
-   * Commandes reçues et vérifiées, qui s'appliqueront au début du prochain pas. Elles
+   * Commandes reçues et vérifiées, qui s'appliqueront au début du prochain jour. Elles
    * font partie de la sauvegarde : une partie rechargée les applique comme l'aurait
    * fait l'originale.
    */
@@ -66,30 +90,47 @@ export interface SimState {
   readonly dirtyChunks: Uint8Array;
 }
 
-/** Nouvel état, sur un monde qui vient d'être généré pour ces paramètres. */
+/**
+ * Nouvel état, sur un monde qui vient d'être généré pour ces paramètres. Avec le contenu du
+ * gibier, le gibier se sème avec le monde, d'après l'habitat (ADR 0018).
+ */
 export function createState(
   params: WorldParams,
   world: WorldLayers,
-  content: Pick<GroupsContent, 'biomes' | 'altitudeLevels'>,
+  content: Pick<GroupsContent, 'biomes' | 'altitudeLevels' | 'seasons'> & Partial<FaunaContent>,
 ): SimState {
   const size = WORLD_SIZES[params.size];
   const grid = chunkGrid(size);
   const cost = terrainCosts(world, content);
-  return {
+  const state: SimState = {
     params,
     size,
     tick: 0,
+    day: 0,
     world,
     people: new Population(),
     society: emptySociety(),
     food: emptyStocks(world.biome.length),
+    fauna: new Fauna(),
+    movement: new Movement(size.width, size.height),
     cost,
     land: terrainLands(cost, size),
+    calendars: worldCalendars(size, world, content.biomes.entries, content.seasons),
     commandLog: [],
     pending: [],
     rng: new Rng(params.seed),
     dirtyChunks: new Uint8Array(grid.columns * grid.rows),
   };
+  const { fauna, faunaRules, nomads, species } = content;
+  if (
+    fauna !== undefined &&
+    faunaRules !== undefined &&
+    nomads !== undefined &&
+    species !== undefined
+  ) {
+    seedFauna(state, { ...content, fauna, faunaRules, nomads, species });
+  }
+  return state;
 }
 
 /** Marque le bloc de la case `index` comme modifié. */

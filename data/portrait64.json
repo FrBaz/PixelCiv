@@ -1,0 +1,6902 @@
+{
+  "source": {
+    "title": "Portrait64",
+    "author": "FrBaz",
+    "url": "https://github.com/FrBaz/AvatarGenerator",
+    "commit": "cf1ab81",
+    "python": "3.13.18",
+    "pillow": "12.3.0",
+    "files": {
+      "portrait64/assets/feature-library/adult/ears/decollees.json": "77489c2044c7952f67084e36255235e9e6de17d7fa593e0717f24d8fe6c3a9d3",
+      "portrait64/assets/feature-library/adult/ears/grandes.json": "77489c2044c7952f67084e36255235e9e6de17d7fa593e0717f24d8fe6c3a9d3",
+      "portrait64/assets/feature-library/adult/ears/petites.json": "77489c2044c7952f67084e36255235e9e6de17d7fa593e0717f24d8fe6c3a9d3",
+      "portrait64/assets/feature-library/adult/ears/pointues.json": "77489c2044c7952f67084e36255235e9e6de17d7fa593e0717f24d8fe6c3a9d3",
+      "portrait64/assets/feature-library/adult/eyebrows/arques.json": "b94e022642567ae2f905d4d5daca8edf92af085b88c1a41bd8e98e13fafe460c",
+      "portrait64/assets/feature-library/adult/eyebrows/aucun.json": "b94e022642567ae2f905d4d5daca8edf92af085b88c1a41bd8e98e13fafe460c",
+      "portrait64/assets/feature-library/adult/eyebrows/droits.json": "b94e022642567ae2f905d4d5daca8edf92af085b88c1a41bd8e98e13fafe460c",
+      "portrait64/assets/feature-library/adult/eyebrows/epais.json": "b94e022642567ae2f905d4d5daca8edf92af085b88c1a41bd8e98e13fafe460c",
+      "portrait64/assets/feature-library/adult/eyebrows/fins.json": "b94e022642567ae2f905d4d5daca8edf92af085b88c1a41bd8e98e13fafe460c",
+      "portrait64/assets/feature-library/adult/eyes/brides.json": "77489c2044c7952f67084e36255235e9e6de17d7fa593e0717f24d8fe6c3a9d3",
+      "portrait64/assets/feature-library/adult/eyes/etroits.json": "5c187aced1c9153b53a6ac39a2be16eef47ad7dd019f2eca4f98db32d92eea6e",
+      "portrait64/assets/feature-library/adult/eyes/ronds.json": "77489c2044c7952f67084e36255235e9e6de17d7fa593e0717f24d8fe6c3a9d3",
+      "portrait64/assets/feature-library/adult/eyes/tombants.json": "14ce5156133080cd2e4258ca8d1aaa5be5e6da12d2843104f819624fa1448e62",
+      "portrait64/assets/feature-library/adult/mouth/large_sourire.json": "4ada3200b5f74f1eb0df5802c26b56af75f5b2ab44d9d991852613abfb135f80",
+      "portrait64/assets/feature-library/adult/mouth/levres.json": "fd84931bae42c0a41960afcf8b791a917f2e271594a01c5e58bff762b62b573a",
+      "portrait64/assets/feature-library/adult/mouth/serieuse.json": "77489c2044c7952f67084e36255235e9e6de17d7fa593e0717f24d8fe6c3a9d3",
+      "portrait64/assets/feature-library/adult/mouth/sourire.json": "77489c2044c7952f67084e36255235e9e6de17d7fa593e0717f24d8fe6c3a9d3",
+      "portrait64/assets/feature-library/adult/nose/aquilin.json": "77489c2044c7952f67084e36255235e9e6de17d7fa593e0717f24d8fe6c3a9d3",
+      "portrait64/assets/feature-library/adult/nose/large.json": "77489c2044c7952f67084e36255235e9e6de17d7fa593e0717f24d8fe6c3a9d3",
+      "portrait64/assets/feature-library/adult/nose/petit.json": "77489c2044c7952f67084e36255235e9e6de17d7fa593e0717f24d8fe6c3a9d3",
+      "portrait64/assets/feature-library/adult/nose/retrousse.json": "77489c2044c7952f67084e36255235e9e6de17d7fa593e0717f24d8fe6c3a9d3",
+      "portrait64/assets/feature-library/elder/ears/decollees.json": "ec261e33593bfed8f4da5a5fad0037bef1020593159774d649d0d8941b600475",
+      "portrait64/assets/feature-library/elder/ears/normales.json": "ec261e33593bfed8f4da5a5fad0037bef1020593159774d649d0d8941b600475",
+      "portrait64/assets/feature-library/elder/ears/petites.json": "ec261e33593bfed8f4da5a5fad0037bef1020593159774d649d0d8941b600475",
+      "portrait64/assets/feature-library/elder/ears/pointues.json": "ec261e33593bfed8f4da5a5fad0037bef1020593159774d649d0d8941b600475",
+      "portrait64/assets/feature-library/elder/eyebrows/arques.json": "34e415f994f8f57c5761c0afb6e6155f185a78463dbfcadb7d5ae0558f3ba776",
+      "portrait64/assets/feature-library/elder/eyebrows/aucun.json": "34e415f994f8f57c5761c0afb6e6155f185a78463dbfcadb7d5ae0558f3ba776",
+      "portrait64/assets/feature-library/elder/eyebrows/droits.json": "34e415f994f8f57c5761c0afb6e6155f185a78463dbfcadb7d5ae0558f3ba776",
+      "portrait64/assets/feature-library/elder/eyebrows/fins.json": "34e415f994f8f57c5761c0afb6e6155f185a78463dbfcadb7d5ae0558f3ba776",
+      "portrait64/assets/feature-library/elder/eyebrows/naturels.json": "34e415f994f8f57c5761c0afb6e6155f185a78463dbfcadb7d5ae0558f3ba776",
+      "portrait64/assets/feature-library/elder/eyes/amande.json": "6b986a270234c2f6b72dfce38299216921ac445e6474c2d1fc1ac376336dfce6",
+      "portrait64/assets/feature-library/elder/eyes/brides.json": "6b986a270234c2f6b72dfce38299216921ac445e6474c2d1fc1ac376336dfce6",
+      "portrait64/assets/feature-library/elder/eyes/ronds.json": "c627fd086043a9b338388ab9fc8954853d7a125e8b82833785a89df2c5235423",
+      "portrait64/assets/feature-library/elder/eyes/tombants.json": "22910585bb5417bd9288b6a988051c81be4e25edcbd0e54abb94b4f6c3112e3e",
+      "portrait64/assets/feature-library/elder/mouth/large_sourire.json": "9384e6ac19b20f5ed718168aac304e27d8ab3f1643efd9e6537937c4affd3ac4",
+      "portrait64/assets/feature-library/elder/mouth/levres.json": "49b1ad770be4dd045fd723780e1815a914081be3ef4f1175be5eee024b15d467",
+      "portrait64/assets/feature-library/elder/mouth/neutre.json": "c55099bda2c8401098f9e5c9bf9a795d854b0a877788e176e047ac108cff5103",
+      "portrait64/assets/feature-library/elder/mouth/serieuse.json": "c55099bda2c8401098f9e5c9bf9a795d854b0a877788e176e047ac108cff5103",
+      "portrait64/assets/feature-library/elder/nose/aquilin.json": "ec261e33593bfed8f4da5a5fad0037bef1020593159774d649d0d8941b600475",
+      "portrait64/assets/feature-library/elder/nose/droit.json": "ec261e33593bfed8f4da5a5fad0037bef1020593159774d649d0d8941b600475",
+      "portrait64/assets/feature-library/elder/nose/petit.json": "ec261e33593bfed8f4da5a5fad0037bef1020593159774d649d0d8941b600475",
+      "portrait64/assets/feature-library/elder/nose/retrousse.json": "ec261e33593bfed8f4da5a5fad0037bef1020593159774d649d0d8941b600475",
+      "portrait64/assets/feature-library/registry.json": "02f8621058be4c565412fce777bc2d806c569e6f741215aa4d3d344be7d32adc",
+      "portrait64/assets/feature-library/toddler/ears/decollees.json": "c2bfae513c10ce74532872920cb171aa2c36b701388c83707567deb902e59a88",
+      "portrait64/assets/feature-library/toddler/ears/grandes.json": "c2bfae513c10ce74532872920cb171aa2c36b701388c83707567deb902e59a88",
+      "portrait64/assets/feature-library/toddler/ears/normales.json": "c2bfae513c10ce74532872920cb171aa2c36b701388c83707567deb902e59a88",
+      "portrait64/assets/feature-library/toddler/ears/pointues.json": "c2bfae513c10ce74532872920cb171aa2c36b701388c83707567deb902e59a88",
+      "portrait64/assets/feature-library/toddler/eyebrows/arques.json": "3898719b8dce043ea976e4bdd291cc952775a69843dc37f766da209b1afd4586",
+      "portrait64/assets/feature-library/toddler/eyebrows/aucun.json": "3898719b8dce043ea976e4bdd291cc952775a69843dc37f766da209b1afd4586",
+      "portrait64/assets/feature-library/toddler/eyebrows/droits.json": "3898719b8dce043ea976e4bdd291cc952775a69843dc37f766da209b1afd4586",
+      "portrait64/assets/feature-library/toddler/eyebrows/epais.json": "3898719b8dce043ea976e4bdd291cc952775a69843dc37f766da209b1afd4586",
+      "portrait64/assets/feature-library/toddler/eyebrows/naturels.json": "3898719b8dce043ea976e4bdd291cc952775a69843dc37f766da209b1afd4586",
+      "portrait64/assets/feature-library/toddler/eyes/amande.json": "52f72546415f1766070fd0e17b57e3121bdda85d8ffa634fd24dcb1ac34e1195",
+      "portrait64/assets/feature-library/toddler/eyes/brides.json": "52f72546415f1766070fd0e17b57e3121bdda85d8ffa634fd24dcb1ac34e1195",
+      "portrait64/assets/feature-library/toddler/eyes/etroits.json": "c2bfae513c10ce74532872920cb171aa2c36b701388c83707567deb902e59a88",
+      "portrait64/assets/feature-library/toddler/eyes/tombants.json": "7bbbb3fa993c56a9b7c8835fdd358d65275667ff4e299a4655bf2fe8cdbaddcc",
+      "portrait64/assets/feature-library/toddler/mouth/levres.json": "6e2d6cf12ec5f8b0f317940e6dd6a472870bf416b7279fe1155bab628560f052",
+      "portrait64/assets/feature-library/toddler/mouth/neutre.json": "41324bbf033416d72deca8a53dec4796db9bc40434b70d615a430f46cce6eb28",
+      "portrait64/assets/feature-library/toddler/mouth/serieuse.json": "41324bbf033416d72deca8a53dec4796db9bc40434b70d615a430f46cce6eb28",
+      "portrait64/assets/feature-library/toddler/mouth/sourire.json": "41324bbf033416d72deca8a53dec4796db9bc40434b70d615a430f46cce6eb28",
+      "portrait64/assets/feature-library/toddler/nose/aquilin.json": "c2bfae513c10ce74532872920cb171aa2c36b701388c83707567deb902e59a88",
+      "portrait64/assets/feature-library/toddler/nose/droit.json": "c2bfae513c10ce74532872920cb171aa2c36b701388c83707567deb902e59a88",
+      "portrait64/assets/feature-library/toddler/nose/large.json": "c2bfae513c10ce74532872920cb171aa2c36b701388c83707567deb902e59a88",
+      "portrait64/assets/feature-library/toddler/nose/retrousse.json": "c2bfae513c10ce74532872920cb171aa2c36b701388c83707567deb902e59a88",
+      "portrait64/assets/feature-library/woman/ears/decollees.json": "7be4bc68697ac801780abe0879f5822004468271dcd39f87cc4201b4f7b59cc5",
+      "portrait64/assets/feature-library/woman/ears/grandes.json": "7be4bc68697ac801780abe0879f5822004468271dcd39f87cc4201b4f7b59cc5",
+      "portrait64/assets/feature-library/woman/ears/petites.json": "7be4bc68697ac801780abe0879f5822004468271dcd39f87cc4201b4f7b59cc5",
+      "portrait64/assets/feature-library/woman/ears/pointues.json": "7be4bc68697ac801780abe0879f5822004468271dcd39f87cc4201b4f7b59cc5",
+      "portrait64/assets/feature-library/woman/eyebrows/aucun.json": "677e36ccdd1f50cc0c2fa917948954087f987d5e0bdabb76554801c7f121476c",
+      "portrait64/assets/feature-library/woman/eyebrows/droits.json": "677e36ccdd1f50cc0c2fa917948954087f987d5e0bdabb76554801c7f121476c",
+      "portrait64/assets/feature-library/woman/eyebrows/epais.json": "677e36ccdd1f50cc0c2fa917948954087f987d5e0bdabb76554801c7f121476c",
+      "portrait64/assets/feature-library/woman/eyebrows/fins.json": "677e36ccdd1f50cc0c2fa917948954087f987d5e0bdabb76554801c7f121476c",
+      "portrait64/assets/feature-library/woman/eyebrows/naturels.json": "677e36ccdd1f50cc0c2fa917948954087f987d5e0bdabb76554801c7f121476c",
+      "portrait64/assets/feature-library/woman/eyes/brides.json": "0909a6a2802956f47bdabc4137a585d747e56c4b11a18e1ac192db4cb6e80803",
+      "portrait64/assets/feature-library/woman/eyes/etroits.json": "9c49660a14f0ecca2659cc5bcc8c77e2f35713efa76787ab98b4642dac786dde",
+      "portrait64/assets/feature-library/woman/eyes/ronds.json": "6b0e88ec055e31631650b9f8ec3032183bfd922107f2cf841af81d420f053f35",
+      "portrait64/assets/feature-library/woman/eyes/tombants.json": "6172137af87d2d02f704c4492646303cb5de017a6cb925a2b10e52e22bf01103",
+      "portrait64/assets/feature-library/woman/mouth/large_sourire.json": "b9886083209c023bbd350d7152b3affc3488c713914dd9739e96252c26d41848",
+      "portrait64/assets/feature-library/woman/mouth/neutre.json": "1af67240aed2183a6665b41b59a5139b58335a3dfea1673ef3f97633daeaff43",
+      "portrait64/assets/feature-library/woman/mouth/serieuse.json": "1af67240aed2183a6665b41b59a5139b58335a3dfea1673ef3f97633daeaff43",
+      "portrait64/assets/feature-library/woman/mouth/sourire.json": "1af67240aed2183a6665b41b59a5139b58335a3dfea1673ef3f97633daeaff43",
+      "portrait64/assets/feature-library/woman/nose/aquilin.json": "7be4bc68697ac801780abe0879f5822004468271dcd39f87cc4201b4f7b59cc5",
+      "portrait64/assets/feature-library/woman/nose/droit.json": "7be4bc68697ac801780abe0879f5822004468271dcd39f87cc4201b4f7b59cc5",
+      "portrait64/assets/feature-library/woman/nose/large.json": "7be4bc68697ac801780abe0879f5822004468271dcd39f87cc4201b4f7b59cc5",
+      "portrait64/assets/feature-library/woman/nose/retrousse.json": "7be4bc68697ac801780abe0879f5822004468271dcd39f87cc4201b4f7b59cc5",
+      "portrait64/assets/feature-library/youth/ears/decollees.json": "3915d547617a7a0ff20ebc9e39014799312002ed9ded6b3d4a27feb5a1a550e4",
+      "portrait64/assets/feature-library/youth/ears/grandes.json": "3915d547617a7a0ff20ebc9e39014799312002ed9ded6b3d4a27feb5a1a550e4",
+      "portrait64/assets/feature-library/youth/ears/petites.json": "3915d547617a7a0ff20ebc9e39014799312002ed9ded6b3d4a27feb5a1a550e4",
+      "portrait64/assets/feature-library/youth/ears/pointues.json": "3915d547617a7a0ff20ebc9e39014799312002ed9ded6b3d4a27feb5a1a550e4",
+      "portrait64/assets/feature-library/youth/eyebrows/arques.json": "54a719964d2fa12ca7ac8549a7a2533bccf5042d9cdfbdde5b67de6987fe2938",
+      "portrait64/assets/feature-library/youth/eyebrows/aucun.json": "54a719964d2fa12ca7ac8549a7a2533bccf5042d9cdfbdde5b67de6987fe2938",
+      "portrait64/assets/feature-library/youth/eyebrows/droits.json": "54a719964d2fa12ca7ac8549a7a2533bccf5042d9cdfbdde5b67de6987fe2938",
+      "portrait64/assets/feature-library/youth/eyebrows/epais.json": "54a719964d2fa12ca7ac8549a7a2533bccf5042d9cdfbdde5b67de6987fe2938",
+      "portrait64/assets/feature-library/youth/eyebrows/fins.json": "54a719964d2fa12ca7ac8549a7a2533bccf5042d9cdfbdde5b67de6987fe2938",
+      "portrait64/assets/feature-library/youth/eyes/amande.json": "cd2829af05b1d6159d49851d67ac7bc2f12a496e59a2d714079b1bd9d03e0f72",
+      "portrait64/assets/feature-library/youth/eyes/brides.json": "cd2829af05b1d6159d49851d67ac7bc2f12a496e59a2d714079b1bd9d03e0f72",
+      "portrait64/assets/feature-library/youth/eyes/etroits.json": "3915d547617a7a0ff20ebc9e39014799312002ed9ded6b3d4a27feb5a1a550e4",
+      "portrait64/assets/feature-library/youth/eyes/tombants.json": "84021efb93e6da6e252b51b9cf0a54ff33f7fb6e366b7cce7410828f87e88f9a",
+      "portrait64/assets/feature-library/youth/mouth/levres.json": "1f4815867d9cd94a46bd0461881b10eaf9e7291f3a34369feaf4f4c7c0ccd084",
+      "portrait64/assets/feature-library/youth/mouth/neutre.json": "8cb250876ac912b087b96c1627de5bac024ea48211f162ca6822627b8b1661bb",
+      "portrait64/assets/feature-library/youth/mouth/serieuse.json": "8cb250876ac912b087b96c1627de5bac024ea48211f162ca6822627b8b1661bb",
+      "portrait64/assets/feature-library/youth/mouth/sourire.json": "8cb250876ac912b087b96c1627de5bac024ea48211f162ca6822627b8b1661bb",
+      "portrait64/assets/feature-library/youth/nose/aquilin.json": "3915d547617a7a0ff20ebc9e39014799312002ed9ded6b3d4a27feb5a1a550e4",
+      "portrait64/assets/feature-library/youth/nose/droit.json": "3915d547617a7a0ff20ebc9e39014799312002ed9ded6b3d4a27feb5a1a550e4",
+      "portrait64/assets/feature-library/youth/nose/large.json": "3915d547617a7a0ff20ebc9e39014799312002ed9ded6b3d4a27feb5a1a550e4",
+      "portrait64/assets/feature-library/youth/nose/retrousse.json": "3915d547617a7a0ff20ebc9e39014799312002ed9ded6b3d4a27feb5a1a550e4",
+      "portrait64/assets/masters/adult/metadata.json": "b94e022642567ae2f905d4d5daca8edf92af085b88c1a41bd8e98e13fafe460c",
+      "portrait64/assets/masters/elder/metadata.json": "34e415f994f8f57c5761c0afb6e6155f185a78463dbfcadb7d5ae0558f3ba776",
+      "portrait64/assets/masters/toddler/metadata.json": "3898719b8dce043ea976e4bdd291cc952775a69843dc37f766da209b1afd4586",
+      "portrait64/assets/masters/woman/metadata.json": "677e36ccdd1f50cc0c2fa917948954087f987d5e0bdabb76554801c7f121476c",
+      "portrait64/assets/masters/youth/metadata.json": "54a719964d2fa12ca7ac8549a7a2533bccf5042d9cdfbdde5b67de6987fe2938",
+      "portrait64/assets/prototypes/adult/decomposition/manifest.json": "8384a0f1bd5425a7ae6d6dddbdf8bca4b9000dd34a8422c80c00b0b07922b07b",
+      "portrait64/assets/prototypes/clothes-library/armure/metadata.json": "fe549f5c9791a7d99b832a7abb69e55c4b4f7db3acfa79f19d11bd6be04f991f",
+      "portrait64/assets/prototypes/clothes-library/capuche/metadata.json": "9d72858784956d5e9b1962cd795b6d930ad8a7e2e5e03602ebf4134b4e4238fb",
+      "portrait64/assets/prototypes/clothes-library/chemise/metadata.json": "8a1eedf3496989c0c7b1ec80b2b666dad7e9b73c32e1d0bd2a6c02bd87075bab",
+      "portrait64/assets/prototypes/clothes-library/pull/metadata.json": "fdaabce79fb35a393d156da47cca1f38947a59b547c169606dca301e464ddaf0",
+      "portrait64/assets/prototypes/clothes-library/robe/metadata.json": "0754d5277b30e11258936604660fdf7c15d70029aac218b0224c122224c48cc8",
+      "portrait64/assets/prototypes/clothes-library/tunique/metadata.json": "31a9c13dca21ce14642d31bfa1852648a9e0d4ebec44b9447180ef5161b792df",
+      "portrait64/assets/prototypes/elder/decomposition/manifest.json": "eccc72e2f311be9354e1d9b9e875400bc0201eba06f9bb36caf3324cfa32cdac",
+      "portrait64/assets/prototypes/elder/metadata.json": "34e415f994f8f57c5761c0afb6e6155f185a78463dbfcadb7d5ae0558f3ba776",
+      "portrait64/assets/prototypes/hair-library/boucle/metadata.json": "28cea6ef0e90ab751f7a5cc23157fbf85f19a6abefe22165d004198cb6680335",
+      "portrait64/assets/prototypes/hair-library/carre/metadata.json": "af323914f0f003594204662dafe3e0acca38f770a00ba402d8ba578645821dcd",
+      "portrait64/assets/prototypes/hair-library/court/metadata.json": "ac1233207b455e1f9d40e6c15ea909ee92a4835978cec00db20fc1d7f9942dad",
+      "portrait64/assets/prototypes/hair-library/crete/metadata.json": "8407c7c7da4672956926d68fa20999d7989dbc10a94d5be0df07bc44c9ab36c5",
+      "portrait64/assets/prototypes/hair-library/herisse/metadata.json": "043c866e5d43718f156a1d34b406b960d517719ea56ce8a1aabebe81f1aea305",
+      "portrait64/assets/prototypes/hair-library/long/metadata.json": "5c1f54c50b59a57763786a9fd6e94421ad737e4f317b4d0b82931dabfe625886",
+      "portrait64/assets/prototypes/hair-library/rase/metadata.json": "1a5f333cfe8e3047aaa5d0ad2fb934d153ad1d4621e849e52f70c42726916770",
+      "portrait64/assets/prototypes/hair-library/tresse/metadata.json": "1bee155c8e82920e65a11c189817cb690b6a811dcf58e37334df99ece497cb5d",
+      "portrait64/assets/prototypes/toddler/candidate-metadata.json": "995d8201fcb3678a90436c1bca6157ff277ac00e2ef28122dd16e0cc43d300eb",
+      "portrait64/assets/prototypes/toddler/decomposition/manifest.json": "33c6e16df1c70820bed9f8f8e15cff124d61e61090a6cb9c947fdc19ce9a6994",
+      "portrait64/assets/prototypes/woman/decomposition/manifest.json": "615756317c0b42a74dbe74346112a630b93c57ee36a3859898e79adb1c522222",
+      "portrait64/assets/prototypes/youth-rig/manifest.json": "a5dad95e980cd74e7d46a7fbd09fcf0beec0f1f6684fa989e9688ba3852c1593"
+    }
+  },
+  "size": 64,
+  "outline": "#141318",
+  "highlight": "#fff4d9",
+  "choices": {
+    "age": ["0-3", "3-15", "15+"],
+    "sex": ["male", "female"],
+    "jaw": ["ovale", "rond", "carre", "pointu", "large"],
+    "nose": ["petit", "droit", "large", "retrousse", "aquilin"],
+    "eyes": ["amande", "ronds", "etroits", "tombants", "bridés"],
+    "eyebrows": ["naturels", "fins", "epais", "arques", "droits", "aucun"],
+    "mouth": ["neutre", "sourire", "large_sourire", "levres", "serieuse"],
+    "ears": ["normales", "petites", "grandes", "pointues", "decollees"],
+    "hairstyle": [
+      "court",
+      "herisse",
+      "boucle",
+      "carre",
+      "long",
+      "tresse",
+      "rase",
+      "chauve",
+      "crete"
+    ],
+    "beard": ["aucune", "barbe_courte", "barbe_longue", "bouc", "moustache"],
+    "wrinkles": ["aucune", "legeres", "marquees"],
+    "scar": ["aucune", "joue", "sourcil", "nez"],
+    "clothing": ["tunique", "capuche", "chemise", "armure", "robe", "pull"]
+  },
+  "accessories": ["lunettes", "cache_oeil", "boucles", "collier", "foulard", "chapeau", "diademe"],
+  "select": [
+    {
+      "rig": "toddler",
+      "when": {
+        "age": "0-3"
+      }
+    },
+    {
+      "rig": "youth",
+      "when": {
+        "age": "3-15"
+      }
+    },
+    {
+      "rig": "woman",
+      "when": {
+        "sex": "female"
+      }
+    },
+    {
+      "rig": "elder",
+      "when": {
+        "wrinkles": "marquees"
+      }
+    },
+    {
+      "rig": "adult",
+      "when": {}
+    }
+  ],
+  "roles": {
+    "skin": [
+      [10, 13],
+      [100, 113]
+    ],
+    "glint": 42,
+    "eye": [40, 44, 45, 46],
+    "iris": {
+      "base": 44,
+      "dark": 45,
+      "light": 46
+    }
+  },
+  "irisLight": [0.7, 0.3],
+  "groups": {
+    "hair": ["hair_front", "hair_back", "hair_shadow", "hair_shadow_top"],
+    "clothing": ["body", "clasp"],
+    "features": ["eyes", "nose", "mouth", "eyebrows", "ears"],
+    "freckles": "freckles",
+    "accessories": {
+      "boucles": "earrings",
+      "collier": "necklace"
+    },
+    "headMask": ["head", "eye", "nose", "mouth", "brow"],
+    "framedHead": [
+      "beard",
+      "details",
+      "earrings",
+      "ears",
+      "eyebrows",
+      "eyelashes",
+      "eyes",
+      "freckles",
+      "hair_back",
+      "hair_front",
+      "hair_shadow",
+      "head",
+      "head_accessories",
+      "head_jewels",
+      "moustache",
+      "mouth",
+      "nose",
+      "sideburns"
+    ],
+    "framedNeck": ["neck", "neck_accessories", "necklace"],
+    "garment": ["body", "collar"],
+    "coverage": ["head", "neck"],
+    "underpaintingBefore": "neck",
+    "collarAfter": "neck",
+    "nativeBefore": "head_accessories",
+    "skull": "head",
+    "hatCut": ["hair_front", "hair_back", "hair_shadow_top"],
+    "eyes": "eyes",
+    "hairLayers": {
+      "back": "hair_back",
+      "front": "hair_front"
+    },
+    "clothesLayers": {
+      "body": "body",
+      "collar": "collar"
+    },
+    "yieldsTo": {
+      "nose": ["eyes"],
+      "mouth": ["eyes"],
+      "eyebrows": ["eyes"],
+      "freckles": ["eyes"]
+    },
+    "jewels": "head_jewels"
+  },
+  "order": [
+    {
+      "group": "hair_back",
+      "if": "hairChanged"
+    },
+    {
+      "group": "body"
+    },
+    {
+      "group": "hair_back",
+      "if": "hairKept"
+    },
+    {
+      "group": "neck"
+    },
+    {
+      "group": "collar"
+    },
+    {
+      "group": "head"
+    },
+    {
+      "group": "ears"
+    },
+    {
+      "group": "hair_shadow"
+    },
+    {
+      "group": "eyes"
+    },
+    {
+      "group": "nose"
+    },
+    {
+      "group": "mouth"
+    },
+    {
+      "group": "eyebrows"
+    },
+    {
+      "group": "freckles"
+    },
+    {
+      "group": "eyelashes",
+      "drawn": "eyelashes"
+    },
+    {
+      "group": "clasp"
+    },
+    {
+      "group": "details",
+      "drawn": "details"
+    },
+    {
+      "group": "neck_accessories",
+      "drawn": "neck"
+    },
+    {
+      "group": "necklace"
+    },
+    {
+      "group": "sideburns"
+    },
+    {
+      "group": "moustache"
+    },
+    {
+      "group": "beard"
+    },
+    {
+      "group": "hair_front"
+    },
+    {
+      "group": "earrings"
+    },
+    {
+      "group": "head_accessories",
+      "drawn": "head"
+    },
+    {
+      "group": "hair_shadow_top"
+    }
+  ],
+  "drawnOrder": {
+    "neck": ["foulard", "collier"],
+    "head": ["lunettes", "cache_oeil", "chapeau"],
+    "jewels": ["boucles", "diademe"]
+  },
+  "details": {
+    "order": ["freckles", "wrinkles", "scar"],
+    "freckles": {
+      "columns": [-3, 3],
+      "rows": [5, 6, 7],
+      "count": 5,
+      "deep": 0.25,
+      "deepRole": 12,
+      "shadeRole": 11
+    }
+  },
+  "hat": {
+    "accessory": "chapeau",
+    "brim": -10,
+    "shadow": [
+      [4, 0.28],
+      [5, 0.15]
+    ],
+    "shadowSlot": 1,
+    "hairCut": -8
+  },
+  "jawCore": 3,
+  "hairFit": {
+    "rows": [5, 29, 48, 63],
+    "columns": [0, 18, 32, 46, 63],
+    "skull": 5,
+    "templeTop": 5,
+    "templeBottom": 3,
+    "templeMargin": 1,
+    "blend": 2,
+    "scanline": {
+      "layer": 3,
+      "rows": [5, 25],
+      "source": [8, 19, 24],
+      "columns": [17, 47]
+    }
+  },
+  "clothesFit": {
+    "neckline": 48
+  },
+  "beardFit": {
+    "rows": [0, 23, 35, 52, 63],
+    "eyes": [24, 38]
+  },
+  "glints": {
+    "existing": 2,
+    "search": 1
+  },
+  "underpainting": {
+    "above": 2,
+    "end": 61,
+    "columns": [16, 48],
+    "width": 12,
+    "minHalf": 4,
+    "fallbackHalf": 6,
+    "skinRows": 1,
+    "shade": 0.6,
+    "lightFrom": 34,
+    "mix": [0.18, 0.08],
+    "slots": {
+      "shade": 1,
+      "base": 0,
+      "light": 3,
+      "lining": 2
+    }
+  },
+  "layers": [
+    {
+      "file": "portrait64/prototypes/adult/decomposition/layers/00_body.png",
+      "sha256": "7f33cb5d8a3e2eb4cc3472402f42ffba96fdcac0572d210326c06fe490713f86"
+    },
+    {
+      "file": "portrait64/prototypes/adult/decomposition/layers/10_hair_back.png",
+      "sha256": "94912c3c10d8f49397e792db8947d054640ea3b612114f1f685c116675a8d624"
+    },
+    {
+      "file": "portrait64/prototypes/adult/decomposition/layers/15_neck.png",
+      "sha256": "de6df1e9443ae94102a5686e03e3021e865a0274459a9d2e961deca192ab9af0"
+    },
+    {
+      "file": "portrait64/prototypes/adult/decomposition/layers/20_barehead.png",
+      "sha256": "a34d0e24ab257613c85ce1a00e6fa02d88aea2ff3d9b62f819cdc40d1e2d7939"
+    },
+    {
+      "file": "portrait64/prototypes/adult/decomposition/layers/25_ears.png",
+      "sha256": "833aede0375ea7739e6088cc3307988485c560918b6d07d02dff3b3222903d2c"
+    },
+    {
+      "file": "portrait64/prototypes/adult/decomposition/layers/30_eye_left_context.png",
+      "sha256": "7bf8cc48668774916773e33fa90d9cf569e2e496839fa7ecfcc1cc87a41af952"
+    },
+    {
+      "file": "portrait64/prototypes/adult/decomposition/layers/31_eye_right_context.png",
+      "sha256": "f27b21fb5f88a48d75b3f1d3193f0b92366c93814bc883cf394c7a09774f25fc"
+    },
+    {
+      "file": "portrait64/prototypes/adult/decomposition/layers/35_nose_context.png",
+      "sha256": "7afc9b408f5c98c240469bcec6119ddb17e2a9e1895b7cbe3b265f9afddffb87"
+    },
+    {
+      "file": "portrait64/prototypes/adult/decomposition/layers/40_mouth_context.png",
+      "sha256": "743d7e35865cb82e771732351a31e5cd5650c7ea90b5ec94aacca4a2a5b2f57e"
+    },
+    {
+      "file": "portrait64/prototypes/adult/decomposition/layers/45_brows.png",
+      "sha256": "be0641a325c888aa1c124b6a8adb8a648ed9660ff0578d951000426ac228a5b4"
+    },
+    {
+      "file": "portrait64/prototypes/adult/decomposition/layers/50_clasp.png",
+      "sha256": "490c8e01c146786a3ad0e50e1887969be05792d6f637a0e29e1052a3f93a0f9c"
+    },
+    {
+      "file": "retouched/portrait64/prototypes/adult/decomposition/layers/70_hair_front.png",
+      "sha256": "96b3d211e684c11b936081b194f2a3df48fc6758c13c4188c6784a13189ba96a"
+    },
+    {
+      "file": "portrait64/feature-library/adult/eyes/ronds.png",
+      "sha256": "d4a0978f47e1798eccd9552c4b0967a7286f2f84bb19579ca4eb9b7c4a6de80d"
+    },
+    {
+      "file": "retouched/portrait64/feature-library/adult/eyes/etroits.png",
+      "sha256": "941c0ad13083258cac08ca6390ec471571a9aac8bab3b339589a866087a06109"
+    },
+    {
+      "file": "portrait64/feature-library/adult/eyes/tombants.png",
+      "sha256": "f6c2bdc655190cf7d6821904093102372706bde8fe57e611820785e6f7172b7a"
+    },
+    {
+      "file": "portrait64/feature-library/adult/eyes/brides.png",
+      "sha256": "91e07335d491a4cf4a48515aa8fe67dee8536b3de205cca43cc0c66e9ee8dfc4"
+    },
+    {
+      "file": "portrait64/feature-library/adult/nose/petit.png",
+      "sha256": "a1d04f99fcf5dae1ab0a1c91a994d778ad2a82b7b9fcde9c901552dee987437b"
+    },
+    {
+      "file": "portrait64/feature-library/adult/nose/large.png",
+      "sha256": "08cb18f1dbd1b517efec4298412673554e27c712ee8ce864e3be6b17e1a6fa1f"
+    },
+    {
+      "file": "portrait64/feature-library/adult/nose/retrousse.png",
+      "sha256": "638d2e35f5b19c79d134c2611a1a2301ea3449e0bd6db944580443719d30435e"
+    },
+    {
+      "file": "portrait64/feature-library/adult/nose/aquilin.png",
+      "sha256": "f40f3e87ccd99d3181dda6bf8c6017498f7d86ee48f17239a1e2876169885069"
+    },
+    {
+      "file": "portrait64/feature-library/adult/eyebrows/fins.png",
+      "sha256": "84a12b8945a67b994f75d97fa83621de358e0975410f47a9823cc0a573791439"
+    },
+    {
+      "file": "portrait64/feature-library/adult/eyebrows/epais.png",
+      "sha256": "f25e700eaa6d3e4a7a964142592bb1b3da96bff9050e58a9ffe46be0d936601f"
+    },
+    {
+      "file": "portrait64/feature-library/adult/eyebrows/arques.png",
+      "sha256": "e96f66c2471f082255188f95a71d75c79eb17ada22b59b75acf041174c91c99d"
+    },
+    {
+      "file": "portrait64/feature-library/adult/eyebrows/droits.png",
+      "sha256": "dae19f1198dd3f24b4da1486377bb842a82db82c53d0df7d98bb6d83fb661348"
+    },
+    {
+      "file": "portrait64/feature-library/adult/eyebrows/aucun.png",
+      "sha256": "53f57afd060b1b6348e412570ffe712815bcb8e274e5bce91e5caba0f5f6b883"
+    },
+    {
+      "file": "portrait64/feature-library/adult/mouth/sourire.png",
+      "sha256": "f2958c697b8a5b74c2c389fb64a07822f5988c55f49968dbfc46ef8be4634458"
+    },
+    {
+      "file": "portrait64/feature-library/adult/mouth/large_sourire.png",
+      "sha256": "e85fbb2b0dd7efbefa16975d0efdc7293bc3b4b4c067ec3882aafb3193aed786"
+    },
+    {
+      "file": "portrait64/feature-library/adult/mouth/levres.png",
+      "sha256": "e60901e27963447c221cc61bbf088dbc3707143a59e10288c0948e30332419cb"
+    },
+    {
+      "file": "portrait64/feature-library/adult/mouth/serieuse.png",
+      "sha256": "792be37c01989495621a70822c605fa04fcca1683330ce85f207c87062826b87"
+    },
+    {
+      "file": "portrait64/feature-library/adult/ears/petites.png",
+      "sha256": "94db35c9440e4b80a70237d88f9e2ea409fba07b06630135102b25c484e2d495"
+    },
+    {
+      "file": "portrait64/feature-library/adult/ears/petites-clear.png",
+      "sha256": "0d319dc30095766c35c28c947a3d9e41796241acd7885d3d0b93a6120dc7cb95"
+    },
+    {
+      "file": "portrait64/feature-library/adult/ears/grandes.png",
+      "sha256": "22d8cd995d7a5fed83f44acb4813ebafe0d4221f4441f1298b3d1b034aad954a"
+    },
+    {
+      "file": "portrait64/feature-library/adult/ears/grandes-clear.png",
+      "sha256": "0d319dc30095766c35c28c947a3d9e41796241acd7885d3d0b93a6120dc7cb95"
+    },
+    {
+      "file": "portrait64/feature-library/adult/ears/pointues.png",
+      "sha256": "1463be570bd56ff57d4208d0da054c5c6ef78ed7fe812bbcd2b377194012a04a"
+    },
+    {
+      "file": "portrait64/feature-library/adult/ears/pointues-clear.png",
+      "sha256": "0d319dc30095766c35c28c947a3d9e41796241acd7885d3d0b93a6120dc7cb95"
+    },
+    {
+      "file": "portrait64/feature-library/adult/ears/decollees.png",
+      "sha256": "9ad0215755e0651168f566e97b315b3e9d01c5340dde2970634e13a5ac42b566"
+    },
+    {
+      "file": "portrait64/feature-library/adult/ears/decollees-clear.png",
+      "sha256": "0d319dc30095766c35c28c947a3d9e41796241acd7885d3d0b93a6120dc7cb95"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/layers/00_body.png",
+      "sha256": "68cb012115deb341367c3c8c0f846f31d2c6a6c93930584994e3a3d5b81ff7f5"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/layers/10_neck.png",
+      "sha256": "65c46ea6a1ade66a123fe9ff1d6ce7f113e9047ef8f144da9b93a6566d3a3888"
+    },
+    {
+      "file": "retouched/portrait64/prototypes/elder/decomposition/layers/20_head.png",
+      "sha256": "873c7c8e675ffead0eab69d346869de7bad8c5c3933b536aefd4cd560d5612cf"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/layers/25_ears.png",
+      "sha256": "d0535a1b2d8fce64414b5f87827a0d1e72f3578284be5ae8a6f0862cbc47737b"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/layers/30_eye_context.png",
+      "sha256": "7beb9c39e24e7a18809dba33b803290d1b2dad9e151ffc9a262b9b2be9772c2e"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/layers/35_nose_context.png",
+      "sha256": "03773c74c364e3b815d908897192333a9f790035236e8359dc7c762c9b98ad41"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/layers/40_mouth_context.png",
+      "sha256": "80347f797617f55266b87e6e40118d4186ce7e2faaf2a5754aa73675578bb325"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/layers/45_brow_context.png",
+      "sha256": "403e7e9438e217be2bcbbec0565d52e635e04c2172c6fec5b3815138b351da2e"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/layers/50_sideburns.png",
+      "sha256": "22a8f9cb4ef651a77ac38ce778e1a7ff2977dcb677b9f39b8a8c65755375446c"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/layers/55_moustache.png",
+      "sha256": "c226e47757d2e0602c5afe1379f66fb79ca44402c6517ec9e047e4e5e115714b"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/layers/60_beard.png",
+      "sha256": "eae061e4c470e80c0aa70fcf7c0ed60607ec3f364a38646566ec1e195aa3c188"
+    },
+    {
+      "file": "portrait64/feature-library/elder/eyes/amande.png",
+      "sha256": "f14e886201e4e8f8afb8930ad692537abb2b7f67ed6b6dfe9aea568206f206a9"
+    },
+    {
+      "file": "portrait64/feature-library/elder/eyes/ronds.png",
+      "sha256": "725198645921fa00428ec7783fa1163dc90e95d6b378a0383b982255d06f9248"
+    },
+    {
+      "file": "portrait64/feature-library/elder/eyes/tombants.png",
+      "sha256": "0c686493cbc36637cff7b60c8c7de80afd59ab7137c42778c2e8ed8883c9e1af"
+    },
+    {
+      "file": "portrait64/feature-library/elder/eyes/brides.png",
+      "sha256": "c304b24f10c64f0d63ed44ed4d7b2d55a0dbd14ccaaf357470c63dde49f49582"
+    },
+    {
+      "file": "portrait64/feature-library/elder/nose/petit.png",
+      "sha256": "5d5da44864f1ed14a956a69e7dc5c6d99bb2d10d0181530deb5dfb5264a0cef3"
+    },
+    {
+      "file": "portrait64/feature-library/elder/nose/droit.png",
+      "sha256": "3b304b52b61b368491b59e63bfe6c5985502487896b5c5bcbe3b0ea6084a23be"
+    },
+    {
+      "file": "portrait64/feature-library/elder/nose/retrousse.png",
+      "sha256": "885ed89e03842a54bdf1fb04a2e745bfaaa3f10731037f21803b3888e88e62c3"
+    },
+    {
+      "file": "portrait64/feature-library/elder/nose/aquilin.png",
+      "sha256": "aedae30a03ca63a1a9d42cdaef27d855794d62502dccab17b4c8ce57f5b64fc3"
+    },
+    {
+      "file": "portrait64/feature-library/elder/eyebrows/naturels.png",
+      "sha256": "3374795562956296e03390f665621279536c2c910d1ba6da3230c8fe260bd6a7"
+    },
+    {
+      "file": "portrait64/feature-library/elder/eyebrows/fins.png",
+      "sha256": "5c422d04372681eff0c6c4434992c225498cfa5d00217d19bcff4cc60980f095"
+    },
+    {
+      "file": "portrait64/feature-library/elder/eyebrows/arques.png",
+      "sha256": "8a72a5c29b7f8afaff074f3b3625463d794c7e9300e0cc2d3c0166f195d9b32e"
+    },
+    {
+      "file": "portrait64/feature-library/elder/eyebrows/droits.png",
+      "sha256": "4da7b21dcc021cd3d82c57082b3c0458cbc4ee87a290dbfaaab134172e1e3e15"
+    },
+    {
+      "file": "portrait64/feature-library/elder/eyebrows/aucun.png",
+      "sha256": "be1d5b4a62a99894cf36e2e6c6597af7d46e748bf6f500db99cbdb4bda05fcb5"
+    },
+    {
+      "file": "portrait64/feature-library/elder/mouth/neutre.png",
+      "sha256": "9d593e4edc268a9d7287ab48e8f0318f9e93b8fe289e4f4678dfd7c8901f6350"
+    },
+    {
+      "file": "portrait64/feature-library/elder/mouth/large_sourire.png",
+      "sha256": "e1c249776e7ff1496696f5de9a71421b61b82eb62229a45530adfc089e227409"
+    },
+    {
+      "file": "portrait64/feature-library/elder/mouth/levres.png",
+      "sha256": "ca1fd11cfe20aa4196d630b61d08cd6241b50f03d1a87d4ea8cd8f3341ebcc12"
+    },
+    {
+      "file": "portrait64/feature-library/elder/mouth/serieuse.png",
+      "sha256": "beec93463720a8f9234bc719105fb231384d24b4398b4757c8da85c3055387a5"
+    },
+    {
+      "file": "portrait64/feature-library/elder/ears/normales.png",
+      "sha256": "009ec83052dcca82d30eab2362f4054a623e720c6cd48b52a6dc44ec18f4322a"
+    },
+    {
+      "file": "portrait64/feature-library/elder/ears/normales-clear.png",
+      "sha256": "fa31cff2d7bd4d486572fe799514a961418189c8eea1ec5ac119a512622feb79"
+    },
+    {
+      "file": "portrait64/feature-library/elder/ears/petites.png",
+      "sha256": "b23ab9f82a947d81aae198900ce0c452ee62952b6fb81e4322c46f3f347ccebd"
+    },
+    {
+      "file": "portrait64/feature-library/elder/ears/petites-clear.png",
+      "sha256": "fa31cff2d7bd4d486572fe799514a961418189c8eea1ec5ac119a512622feb79"
+    },
+    {
+      "file": "portrait64/feature-library/elder/ears/pointues.png",
+      "sha256": "e6c8b742990344938331593c7d3477f23c0282b9b37b4a603ceaf1d92de3b47f"
+    },
+    {
+      "file": "portrait64/feature-library/elder/ears/pointues-clear.png",
+      "sha256": "fa31cff2d7bd4d486572fe799514a961418189c8eea1ec5ac119a512622feb79"
+    },
+    {
+      "file": "portrait64/feature-library/elder/ears/decollees.png",
+      "sha256": "86464bc92cd4fa8da3095c8e7a48e13603be20c4f5d851e9aeacfad4b778ddd0"
+    },
+    {
+      "file": "portrait64/feature-library/elder/ears/decollees-clear.png",
+      "sha256": "fa31cff2d7bd4d486572fe799514a961418189c8eea1ec5ac119a512622feb79"
+    },
+    {
+      "file": "portrait64/prototypes/woman/decomposition/layers/00_body.png",
+      "sha256": "c4b17fc0f16d1dcaf2486750ad40912f3769bb07ac9ff7a75247d45753f1220c"
+    },
+    {
+      "file": "portrait64/prototypes/woman/decomposition/layers/10_hair_back.png",
+      "sha256": "307b57460e79db0ba366d8491cfe7f26156812d3bd4e810bf42582a92e59a4c4"
+    },
+    {
+      "file": "portrait64/prototypes/woman/decomposition/layers/15_neck.png",
+      "sha256": "d0d1ad73aa476ec98215eb3671379e32d006ecfb5b417baee51c2948736a8b97"
+    },
+    {
+      "file": "retouched/portrait64/prototypes/woman/decomposition/layers/20_barehead.png",
+      "sha256": "848712435992e5ac41b793f168eb16bff4370d6bcf06ca064b9cc537dd5ed4a9"
+    },
+    {
+      "file": "portrait64/prototypes/woman/decomposition/layers/25_ears.png",
+      "sha256": "f5d3cbe0fdb87e469fb531b72c69803dfd5d4b50371175c78a63257da56b18e7"
+    },
+    {
+      "file": "portrait64/prototypes/woman/decomposition/layers/28_forehead_context_shadow.png",
+      "sha256": "b6f6046a2369b11f3f91133539190112dc1055e8768601a95c35932f7fc0418f"
+    },
+    {
+      "file": "portrait64/prototypes/woman/decomposition/layers/30_eye_left_context.png",
+      "sha256": "6af4a420230074d7cad2161149e4898e9bcfcd50a21e8a631946394bbb71da4f"
+    },
+    {
+      "file": "portrait64/prototypes/woman/decomposition/layers/31_eye_right_context.png",
+      "sha256": "cb4c874cb7fdf1f31f8ac77ddf31bf512c4568a4ccbe169990183380256e3063"
+    },
+    {
+      "file": "portrait64/prototypes/woman/decomposition/layers/35_nose_context.png",
+      "sha256": "ab898fe66d03b3a0d3c06773843bbb912104de9ac7e64b32e1b15b2c56eacbf4"
+    },
+    {
+      "file": "portrait64/prototypes/woman/decomposition/layers/40_mouth_context.png",
+      "sha256": "fd31f9e32edb38d60af84d1d9caf18d53364ef92af93f25cfcba8e3c7ad3a6ee"
+    },
+    {
+      "file": "portrait64/prototypes/woman/decomposition/layers/45_brow_left_context.png",
+      "sha256": "e1f9c7495f25a48c9705be983f0b0593c7c1bf5b318740644ad17705414e8f93"
+    },
+    {
+      "file": "portrait64/prototypes/woman/decomposition/layers/46_brow_right_context.png",
+      "sha256": "f51a884d903896257496f67efd2b527e6caa5c21035ed5458a7fd7bae0af55d8"
+    },
+    {
+      "file": "portrait64/prototypes/woman/decomposition/layers/60_freckles.png",
+      "sha256": "739a583904c6704c557ef39a58643bb5aeac42c4322c4e5750ccb15bbb71c26b"
+    },
+    {
+      "file": "retouched/portrait64/prototypes/woman/decomposition/layers/70_hair_front.png",
+      "sha256": "5f9132542474ad6787e1403c1bd667383d4d12ca87e8a604e868faac06707052"
+    },
+    {
+      "file": "portrait64/prototypes/woman/decomposition/layers/80_earrings.png",
+      "sha256": "2de414d7258dedf7acf22230893f52d3be37f0f0e2496f536192a65bc4347492"
+    },
+    {
+      "file": "portrait64/prototypes/woman/decomposition/layers/81_necklace.png",
+      "sha256": "c52e75347bde8254834d3747ed8399cfd32e96c6b870e95fbe59bf66c8aee8a1"
+    },
+    {
+      "file": "portrait64/feature-library/woman/eyes/ronds.png",
+      "sha256": "e3873a984c20706018eedd9f1968830cda8441d2cc9c9236a3c6e79382c4fba0"
+    },
+    {
+      "file": "retouched/portrait64/feature-library/woman/eyes/etroits.png",
+      "sha256": "1cc19400cfa9fea5318a21dd9fbf4d897e5f63fb318ee5e78fd8002ddf1e63e9"
+    },
+    {
+      "file": "portrait64/feature-library/woman/eyes/tombants.png",
+      "sha256": "7c55c2ae2dc5d087d69038cb17f38f0a789dec581361e6bee197ad0eb29f3072"
+    },
+    {
+      "file": "portrait64/feature-library/woman/eyes/brides.png",
+      "sha256": "576f2503476868a8709bb80a9199a3bd967f82947ae4e9bc867b6e14e0b4e3ca"
+    },
+    {
+      "file": "portrait64/feature-library/woman/nose/droit.png",
+      "sha256": "5b1bcf97059065a16097187eaebeb90755159ad0149dda518d81a93d6aa974b7"
+    },
+    {
+      "file": "portrait64/feature-library/woman/nose/large.png",
+      "sha256": "a51d73712da3d28d17b2d387ceb823537d4c02f588b75699bb0117287696abfd"
+    },
+    {
+      "file": "portrait64/feature-library/woman/nose/retrousse.png",
+      "sha256": "0034ad25ad0d6798c4f7b3014761ed516caa6e21615ee479eb71e505e3b8c941"
+    },
+    {
+      "file": "portrait64/feature-library/woman/nose/aquilin.png",
+      "sha256": "ec9f2576c9bbe4f90fe48b44f5bc81c1d887e2d4636be74dd66198805605a58a"
+    },
+    {
+      "file": "portrait64/feature-library/woman/eyebrows/naturels.png",
+      "sha256": "7aec0c575eabfe8be0b4101555e62d6dd802e0c408ddb5cb8e3419c49c7329a5"
+    },
+    {
+      "file": "portrait64/feature-library/woman/eyebrows/fins.png",
+      "sha256": "a930a454fe81196a7abcda399195f264e32d2dddea027e168ff29d84a261fdba"
+    },
+    {
+      "file": "portrait64/feature-library/woman/eyebrows/epais.png",
+      "sha256": "63c5ce06ac90d5700fe12209e45f5c067493693e7cfa97c9b45d1356e8b1e85a"
+    },
+    {
+      "file": "portrait64/feature-library/woman/eyebrows/droits.png",
+      "sha256": "ecc3e3587a0e61a9a418256f5080e8e45be94a32ab6b2d4d4d3b33314f6d9e6a"
+    },
+    {
+      "file": "portrait64/feature-library/woman/eyebrows/aucun.png",
+      "sha256": "2f6b8d8410385712c8881dd300608c5b85cfee1bfb60ef891a6e485739974751"
+    },
+    {
+      "file": "portrait64/feature-library/woman/mouth/neutre.png",
+      "sha256": "ae0dd675f913306673c6118f9b0ed2460af394e9dfdc681a82ef4ba84babb44f"
+    },
+    {
+      "file": "portrait64/feature-library/woman/mouth/sourire.png",
+      "sha256": "1de2df1bbf684c23212e50a86f15421b822982695b74dc3659629d693687dac6"
+    },
+    {
+      "file": "portrait64/feature-library/woman/mouth/large_sourire.png",
+      "sha256": "f3cde329c002ce1559283424f961b655ba82e297743d97461f8958177448ccc1"
+    },
+    {
+      "file": "portrait64/feature-library/woman/mouth/serieuse.png",
+      "sha256": "a979312bf8749c49b7d53c455b0141af30b21b30215c93d29bb18974e2a4edb8"
+    },
+    {
+      "file": "portrait64/feature-library/woman/ears/petites.png",
+      "sha256": "00592fb0cd79c6f9713c4cd3c9105982ee5c47ce2e73de9994747de46c6bdc6a"
+    },
+    {
+      "file": "portrait64/feature-library/woman/ears/petites-clear.png",
+      "sha256": "08d72eee57c8ffd48bd1a188c986dad272c50fe6d33bcad5e32a1e17267a9306"
+    },
+    {
+      "file": "portrait64/feature-library/woman/ears/grandes.png",
+      "sha256": "99a55e7a2fd55d33d4a92bc78944f9fe2080a1f04b9ffd839e327a3877ebffc1"
+    },
+    {
+      "file": "portrait64/feature-library/woman/ears/grandes-clear.png",
+      "sha256": "08d72eee57c8ffd48bd1a188c986dad272c50fe6d33bcad5e32a1e17267a9306"
+    },
+    {
+      "file": "portrait64/feature-library/woman/ears/pointues.png",
+      "sha256": "b9a8d1962c146847d8cbd728196bf22358f7f69fea9694b4adb494e9a0f77b8d"
+    },
+    {
+      "file": "portrait64/feature-library/woman/ears/pointues-clear.png",
+      "sha256": "08d72eee57c8ffd48bd1a188c986dad272c50fe6d33bcad5e32a1e17267a9306"
+    },
+    {
+      "file": "portrait64/feature-library/woman/ears/decollees.png",
+      "sha256": "cd405b525e27e9ef9a3fe7cbe2c6550db22c459019b046603c3ce0b4af4a2a54"
+    },
+    {
+      "file": "portrait64/feature-library/woman/ears/decollees-clear.png",
+      "sha256": "08d72eee57c8ffd48bd1a188c986dad272c50fe6d33bcad5e32a1e17267a9306"
+    },
+    {
+      "file": "portrait64/prototypes/youth-rig/layers/00_body.png",
+      "sha256": "b4955ead999cded0a97f5ebe8d9e27ace615e476e8da25fb9eabb6f46c759d38"
+    },
+    {
+      "file": "portrait64/prototypes/youth-rig/layers/10_hair_back.png",
+      "sha256": "d321dc7dcc53f3ffd182a4688cdba9dc9e8938ab0fdc04827fac2860f341b490"
+    },
+    {
+      "file": "retouched/portrait64/prototypes/youth-rig/layers/15_neck.png",
+      "sha256": "c0be16f6ddf607cbe0d566647998f4e86324929256e5fcec7584b742d3fdbd89"
+    },
+    {
+      "file": "portrait64/prototypes/youth-rig/layers/20_barehead.png",
+      "sha256": "904a6716d92722178e20c85afd70e84f7ef716496d11878bd02e962794b3a885"
+    },
+    {
+      "file": "retouched/portrait64/prototypes/youth-rig/layers/25_ears.png",
+      "sha256": "d2548fa232941e2d83c191c5fe81ea788ba4017c44d148113a93c8b54d82fa5f"
+    },
+    {
+      "file": "portrait64/prototypes/youth-rig/layers/30_eye_left_context.png",
+      "sha256": "22236884c7fd482272aefad4b0667aba9de86e57f4e77e63d855f8e48a1e2fdd"
+    },
+    {
+      "file": "portrait64/prototypes/youth-rig/layers/31_eye_right_context.png",
+      "sha256": "b875cf52c292bda86f5b76c3a2eb6eff89c5f3dc0643e8c0bda12a2717c35a9a"
+    },
+    {
+      "file": "portrait64/prototypes/youth-rig/layers/35_nose_context.png",
+      "sha256": "c41627a4f692d41d9aed4083dfd0331f094e6fc76921a1d00fcbe6600dac4223"
+    },
+    {
+      "file": "portrait64/prototypes/youth-rig/layers/40_mouth_context.png",
+      "sha256": "ba2029da5b2c10160d8ffe3917db7c4df78154030de9b4a1ac8d1f02f536003b"
+    },
+    {
+      "file": "portrait64/prototypes/youth-rig/layers/45_brows.png",
+      "sha256": "aac38b016770ce2ee7e964080a0e810d7d26237b94d0f70826983c50a182e303"
+    },
+    {
+      "file": "portrait64/prototypes/youth-rig/layers/65_hair_shadow.png",
+      "sha256": "2a5890756fd4fa5493f0063563a4e5aaa40585b8458c32ce143988e9a3013803"
+    },
+    {
+      "file": "retouched/portrait64/prototypes/youth-rig/layers/70_hair_front.png",
+      "sha256": "e4c546f969c571ec6e21ab4902c2030bc5d86c17079eb6567b85c6b0eb6a3dc3"
+    },
+    {
+      "file": "portrait64/feature-library/youth/eyes/amande.png",
+      "sha256": "373dac9ccafd42c9f483d42c72ede00502cc322d959175bd4d6a5552350b8e17"
+    },
+    {
+      "file": "retouched/portrait64/feature-library/youth/eyes/etroits.png",
+      "sha256": "215827653cc2f97faf443545328c85e3f84fe4dbf6884acd94631169d882adc2"
+    },
+    {
+      "file": "portrait64/feature-library/youth/eyes/tombants.png",
+      "sha256": "76fabb9cced6a7c9726b38b8fa47aa0c30b64d7c9dc42d8cbeb8518cea90e5ad"
+    },
+    {
+      "file": "portrait64/feature-library/youth/eyes/brides.png",
+      "sha256": "5aea51e16527be63eff0f6a996c14481f7cdfd9148dc533a56462e3e464720e3"
+    },
+    {
+      "file": "portrait64/feature-library/youth/nose/droit.png",
+      "sha256": "d7bfab1ff93bbd62a5e6b8b0917d33d264bdadeb2c652b0c1bdd938751b3ac4f"
+    },
+    {
+      "file": "portrait64/feature-library/youth/nose/large.png",
+      "sha256": "ec0db955eb9353f9940d1d09f4ed9feb9e586598ea27df782a1837f77aaa2b11"
+    },
+    {
+      "file": "portrait64/feature-library/youth/nose/retrousse.png",
+      "sha256": "d16eac3ccac7ef6750cd8912f7eabc01e1e01aa64210874879a304619253f7b6"
+    },
+    {
+      "file": "portrait64/feature-library/youth/nose/aquilin.png",
+      "sha256": "d0e6ff2f8fc41bf175dfd340b27f893360ee2417c1effd3ae95aee0730ad70e8"
+    },
+    {
+      "file": "portrait64/feature-library/youth/eyebrows/fins.png",
+      "sha256": "413831ab780fe200fcc0c080fbc9f11b69770286b1e545ef37b83de907ebc780"
+    },
+    {
+      "file": "portrait64/feature-library/youth/eyebrows/epais.png",
+      "sha256": "972b871dee70a932c4c0336281bb0b6ca0c86685cc7099a7c30b9d7e8695ce19"
+    },
+    {
+      "file": "portrait64/feature-library/youth/eyebrows/arques.png",
+      "sha256": "091b924e81fe9fccb29f7d8c5fe2161e1d0b3cdc0b9ed83b784706acee64b4a8"
+    },
+    {
+      "file": "portrait64/feature-library/youth/eyebrows/droits.png",
+      "sha256": "9e031e8cb60b6c090b065ed95d78e33488ae43c5a2a7fe9b29ae43b7d2fc4f2d"
+    },
+    {
+      "file": "portrait64/feature-library/youth/eyebrows/aucun.png",
+      "sha256": "772b1f4205d8299209a7822ff0acc4b5aa50ec709d6b5b75d456d0eefc9f5545"
+    },
+    {
+      "file": "portrait64/feature-library/youth/mouth/neutre.png",
+      "sha256": "9a09c909d0374dcd40a37e78bfff190c0c7671031ffc1be7dd9d934f056942f5"
+    },
+    {
+      "file": "portrait64/feature-library/youth/mouth/sourire.png",
+      "sha256": "9b373a9cf09e6f2fcfbec9ba6a2efecd0c9ea998eeb4e595b429806b7500a14e"
+    },
+    {
+      "file": "portrait64/feature-library/youth/mouth/levres.png",
+      "sha256": "b8af71d2a328fc05bf5e4d72650d05f608325036f4c11b8fb3ae3c55bc668e70"
+    },
+    {
+      "file": "portrait64/feature-library/youth/mouth/serieuse.png",
+      "sha256": "74734a413cf392ca58440de2c8d4e360722ea7e0a7325892338779debe87d60a"
+    },
+    {
+      "file": "portrait64/feature-library/youth/ears/petites.png",
+      "sha256": "b1d1e123617a957a2c0ab0034d68ab1a364d61d95a014a311ac7db283e694861"
+    },
+    {
+      "file": "portrait64/feature-library/youth/ears/petites-clear.png",
+      "sha256": "93688a2b57d03964283e6638a5fbbff4a53be23db6c96808be35faefdcadc08b"
+    },
+    {
+      "file": "portrait64/feature-library/youth/ears/grandes.png",
+      "sha256": "3acfd972dd5fac45a6412f7ab29f5784fe31ba2348740e5da3bcb283d329830c"
+    },
+    {
+      "file": "portrait64/feature-library/youth/ears/grandes-clear.png",
+      "sha256": "93688a2b57d03964283e6638a5fbbff4a53be23db6c96808be35faefdcadc08b"
+    },
+    {
+      "file": "portrait64/feature-library/youth/ears/pointues.png",
+      "sha256": "4e46516121406da15e4dadba9fce77e659e4de32f322b1474d9ca53c3facb6a6"
+    },
+    {
+      "file": "portrait64/feature-library/youth/ears/pointues-clear.png",
+      "sha256": "93688a2b57d03964283e6638a5fbbff4a53be23db6c96808be35faefdcadc08b"
+    },
+    {
+      "file": "portrait64/feature-library/youth/ears/decollees.png",
+      "sha256": "1b73d3f792a30e59626254a623e7080b88d5b50f70d97d8421760ac2e80b5c99"
+    },
+    {
+      "file": "portrait64/feature-library/youth/ears/decollees-clear.png",
+      "sha256": "93688a2b57d03964283e6638a5fbbff4a53be23db6c96808be35faefdcadc08b"
+    },
+    {
+      "file": "portrait64/prototypes/toddler/decomposition/layers/00_body.png",
+      "sha256": "a43d3d4802c47eec7ee255b00f961af7a0d6fe99ce7d0843213dae465bd8c63c"
+    },
+    {
+      "file": "retouched/portrait64/prototypes/toddler/decomposition/layers/10_neck.png",
+      "sha256": "d9a813ea6650006d18fa875a25b4b4a54451a3c41f7400bcb4bf8c7019aa811d"
+    },
+    {
+      "file": "portrait64/prototypes/toddler/decomposition/layers/20_barehead.png",
+      "sha256": "1915e7a15e097d43c701a2d9f13059f98ed857004922da1140dd997b67ebc68b"
+    },
+    {
+      "file": "portrait64/prototypes/toddler/decomposition/layers/25_ear_left.png",
+      "sha256": "41c0112c1de9a59e1a286c93b99b1ac4355d40594362744854717be9a3bb26fe"
+    },
+    {
+      "file": "portrait64/prototypes/toddler/decomposition/layers/26_ear_right.png",
+      "sha256": "3acfd2c05096faa85d6fb9118932c6e5adc2855bb0f6d614ac416896560c00da"
+    },
+    {
+      "file": "portrait64/prototypes/toddler/decomposition/layers/30_brow_left_context.png",
+      "sha256": "ea1950bc336b1b03ad5dfae6abefd01fd38449cea8aaf2296914f758ab1e3034"
+    },
+    {
+      "file": "portrait64/prototypes/toddler/decomposition/layers/31_brow_right_context.png",
+      "sha256": "31467b27ae16fe8e9b0e8c6682480d3cd5982eb0c797aa90fefbf0d9fde31559"
+    },
+    {
+      "file": "portrait64/prototypes/toddler/decomposition/layers/35_eye_left_context.png",
+      "sha256": "7e7a199181a192c6211b9a6c524bf8691ac97415f87a132bfe53850a40d93bd0"
+    },
+    {
+      "file": "portrait64/prototypes/toddler/decomposition/layers/36_eye_right_context.png",
+      "sha256": "53f7d357792ff64d63bf7aeb1cbb715f319d83570fa86ce0ab3d58eef64b24f9"
+    },
+    {
+      "file": "portrait64/prototypes/toddler/decomposition/layers/40_nose_context.png",
+      "sha256": "b300adf7dc2662a56ce0a50c4bfd0ee8ead30a77d738100580ea60666ddd9f02"
+    },
+    {
+      "file": "portrait64/prototypes/toddler/decomposition/layers/45_mouth_context.png",
+      "sha256": "cce510b1dd534011f180388e5cecb200d96cdcf9b2dde25bd0c98a1942680e6c"
+    },
+    {
+      "file": "portrait64/prototypes/toddler/decomposition/layers/50_freckles.png",
+      "sha256": "0ed6ad59a8596450fc9ebc0262a6b1a8b7696c3a8988de52476b6f2d31890a14"
+    },
+    {
+      "file": "portrait64/prototypes/toddler/decomposition/layers/70_source_tuft_context.png",
+      "sha256": "470d4f4bd4554a88bde22b31997c98fcdc6019630550fb827e80485bcb70bc04"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/eyes/amande.png",
+      "sha256": "43ed2cf2fe019f46aaedf6451e6f3bfbfa42f400e337f8791fa2b476f6b7edf0"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/eyes/etroits.png",
+      "sha256": "d141c9fc1e44ecd260d9f99f0e39450fe63fc091162e481d7f23ae5a8710723f"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/eyes/tombants.png",
+      "sha256": "2af7721870db06d2d2b1215ff74507ea34b3f8944f1a5c2f3baabbc47a15637a"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/eyes/brides.png",
+      "sha256": "826698a2342e19238a306c1b8e07bb1e7d7f093df2b325b49cf5b73477690285"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/nose/droit.png",
+      "sha256": "545e347f711999ed07c895051044d6b3e8ab851f137a097f994d4777ff0843b2"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/nose/large.png",
+      "sha256": "39fb2c7b24a1486e94d3e79f556d605243cdac45337c41347fb35f256c32b4c7"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/nose/retrousse.png",
+      "sha256": "2eea16a135967842e121b644a0d5bca02a5752e68da458f445f4b97d49568f38"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/nose/aquilin.png",
+      "sha256": "04a1f8c050eb087c86363747958c9f37edb3dcb14b2c16cce811f04ca3f42dcc"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/eyebrows/naturels.png",
+      "sha256": "30642acf1ea9055611720724f0173e8adacbb3bd4a2118dabb6c7bed88210e8c"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/eyebrows/epais.png",
+      "sha256": "be00c7bd2e61dc9e440346d29b0b42b93a23db851413cb2eaaec6335ebb01cec"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/eyebrows/arques.png",
+      "sha256": "aa1f0e65dc58743abda68a8fdd164119fbff8cac74b94e88347c08f9759d9025"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/eyebrows/droits.png",
+      "sha256": "edf53753cc7b6251d814c4cfbf2f89a142de53ad637159561b14a38008c0a5ab"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/eyebrows/aucun.png",
+      "sha256": "90e8d60818cec120cc4649391077d01a7f4ab77d7afa72065b42830dc139977c"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/mouth/neutre.png",
+      "sha256": "7cfd1d87546d4a10d7a6bee3da2c5371ee26095c08150fcf19d3a27c3cd1c1e3"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/mouth/sourire.png",
+      "sha256": "06031bc31b0e60a06db5d2168f440780fb4ebf7e99275c9f9a2cdeecbe5508db"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/mouth/levres.png",
+      "sha256": "64c3859d057298b4ea25a40ffb9fcfdfb9bed7154f8b81df5274845e1d364118"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/mouth/serieuse.png",
+      "sha256": "57234a68053b9328a29f9873945e09986a491d905bb03ef97e12b98776c569b6"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/ears/normales.png",
+      "sha256": "18f30b9132bcdedcc04502bb3a1a8f09b7583ff17350442151563f99cfd297fb"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/ears/normales-clear.png",
+      "sha256": "939d33a6e45a39e8582b8e532dd63713a51e83596e9b460f085d00860e7134db"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/ears/grandes.png",
+      "sha256": "4c5c1cf13f5bc7a57c66d3b778e1f54615e0d326524d409e83ab2da6adb66dcf"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/ears/grandes-clear.png",
+      "sha256": "939d33a6e45a39e8582b8e532dd63713a51e83596e9b460f085d00860e7134db"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/ears/pointues.png",
+      "sha256": "477b7413769f712c9e0d5e948266982df5fb23ec5f21e10c7c64e8e7f599345a"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/ears/pointues-clear.png",
+      "sha256": "939d33a6e45a39e8582b8e532dd63713a51e83596e9b460f085d00860e7134db"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/ears/decollees.png",
+      "sha256": "8d63b49b986af89aad79fb16bc2f0b2ee541019608929daef582e321093262f7"
+    },
+    {
+      "file": "portrait64/feature-library/toddler/ears/decollees-clear.png",
+      "sha256": "939d33a6e45a39e8582b8e532dd63713a51e83596e9b460f085d00860e7134db"
+    },
+    {
+      "file": "portrait64/prototypes/hair-library/court/back-roles.png",
+      "sha256": "f877c6f40dbdfd3bbb931037072e73fa87bc507f47b1fa6f77411f67670e417f"
+    },
+    {
+      "file": "portrait64/prototypes/hair-library/court/front-roles.png",
+      "sha256": "1dc4c3fad3e17fbcd18f299135c5251de32bf205c46624b7746da1ec04adc5bc"
+    },
+    {
+      "file": "portrait64/prototypes/hair-library/herisse/back-roles.png",
+      "sha256": "f877c6f40dbdfd3bbb931037072e73fa87bc507f47b1fa6f77411f67670e417f"
+    },
+    {
+      "file": "portrait64/prototypes/hair-library/herisse/front-roles.png",
+      "sha256": "cfdbb95d937100aebe833a6e652bb9cc00a7187966d7f763220f6ac627167bca"
+    },
+    {
+      "file": "portrait64/prototypes/hair-library/boucle/back-roles.png",
+      "sha256": "2c8f2fc8b3f2f343abdbb9a3304f8c7645648008d584485dcb9fe336bf44036d"
+    },
+    {
+      "file": "retouched/portrait64/prototypes/hair-library/boucle/front-roles.png",
+      "sha256": "c8131f7c43130cada9b60a95df263b1d9f361903c6246a533fa43a44f49d2336"
+    },
+    {
+      "file": "portrait64/prototypes/hair-library/carre/back-roles.png",
+      "sha256": "e0b11868f6076d549473a075b821ce4790d3376ec442077cd67f4d381896dea9"
+    },
+    {
+      "file": "portrait64/prototypes/hair-library/carre/front-roles.png",
+      "sha256": "8c3abe39dec4a9f591a99e010bb22832e0e3fcc121723327a34338b428bf194e"
+    },
+    {
+      "file": "portrait64/prototypes/hair-library/long/back-roles.png",
+      "sha256": "50c569bad7df7d46784f6d519bc6f7b17e4ddf3aaa798280633c01c980b8e8f4"
+    },
+    {
+      "file": "portrait64/prototypes/hair-library/long/front-roles.png",
+      "sha256": "be0fc23aef579884e9b13d92d6827aad35b538382d7d13006d91bd17dcfb01a0"
+    },
+    {
+      "file": "portrait64/prototypes/hair-library/tresse/back-roles.png",
+      "sha256": "93e0017a66ae8ff80fcbf4f1a74698984b2ae36c24f855d685fcb50f432096e7"
+    },
+    {
+      "file": "portrait64/prototypes/hair-library/tresse/front-roles.png",
+      "sha256": "8ca7c94046932d009f17bb149660950872b3eccb044c442f0fd449cf3e53a753"
+    },
+    {
+      "file": "portrait64/prototypes/hair-library/rase/back-roles.png",
+      "sha256": "f33b8e54fbbfa237bdebda856af9a465b9b536b080b281e9000b58947405c1c6"
+    },
+    {
+      "file": "portrait64/prototypes/hair-library/rase/front-roles.png",
+      "sha256": "df3ae1d9aa8f59d125193a7bcd84a874d29920ae75bf25dd522335874878b03d"
+    },
+    {
+      "file": "portrait64/prototypes/hair-library/crete/back-roles.png",
+      "sha256": "f877c6f40dbdfd3bbb931037072e73fa87bc507f47b1fa6f77411f67670e417f"
+    },
+    {
+      "file": "retouched/portrait64/prototypes/hair-library/crete/front-roles.png",
+      "sha256": "4fdd6fae04c405aa998ce9cf7c2c41e5bd00978c77a5b9c598c4ccacf23307c3"
+    },
+    {
+      "file": "portrait64/prototypes/clothes-library/tunique/body-roles.png",
+      "sha256": "bcb67e6061da1d631c7e8017d2e28c7d36ad57cf6158b94907d21a55c932cd88"
+    },
+    {
+      "file": "portrait64/prototypes/clothes-library/tunique/collar-roles.png",
+      "sha256": "be16a23a23a45c905e4505c894c42f0503445892b18592b4fc9521d0e4f7ec8e"
+    },
+    {
+      "file": "portrait64/prototypes/clothes-library/capuche/body-roles.png",
+      "sha256": "ed2a508deb4d14b5781b405c7d48940dbf837c17c6990c824d78cf642676c975"
+    },
+    {
+      "file": "portrait64/prototypes/clothes-library/capuche/collar-roles.png",
+      "sha256": "056c901e5bbb96be7ca1d3dca52268823cade2c86a85f2f83aa4f50e2b0f5d09"
+    },
+    {
+      "file": "portrait64/prototypes/clothes-library/chemise/body-roles.png",
+      "sha256": "bb8ac16a871a232530986faf04254b0fd9e374221a9ab2eb4a2a08bd84ab75dc"
+    },
+    {
+      "file": "portrait64/prototypes/clothes-library/chemise/collar-roles.png",
+      "sha256": "bcead26b927868e7f65c9d9e42d70f468c108b3dd0002474cca80f1a01bb2978"
+    },
+    {
+      "file": "portrait64/prototypes/clothes-library/armure/body-roles.png",
+      "sha256": "0c93af58163243454f1d4502901cfe594ec04b934d74f506c121a9d429935000"
+    },
+    {
+      "file": "portrait64/prototypes/clothes-library/armure/collar-roles.png",
+      "sha256": "cda1a91f1ad6c8a29e21fb7f6284a225895d8b35b5c376af6bda5b092a1299d2"
+    },
+    {
+      "file": "portrait64/prototypes/clothes-library/robe/body-roles.png",
+      "sha256": "8871cf1d1f4419c625ee571c210be68476aeeb855d4961affcb6e7b2b8c809b8"
+    },
+    {
+      "file": "portrait64/prototypes/clothes-library/robe/collar-roles.png",
+      "sha256": "e263166c49168e191044cf5979afc1acc9e623b5731e54acd6343f8e2bb988a5"
+    },
+    {
+      "file": "portrait64/prototypes/clothes-library/pull/body-roles.png",
+      "sha256": "252a3b19dd69ea9b779ece74b4692982280a4786a19f2111870bf20a98187fab"
+    },
+    {
+      "file": "portrait64/prototypes/clothes-library/pull/collar-roles.png",
+      "sha256": "f035ed332e8413b6870d593e77ce0eb685cb68e0555cd287b69969a11522ddcb"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/variant-layers/barbe_courte-sideburns.png",
+      "sha256": "22a8f9cb4ef651a77ac38ce778e1a7ff2977dcb677b9f39b8a8c65755375446c"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/variant-layers/barbe_courte-moustache.png",
+      "sha256": "c226e47757d2e0602c5afe1379f66fb79ca44402c6517ec9e047e4e5e115714b"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/variant-layers/barbe_courte-beard.png",
+      "sha256": "77c7132574329d324c38949dc978550b7cc97757e9773d92cfe476c125a93f1b"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/variant-layers/bouc-sideburns.png",
+      "sha256": "253606d7299f0082d705066988e5aa9f6fba4c886fbb14b2e76605d42330ba94"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/variant-layers/bouc-moustache.png",
+      "sha256": "c226e47757d2e0602c5afe1379f66fb79ca44402c6517ec9e047e4e5e115714b"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/variant-layers/bouc-beard.png",
+      "sha256": "97ddde7bbff959db5b74ba32474880ed4f2e45e4d6b5163849d91f70ff75e140"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/variant-layers/moustache-sideburns.png",
+      "sha256": "253606d7299f0082d705066988e5aa9f6fba4c886fbb14b2e76605d42330ba94"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/variant-layers/moustache-moustache.png",
+      "sha256": "c226e47757d2e0602c5afe1379f66fb79ca44402c6517ec9e047e4e5e115714b"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/variant-layers/moustache-beard.png",
+      "sha256": "253606d7299f0082d705066988e5aa9f6fba4c886fbb14b2e76605d42330ba94"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/variant-layers/barbe_longue-sideburns.png",
+      "sha256": "22a8f9cb4ef651a77ac38ce778e1a7ff2977dcb677b9f39b8a8c65755375446c"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/variant-layers/barbe_longue-moustache.png",
+      "sha256": "c226e47757d2e0602c5afe1379f66fb79ca44402c6517ec9e047e4e5e115714b"
+    },
+    {
+      "file": "portrait64/prototypes/elder/decomposition/variant-layers/barbe_longue-beard.png",
+      "sha256": "eae061e4c470e80c0aa70fcf7c0ed60607ec3f364a38646566ec1e195aa3c188"
+    },
+    {
+      "file": "drawn/adult/wrinkles-legeres.png",
+      "sha256": "bd7cd30a4fafae14cae5c9657a4b85ecbb855916baac8cec723cdfddd99fb1a6"
+    },
+    {
+      "file": "drawn/adult/scar-joue.png",
+      "sha256": "9aa109879afc3a1f83cefe97582a86d0588b2db9d768fae95fee7e9963831bcd"
+    },
+    {
+      "file": "drawn/adult/scar-sourcil.png",
+      "sha256": "ee8642938c571c3bfd75f77518707d029ae5bf1234c97d197d10ff9804c942e9"
+    },
+    {
+      "file": "drawn/adult/scar-nez.png",
+      "sha256": "891e79776756e3f75d4865fa64b45be101b46c42e243e4baa01df37eece5512d"
+    },
+    {
+      "file": "drawn/adult/neck-foulard.png",
+      "sha256": "32137d3b08892cec19a9dd93df153d906efe3e4cbd71c9e490d0377c7248e738"
+    },
+    {
+      "file": "drawn/adult/neck-collier.png",
+      "sha256": "d08efd3ce2d371df3ce2ef4b3ff07589e946f544e6f746c4a5b5efdec43c351e"
+    },
+    {
+      "file": "retouched/drawn/adult/head-boucles.png",
+      "sha256": "6d61207cf54bfb164b21f1c90c867a8564c14555258e9c2245bf2a2137d3242a"
+    },
+    {
+      "file": "drawn/adult/head-lunettes.png",
+      "sha256": "a954ab2bc4f804ceeacf9bb3d826ae351487c157082b63c5e51f9246650df6c6"
+    },
+    {
+      "file": "drawn/adult/head-cache_oeil.png",
+      "sha256": "90bbe9c4de237152b972dbf86c3aa476ffd03290a8dd7d469af1061b19de2957"
+    },
+    {
+      "file": "drawn/adult/head-chapeau.png",
+      "sha256": "3920d179390e4be08d03ba95166a69582a82838240ab710103ddda408473505e"
+    },
+    {
+      "file": "drawn/adult/head-diademe.png",
+      "sha256": "e16379ce5dd8c8151cacede60f3471cd41be790a2db03b0f67eccd6aa7a575a1"
+    },
+    {
+      "file": "drawn/elder/scar-joue.png",
+      "sha256": "d9b69de67144951de338b105491877312aa4a43abfacbaa2b7a74c5e8ea75cfc"
+    },
+    {
+      "file": "drawn/elder/scar-sourcil.png",
+      "sha256": "46759c50f5f5d4c077a0fac270504c4b339d91e64f6073faad1fab9fab60a674"
+    },
+    {
+      "file": "drawn/elder/scar-nez.png",
+      "sha256": "e7f6219d6c2e5d61d5902c8a6b4f2b8728a0c694a6b78aac665e0f0ac4ba584c"
+    },
+    {
+      "file": "drawn/elder/neck-foulard.png",
+      "sha256": "5b75eb414b2ea52596d73db24693be7e378dc46eebd46da98d586b5eb1d7f55f"
+    },
+    {
+      "file": "drawn/elder/neck-collier.png",
+      "sha256": "d217e0e84ea39474fac62125c709eee72a8180b39f2e468c7386fdbf10dedc31"
+    },
+    {
+      "file": "retouched/drawn/elder/head-boucles.png",
+      "sha256": "98bb73910e11fb3c07483fdda52e89d8e0d9438a64130955cd638e0482314281"
+    },
+    {
+      "file": "drawn/elder/head-cache_oeil.png",
+      "sha256": "d1d70b3ff763756ae2cac3aa67d9040ed44cd7196832b7d982274ab84708e7e2"
+    },
+    {
+      "file": "drawn/elder/head-chapeau.png",
+      "sha256": "ffb6fe6035fb2bb7144b635b5ba46858685357227c6af5022b5dd4baf427fbf5"
+    },
+    {
+      "file": "drawn/elder/head-diademe.png",
+      "sha256": "64e2bb6fa2c7d70eff097c764b0a37f19e642753f92f338f77cd195428c02451"
+    },
+    {
+      "file": "retouched/drawn/elder/native-lunettes.png",
+      "sha256": "68ddcee39d988c056ae65655a6bc6718997dfb488bba5b2a5ef0e50e6da263ec"
+    },
+    {
+      "file": "drawn/woman/wrinkles-legeres.png",
+      "sha256": "7a9ff4f5eee4fea58c870f9640ecdd6fb058a98f4a9e043bd9c1ee6ca661bad8"
+    },
+    {
+      "file": "drawn/woman/wrinkles-marquees.png",
+      "sha256": "f293342fbd1afc775678d18fe312cd640efb144f35bdefa1f08d57e7dc06104e"
+    },
+    {
+      "file": "drawn/woman/scar-joue.png",
+      "sha256": "1c6ca6c41cebb5c492d7b9e9608ed11293471cde09b0da764e3a283ad5efd309"
+    },
+    {
+      "file": "drawn/woman/scar-sourcil.png",
+      "sha256": "5e14741aa8965668ee6d15b253121fb54f8665577e0e7801532367989402cd4f"
+    },
+    {
+      "file": "drawn/woman/scar-nez.png",
+      "sha256": "08398ca951129a46e150f5b76dddace9ebc54fbca2d6ad675563aa3a70fcae52"
+    },
+    {
+      "file": "drawn/woman/neck-foulard.png",
+      "sha256": "32137d3b08892cec19a9dd93df153d906efe3e4cbd71c9e490d0377c7248e738"
+    },
+    {
+      "file": "drawn/woman/head-lunettes.png",
+      "sha256": "32c5db481eb9c8ebdb0c8db2f93a3315ac6204e8d18bcec7c06e3c10d00f92ba"
+    },
+    {
+      "file": "drawn/woman/head-cache_oeil.png",
+      "sha256": "57fec2321e565e9044301d47fb70c2042fb3ba0bfa52904f304619e51b9c9277"
+    },
+    {
+      "file": "drawn/woman/head-chapeau.png",
+      "sha256": "52835937d7e9f48f1fce7e735e0b8526e6a007fe008c3163bdf2adcbf32b5ffb"
+    },
+    {
+      "file": "drawn/woman/head-diademe.png",
+      "sha256": "bb4684cf6ebdecfff6fc8996215496692ef57bc95959d84179b35e66b79d8657"
+    },
+    {
+      "file": "drawn/youth/wrinkles-legeres.png",
+      "sha256": "bda887371ca4b485a7a709af2e7bfe941767b406ef5c654d6dc60ee45ab3defe"
+    },
+    {
+      "file": "drawn/youth/wrinkles-marquees.png",
+      "sha256": "eabe44da936f37faee3c59a4d45215b43f967304050baf83e499e7f5668eda93"
+    },
+    {
+      "file": "drawn/youth/scar-joue.png",
+      "sha256": "56772dd98ea295b03ee34faa5346213422068348524b698f44c8a541130d9a3b"
+    },
+    {
+      "file": "drawn/youth/scar-sourcil.png",
+      "sha256": "e012956a2b55832296f2f11e138a3015b685d8713764e6e224712ede90bb36ee"
+    },
+    {
+      "file": "drawn/youth/scar-nez.png",
+      "sha256": "08398ca951129a46e150f5b76dddace9ebc54fbca2d6ad675563aa3a70fcae52"
+    },
+    {
+      "file": "drawn/youth/neck-foulard.png",
+      "sha256": "5b75eb414b2ea52596d73db24693be7e378dc46eebd46da98d586b5eb1d7f55f"
+    },
+    {
+      "file": "drawn/youth/neck-collier.png",
+      "sha256": "d217e0e84ea39474fac62125c709eee72a8180b39f2e468c7386fdbf10dedc31"
+    },
+    {
+      "file": "drawn/youth/head-boucles.png",
+      "sha256": "750f61cab11fabc0ce8da2a8a245b79a867a7c01ce33b1fdeedf00847a6c938d"
+    },
+    {
+      "file": "retouched/drawn/youth/head-lunettes.png",
+      "sha256": "06f75d525080651e93fd9ec92651244fc57b285dfa0a629ebffc1bb4d5d67f04"
+    },
+    {
+      "file": "drawn/youth/head-cache_oeil.png",
+      "sha256": "a80600508a107c389dce43a4036d3ebfda27061190fedcc5f1dd5b16b75ca8ed"
+    },
+    {
+      "file": "drawn/youth/head-chapeau.png",
+      "sha256": "688e42b564ae0f64c569351bf7ac14aced0af69ade8adc742d36795eef976def"
+    },
+    {
+      "file": "drawn/youth/head-diademe.png",
+      "sha256": "ff9771044b05f091823fb561e2413fb837f21957c179418e4dbbd5d5a7b90ddd"
+    },
+    {
+      "file": "drawn/youth/eyelashes.png",
+      "sha256": "1f0b0880a4deb7aec83995a851fc97da60aebda5d883a24dd47fa7220b43ca05"
+    },
+    {
+      "file": "drawn/toddler/wrinkles-legeres.png",
+      "sha256": "885abc1f0d98fa8340dce96172c73c95e09db2d95c11faa09f38fcf7df4a5a41"
+    },
+    {
+      "file": "drawn/toddler/wrinkles-marquees.png",
+      "sha256": "ff69d294626e2687c4d1851c17492b4e481f156c8bd775320a9084ba9e5b0fdc"
+    },
+    {
+      "file": "drawn/toddler/scar-joue.png",
+      "sha256": "b139daf4b1c3c8cdd399c969a2f61034bb70264c7f40ff79481aee72c45a49a4"
+    },
+    {
+      "file": "drawn/toddler/scar-sourcil.png",
+      "sha256": "550b58e97ac1c392382612d52cefd1efdfec83e349440338f069cde30fcb14db"
+    },
+    {
+      "file": "drawn/toddler/scar-nez.png",
+      "sha256": "1afdc8f6c10fb3029e531aef320a45d5408274beab6a06bea40f1d2b76f958b6"
+    },
+    {
+      "file": "drawn/toddler/neck-foulard.png",
+      "sha256": "0b135b308a9917997b009e084cf921a5ead1143d37dfc9236801e04e662c5657"
+    },
+    {
+      "file": "drawn/toddler/neck-collier.png",
+      "sha256": "a20dee616c83517cbc641ff5c45bb4d5d60c6b8b0f8054dfb43907df39146bdd"
+    },
+    {
+      "file": "drawn/toddler/head-boucles.png",
+      "sha256": "612eab2db3fa315ed102fc206a84dee4bf9a2cf1d53d2bb2f9aed71bd02fb6e9"
+    },
+    {
+      "file": "drawn/toddler/head-cache_oeil.png",
+      "sha256": "9c64c86e705f83ccbb07452b45f76c4354d504b3c3a8bf3182ded86f4994d46f"
+    },
+    {
+      "file": "drawn/toddler/head-chapeau.png",
+      "sha256": "548d9b87b470dbd8bce080d2f5d0aeb82290831993bbf5bda0b427e6c852505d"
+    },
+    {
+      "file": "drawn/toddler/head-diademe.png",
+      "sha256": "f2d7c8240d2eb0343ebe8af5966eca58b02d407c4ecaab6002e4ab42c4ce9804"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-lunettes.png",
+      "sha256": "c844a46b336373bb4cc8d3e429d1db300c70f68366bb1f2a6229983bc684ac1c"
+    },
+    {
+      "file": "drawn/toddler/eyelashes.png",
+      "sha256": "7bd6cb253b94ddeab8d39341799dfaeec429dba063d5a606d2d71b9510dd3c20"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyes-amande.png",
+      "sha256": "8b04a5504b70ff0f5cb1edd7930077b343cd5fb8ec9490de102990bc0bbe6464"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyes-ronds.png",
+      "sha256": "df2b866431192a1379f1843e889899d320c02035d112b53407a0f8e716a78e72"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyes-etroits.png",
+      "sha256": "4c620eb1fa29c45096d3182d03ffdde13c67a2849c6a0fb64bc7a1389cdc34cd"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyes-tombants.png",
+      "sha256": "cf9802051be714b1917abfaa58cc67fdb777858e3c48772ebc6474f0acacada5"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyes-brides.png",
+      "sha256": "5de16278037374d9bf8a423611a1aec99c350517e6fb20595c5261bb639b388e"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyes-amande.png",
+      "sha256": "f5291951485409a46c45faab7bbf880adbda48da422868d8ab7ac4245765f6a9"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyes-ronds.png",
+      "sha256": "a6a1d6877cbf4baaa5ee77f37493d372c37c51cbf244659218c6499ebc8c270f"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyes-etroits.png",
+      "sha256": "9bee9ded9cc1b69793aa1ec1ba1d76b62958226260d2c258f442683f2fc9c6e9"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyes-tombants.png",
+      "sha256": "bea63c3ef2b7296e9fd88a2b27aeaf0dbc4acb0883bce95d3aedd817a11ed90b"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyes-brides.png",
+      "sha256": "5f0eb5315e60e96b2fdcc43d75ab9eab14c634094f648083be685b8e78ec0887"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyelashes-amande.png",
+      "sha256": "b4a8dc075f4c32fa5fa7cfb9d7ce48439071b3170f899dd09c25ae3d6a7203d5"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyelashes-ronds.png",
+      "sha256": "b4a8dc075f4c32fa5fa7cfb9d7ce48439071b3170f899dd09c25ae3d6a7203d5"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyelashes-etroits.png",
+      "sha256": "991ee30eb8cda96c46bf87b243ab80f938d34da2ca862328a4bf825a6bd4c9d5"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyelashes-tombants.png",
+      "sha256": "c0422c0a5a9cead0b7ac6b92ba64ddb4d7daebacf4efb2a4c9d08ec844ca349f"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyelashes-brides.png",
+      "sha256": "9bb44542a1b28c7c5d63b459f6f3dd1d04c14b45113ad6e4ddc76bee76d97cbd"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyebrows-naturels.png",
+      "sha256": "68870ca614b4ba142ad3d45806ca3d09d9b2f7527789ccb34d45f1af459aff2d"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyebrows-fins.png",
+      "sha256": "56499df550e70756638486f9b2a4a6b4046b5f37b46249dceae89a88680924fc"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyebrows-epais.png",
+      "sha256": "d601a62068fd8059aa910f4b553ea126377aae801e3c0c192d18492946248f31"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyebrows-arques.png",
+      "sha256": "3717b5d758fa84d49bdbd769b49c95ca13565626355b3c44487428a7d320f459"
+    },
+    {
+      "file": "retouched/drawn/elder/native-eyebrows-droits.png",
+      "sha256": "da2524474b73fa8388137b8f35c1951991359e47661540af5119d32bd1514146"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyebrows-naturels.png",
+      "sha256": "7a85968b69825909ba044f2c1cf5316d196b60cdae1177b55fc40e41d1d7bb0a"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyebrows-fins.png",
+      "sha256": "960c18bfb86e27f7031bcf4aef6b37c8e86fd64c4b259087dfc074c85e22c92c"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyebrows-epais.png",
+      "sha256": "78311fe6982bdf983a15647ee50d8a3b875fd6cbcbb1c6dfbc404be13fc4e4e7"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyebrows-arques.png",
+      "sha256": "280db65082ff41b4831435fdda2ed2cbd24aa268700a219ceae94da9a6eb7985"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-eyebrows-droits.png",
+      "sha256": "319235146afc1d93e454eefc5d6414efb72181b998416c4033a689198e839fd4"
+    },
+    {
+      "file": "retouched/drawn/adult/head-boucles-petites.png",
+      "sha256": "3caae6a76206bed5186a5b97e7fd0c4445b84422ded9712d42cc35c4d4cbed87"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-mouth-neutre.png",
+      "sha256": "d332697c057aee2aaa821b5c1b81f558f7e424686c9222ec197d84c56a7822d8"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-mouth-sourire.png",
+      "sha256": "985d68fd073ec577bc717db49cb8a89c32f1ee0a46cffbb66167bdc7cda78934"
+    },
+    {
+      "file": "retouched/drawn/toddler/native-mouth-serieuse.png",
+      "sha256": "f9d86c77588777643a064806229c17cf63beef43b50d47cf84111d086f75b3b4"
+    }
+  ],
+  "tables": [
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#6e8153",
+      "irisLight": "#939f69",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 13],
+        [42, 14],
+        [43, 15],
+        [44, 16],
+        [45, 17],
+        [46, 18],
+        [50, 19],
+        [51, 20],
+        [52, 21],
+        [60, 22],
+        [61, 23],
+        [62, 24],
+        [63, 25],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 35],
+        [132, 7],
+        [133, 36],
+        [134, 6],
+        [135, 37],
+        [136, 5],
+        [137, 38],
+        [138, 39],
+        [139, 40],
+        [140, 41],
+        [141, 42],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 46],
+        [169, 47]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#7e8b4b",
+      "irisLight": "#939f69",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 48],
+        [42, 14],
+        [43, 15],
+        [44, 49],
+        [45, 50],
+        [46, 18],
+        [50, 19],
+        [51, 20],
+        [52, 21],
+        [60, 22],
+        [61, 23],
+        [62, 24],
+        [63, 25],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 35],
+        [132, 7],
+        [133, 36],
+        [134, 6],
+        [135, 37],
+        [136, 5],
+        [137, 38],
+        [138, 39],
+        [139, 40],
+        [140, 41],
+        [141, 42],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 46],
+        [169, 47]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#a47743",
+        "dark": "#50352a"
+      },
+      "irisBase": "#8c5832",
+      "irisLight": "#939f69",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 51],
+        [41, 52],
+        [42, 53],
+        [43, 54],
+        [44, 55],
+        [45, 56],
+        [46, 18],
+        [50, 19],
+        [51, 20],
+        [52, 21],
+        [60, 22],
+        [61, 23],
+        [62, 24],
+        [63, 25],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 35],
+        [132, 7],
+        [133, 36],
+        [134, 6],
+        [135, 37],
+        [136, 5],
+        [137, 38],
+        [138, 39],
+        [139, 40],
+        [140, 41],
+        [141, 42],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 46],
+        [169, 47]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#6e8153",
+      "irisLight": "#939f69",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 13],
+        [42, 14],
+        [43, 15],
+        [44, 16],
+        [45, 17],
+        [46, 18],
+        [50, 57],
+        [51, 58],
+        [52, 21],
+        [53, 59],
+        [60, 22],
+        [61, 23],
+        [62, 24],
+        [63, 25],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 35],
+        [132, 7],
+        [133, 36],
+        [134, 6],
+        [135, 37],
+        [136, 5],
+        [137, 38],
+        [138, 39],
+        [139, 40],
+        [140, 41],
+        [141, 42],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 46],
+        [169, 47]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#6e8153",
+      "irisLight": "#939f69",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 13],
+        [42, 14],
+        [43, 15],
+        [44, 16],
+        [45, 17],
+        [46, 18],
+        [50, 60],
+        [51, 61],
+        [52, 62],
+        [60, 22],
+        [61, 23],
+        [62, 24],
+        [63, 25],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 35],
+        [132, 7],
+        [133, 36],
+        [134, 6],
+        [135, 37],
+        [136, 5],
+        [137, 38],
+        [138, 39],
+        [139, 40],
+        [140, 41],
+        [141, 42],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 46],
+        [169, 47]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#7e8b4b",
+      "irisLight": null,
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 48],
+        [42, 14],
+        [43, 15],
+        [44, 49],
+        [45, 50],
+        [50, 57],
+        [51, 58],
+        [52, 21],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 63],
+        [132, 64],
+        [133, 65],
+        [134, 7],
+        [135, 66],
+        [136, 6],
+        [137, 67],
+        [138, 68],
+        [139, 5],
+        [140, 69],
+        [141, 70],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 71],
+        [169, 72]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#6e8153",
+      "irisLight": "#939f69",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 13],
+        [42, 14],
+        [43, 15],
+        [44, 16],
+        [45, 17],
+        [46, 18],
+        [50, 57],
+        [51, 58],
+        [52, 21],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 63],
+        [132, 64],
+        [133, 65],
+        [134, 7],
+        [135, 66],
+        [136, 6],
+        [137, 67],
+        [138, 68],
+        [139, 5],
+        [140, 69],
+        [141, 70],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 71],
+        [169, 72]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#7e8b4b",
+      "irisLight": "#98a067",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 48],
+        [42, 14],
+        [43, 15],
+        [44, 49],
+        [45, 50],
+        [46, 73],
+        [50, 57],
+        [51, 58],
+        [52, 21],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 63],
+        [132, 64],
+        [133, 65],
+        [134, 7],
+        [135, 66],
+        [136, 6],
+        [137, 67],
+        [138, 68],
+        [139, 5],
+        [140, 69],
+        [141, 70],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 71],
+        [169, 72]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#a47743",
+        "dark": "#50352a"
+      },
+      "irisBase": "#8c5832",
+      "irisLight": null,
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 51],
+        [41, 52],
+        [42, 53],
+        [43, 54],
+        [44, 55],
+        [45, 56],
+        [50, 57],
+        [51, 58],
+        [52, 21],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 63],
+        [132, 64],
+        [133, 65],
+        [134, 7],
+        [135, 66],
+        [136, 6],
+        [137, 67],
+        [138, 68],
+        [139, 5],
+        [140, 69],
+        [141, 70],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 71],
+        [169, 72]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#7e8b4b",
+      "irisLight": null,
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 48],
+        [42, 14],
+        [43, 15],
+        [44, 49],
+        [45, 50],
+        [50, 19],
+        [51, 20],
+        [52, 21],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 63],
+        [132, 64],
+        [133, 65],
+        [134, 7],
+        [135, 66],
+        [136, 6],
+        [137, 67],
+        [138, 68],
+        [139, 5],
+        [140, 69],
+        [141, 70],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 71],
+        [169, 72]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#7e8b4b",
+      "irisLight": null,
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 48],
+        [42, 14],
+        [43, 15],
+        [44, 49],
+        [45, 50],
+        [50, 57],
+        [51, 58],
+        [52, 21],
+        [53, 59],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 63],
+        [132, 64],
+        [133, 65],
+        [134, 7],
+        [135, 66],
+        [136, 6],
+        [137, 67],
+        [138, 68],
+        [139, 5],
+        [140, 69],
+        [141, 70],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 71],
+        [169, 72]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#7e8b4b",
+      "irisLight": null,
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 48],
+        [42, 14],
+        [43, 15],
+        [44, 49],
+        [45, 50],
+        [50, 60],
+        [51, 61],
+        [52, 62],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 63],
+        [132, 64],
+        [133, 65],
+        [134, 7],
+        [135, 66],
+        [136, 6],
+        [137, 67],
+        [138, 68],
+        [139, 5],
+        [140, 69],
+        [141, 70],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 71],
+        [169, 72]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#a47743",
+        "dark": "#50352a"
+      },
+      "irisBase": "#8c5832",
+      "irisLight": null,
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 51],
+        [41, 52],
+        [42, 53],
+        [43, 54],
+        [44, 55],
+        [45, 56],
+        [50, 74],
+        [51, 75],
+        [52, 76],
+        [60, 77],
+        [61, 78],
+        [62, 79],
+        [63, 80],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 35],
+        [132, 7],
+        [133, 36],
+        [134, 6],
+        [135, 37],
+        [136, 5],
+        [137, 38],
+        [138, 39],
+        [139, 40],
+        [140, 41],
+        [141, 42],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 81],
+        [169, 82]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#a47743",
+        "dark": "#50352a"
+      },
+      "irisBase": "#8c5832",
+      "irisLight": "#a37752",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 51],
+        [41, 52],
+        [42, 53],
+        [43, 54],
+        [44, 55],
+        [45, 56],
+        [46, 83],
+        [50, 74],
+        [51, 75],
+        [52, 76],
+        [60, 77],
+        [61, 78],
+        [62, 79],
+        [63, 80],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 35],
+        [132, 7],
+        [133, 36],
+        [134, 6],
+        [135, 37],
+        [136, 5],
+        [137, 38],
+        [138, 39],
+        [139, 40],
+        [140, 41],
+        [141, 42],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 81],
+        [169, 82]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#7e8b4b",
+      "irisLight": null,
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 48],
+        [42, 14],
+        [43, 15],
+        [44, 49],
+        [45, 50],
+        [50, 74],
+        [51, 75],
+        [52, 76],
+        [60, 77],
+        [61, 78],
+        [62, 79],
+        [63, 80],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 35],
+        [132, 7],
+        [133, 36],
+        [134, 6],
+        [135, 37],
+        [136, 5],
+        [137, 38],
+        [138, 39],
+        [139, 40],
+        [140, 41],
+        [141, 42],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 81],
+        [169, 82]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#6e8153",
+      "irisLight": "#939f69",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 13],
+        [42, 14],
+        [43, 15],
+        [44, 16],
+        [45, 17],
+        [46, 18],
+        [50, 74],
+        [51, 75],
+        [52, 76],
+        [60, 77],
+        [61, 78],
+        [62, 79],
+        [63, 80],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 35],
+        [132, 7],
+        [133, 36],
+        [134, 6],
+        [135, 37],
+        [136, 5],
+        [137, 38],
+        [138, 39],
+        [139, 40],
+        [140, 41],
+        [141, 42],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 81],
+        [169, 82]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#a47743",
+        "dark": "#50352a"
+      },
+      "irisBase": "#8c5832",
+      "irisLight": null,
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 51],
+        [41, 52],
+        [42, 53],
+        [43, 54],
+        [44, 55],
+        [45, 56],
+        [50, 19],
+        [51, 20],
+        [52, 21],
+        [60, 77],
+        [61, 78],
+        [62, 79],
+        [63, 80],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 35],
+        [132, 7],
+        [133, 36],
+        [134, 6],
+        [135, 37],
+        [136, 5],
+        [137, 38],
+        [138, 39],
+        [139, 40],
+        [140, 41],
+        [141, 42],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 81],
+        [169, 82]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#a47743",
+        "dark": "#50352a"
+      },
+      "irisBase": "#8c5832",
+      "irisLight": null,
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 51],
+        [41, 52],
+        [42, 53],
+        [43, 54],
+        [44, 55],
+        [45, 56],
+        [50, 57],
+        [51, 58],
+        [52, 21],
+        [53, 59],
+        [60, 77],
+        [61, 78],
+        [62, 79],
+        [63, 80],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 35],
+        [132, 7],
+        [133, 36],
+        [134, 6],
+        [135, 37],
+        [136, 5],
+        [137, 38],
+        [138, 39],
+        [139, 40],
+        [140, 41],
+        [141, 42],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 81],
+        [169, 82]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#7e8b4b",
+      "irisLight": "#9da55f",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 48],
+        [42, 14],
+        [43, 15],
+        [44, 49],
+        [45, 50],
+        [46, 84],
+        [50, 57],
+        [51, 58],
+        [52, 21],
+        [53, 59],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 35],
+        [132, 7],
+        [133, 36],
+        [134, 6],
+        [135, 37],
+        [136, 5],
+        [137, 38],
+        [138, 39],
+        [139, 40],
+        [140, 41],
+        [141, 42],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 71],
+        [169, 72]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#6e8153",
+      "irisLight": "#939f69",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 13],
+        [42, 14],
+        [43, 15],
+        [44, 16],
+        [45, 17],
+        [46, 18],
+        [50, 57],
+        [51, 58],
+        [52, 21],
+        [53, 59],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 35],
+        [132, 7],
+        [133, 36],
+        [134, 6],
+        [135, 37],
+        [136, 5],
+        [137, 38],
+        [138, 39],
+        [139, 40],
+        [140, 41],
+        [141, 42],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 71],
+        [169, 72]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#a47743",
+        "dark": "#50352a"
+      },
+      "irisBase": "#8c5832",
+      "irisLight": "#9da55f",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 51],
+        [41, 52],
+        [42, 53],
+        [43, 54],
+        [44, 55],
+        [45, 56],
+        [46, 84],
+        [50, 57],
+        [51, 58],
+        [52, 21],
+        [53, 59],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 35],
+        [132, 7],
+        [133, 36],
+        [134, 6],
+        [135, 37],
+        [136, 5],
+        [137, 38],
+        [138, 39],
+        [139, 40],
+        [140, 41],
+        [141, 42],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 71],
+        [169, 72]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#7e8b4b",
+      "irisLight": "#9da55f",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 48],
+        [42, 14],
+        [43, 15],
+        [44, 49],
+        [45, 50],
+        [46, 84],
+        [50, 19],
+        [51, 20],
+        [52, 21],
+        [53, 59],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 35],
+        [132, 7],
+        [133, 36],
+        [134, 6],
+        [135, 37],
+        [136, 5],
+        [137, 38],
+        [138, 39],
+        [139, 40],
+        [140, 41],
+        [141, 42],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 71],
+        [169, 72]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#7e8b4b",
+      "irisLight": "#9da55f",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 48],
+        [42, 14],
+        [43, 15],
+        [44, 49],
+        [45, 50],
+        [46, 84],
+        [50, 60],
+        [51, 61],
+        [52, 62],
+        [53, 59],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 35],
+        [132, 7],
+        [133, 36],
+        [134, 6],
+        [135, 37],
+        [136, 5],
+        [137, 38],
+        [138, 39],
+        [139, 40],
+        [140, 41],
+        [141, 42],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 71],
+        [169, 72]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#7e8b4b",
+      "irisLight": "#a1ad5f",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 48],
+        [42, 14],
+        [43, 15],
+        [44, 49],
+        [45, 50],
+        [46, 85],
+        [50, 57],
+        [51, 86],
+        [52, 21],
+        [53, 87],
+        [54, 88],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 89],
+        [132, 90],
+        [133, 91],
+        [134, 92],
+        [135, 93],
+        [136, 94],
+        [137, 95],
+        [138, 96],
+        [139, 97],
+        [140, 98],
+        [141, 99],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 100],
+        [169, 101]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#6e8153",
+      "irisLight": "#939f69",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 13],
+        [42, 14],
+        [43, 15],
+        [44, 16],
+        [45, 17],
+        [46, 18],
+        [50, 57],
+        [51, 86],
+        [52, 21],
+        [53, 87],
+        [54, 88],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 89],
+        [132, 90],
+        [133, 91],
+        [134, 92],
+        [135, 93],
+        [136, 94],
+        [137, 95],
+        [138, 96],
+        [139, 97],
+        [140, 98],
+        [141, 99],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 100],
+        [169, 101]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#a47743",
+        "dark": "#50352a"
+      },
+      "irisBase": "#8c5832",
+      "irisLight": "#a1ad5f",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 51],
+        [41, 52],
+        [42, 53],
+        [43, 54],
+        [44, 55],
+        [45, 56],
+        [46, 85],
+        [50, 57],
+        [51, 86],
+        [52, 21],
+        [53, 87],
+        [54, 88],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 89],
+        [132, 90],
+        [133, 91],
+        [134, 92],
+        [135, 93],
+        [136, 94],
+        [137, 95],
+        [138, 96],
+        [139, 97],
+        [140, 98],
+        [141, 99],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 100],
+        [169, 101]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#7e8b4b",
+      "irisLight": "#a1ad5f",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 48],
+        [42, 14],
+        [43, 15],
+        [44, 49],
+        [45, 50],
+        [46, 85],
+        [50, 19],
+        [51, 20],
+        [52, 21],
+        [53, 87],
+        [54, 88],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 89],
+        [132, 90],
+        [133, 91],
+        [134, 92],
+        [135, 93],
+        [136, 94],
+        [137, 95],
+        [138, 96],
+        [139, 97],
+        [140, 98],
+        [141, 99],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 100],
+        [169, 101]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": "#7e8b4b",
+      "irisLight": "#a1ad5f",
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [20, 5],
+        [21, 6],
+        [22, 7],
+        [30, 8],
+        [31, 9],
+        [32, 10],
+        [33, 11],
+        [40, 12],
+        [41, 48],
+        [42, 14],
+        [43, 15],
+        [44, 49],
+        [45, 50],
+        [46, 85],
+        [50, 60],
+        [51, 61],
+        [52, 62],
+        [53, 87],
+        [54, 88],
+        [100, 0],
+        [101, 26],
+        [102, 27],
+        [103, 28],
+        [104, 29],
+        [105, 3],
+        [106, 30],
+        [107, 2],
+        [108, 31],
+        [109, 32],
+        [110, 1],
+        [111, 33],
+        [112, 34],
+        [113, 4],
+        [130, 0],
+        [131, 89],
+        [132, 90],
+        [133, 91],
+        [134, 92],
+        [135, 93],
+        [136, 94],
+        [137, 95],
+        [138, 96],
+        [139, 97],
+        [140, 98],
+        [141, 99],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 100],
+        [169, 101]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": null,
+      "irisLight": null,
+      "roles": [
+        [1, 0],
+        [60, 102],
+        [61, 103],
+        [62, 104],
+        [63, 105],
+        [130, 0],
+        [131, 35],
+        [132, 7],
+        [133, 36],
+        [134, 6],
+        [135, 37],
+        [136, 5],
+        [137, 38],
+        [138, 39],
+        [139, 40],
+        [140, 41],
+        [141, 42]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": null,
+      "irisLight": null,
+      "roles": [
+        [1, 0],
+        [60, 102],
+        [61, 103],
+        [62, 104],
+        [63, 105],
+        [130, 106],
+        [131, 107],
+        [132, 108],
+        [133, 109],
+        [134, 110],
+        [135, 111],
+        [136, 112],
+        [137, 113],
+        [138, 114],
+        [139, 115],
+        [140, 116],
+        [141, 117]
+      ]
+    },
+    {
+      "eye": {
+        "iris": "#6e8153",
+        "dark": "#354733"
+      },
+      "irisBase": null,
+      "irisLight": null,
+      "roles": [
+        [1, 0],
+        [60, 118],
+        [61, 119],
+        [62, 120],
+        [63, 121],
+        [64, 122],
+        [160, 0],
+        [161, 10],
+        [162, 43],
+        [163, 9],
+        [164, 44],
+        [165, 8],
+        [166, 45],
+        [167, 11],
+        [168, 71],
+        [169, 72]
+      ]
+    },
+    {
+      "eye": null,
+      "irisBase": null,
+      "irisLight": null,
+      "roles": [
+        [1, 0],
+        [10, 1],
+        [11, 2],
+        [12, 3],
+        [13, 4],
+        [200, 123],
+        [201, 124],
+        [202, 125],
+        [203, 103],
+        [204, 102],
+        [205, 126],
+        [206, 104],
+        [207, 127],
+        [208, 128],
+        [209, 129],
+        [210, 130],
+        [211, 131],
+        [212, 132],
+        [213, 133],
+        [214, 134],
+        [215, 135],
+        [216, 136],
+        [217, 137],
+        [218, 138],
+        [219, 139],
+        [220, 140],
+        [221, 141],
+        [222, 142],
+        [223, 143]
+      ]
+    }
+  ],
+  "drawnTable": 31,
+  "recipes": [
+    {
+      "op": "anchor",
+      "material": "outline",
+      "slot": 0
+    },
+    {
+      "op": "anchor",
+      "material": "skin",
+      "slot": 0
+    },
+    {
+      "op": "anchor",
+      "material": "skin",
+      "slot": 1
+    },
+    {
+      "op": "anchor",
+      "material": "skin",
+      "slot": 2
+    },
+    {
+      "op": "anchor",
+      "material": "skin",
+      "slot": 3
+    },
+    {
+      "op": "anchor",
+      "material": "hair",
+      "slot": 0
+    },
+    {
+      "op": "anchor",
+      "material": "hair",
+      "slot": 1
+    },
+    {
+      "op": "anchor",
+      "material": "hair",
+      "slot": 2
+    },
+    {
+      "op": "anchor",
+      "material": "cloth",
+      "slot": 0
+    },
+    {
+      "op": "anchor",
+      "material": "cloth",
+      "slot": 1
+    },
+    {
+      "op": "anchor",
+      "material": "cloth",
+      "slot": 2
+    },
+    {
+      "op": "anchor",
+      "material": "cloth",
+      "slot": 3
+    },
+    {
+      "op": "literal",
+      "value": "#101511"
+    },
+    {
+      "op": "literal",
+      "value": "#e5d4ba"
+    },
+    {
+      "op": "literal",
+      "value": "#fff4d9"
+    },
+    {
+      "op": "literal",
+      "value": "#baa58a"
+    },
+    {
+      "op": "literal",
+      "value": "#6e8153"
+    },
+    {
+      "op": "literal",
+      "value": "#354733"
+    },
+    {
+      "op": "literal",
+      "value": "#939f69"
+    },
+    {
+      "op": "mix",
+      "amount": 0.45,
+      "a": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 2
+      },
+      "b": {
+        "op": "anchor",
+        "material": "outline",
+        "slot": 0
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.5,
+      "a": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 0
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 1
+      }
+    },
+    {
+      "op": "literal",
+      "value": "#ffe6c5"
+    },
+    {
+      "op": "literal",
+      "value": "#3f291b"
+    },
+    {
+      "op": "literal",
+      "value": "#885c2c"
+    },
+    {
+      "op": "literal",
+      "value": "#c78f3e"
+    },
+    {
+      "op": "literal",
+      "value": "#f8d58a"
+    },
+    {
+      "op": "mix",
+      "amount": 0.375,
+      "a": {
+        "op": "anchor",
+        "material": "outline",
+        "slot": 0
+      },
+      "b": {
+        "op": "mix",
+        "amount": 0.38,
+        "a": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 2
+        },
+        "b": {
+          "op": "anchor",
+          "material": "outline",
+          "slot": 0
+        }
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.675,
+      "a": {
+        "op": "anchor",
+        "material": "outline",
+        "slot": 0
+      },
+      "b": {
+        "op": "mix",
+        "amount": 0.38,
+        "a": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 2
+        },
+        "b": {
+          "op": "anchor",
+          "material": "outline",
+          "slot": 0
+        }
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.38,
+      "a": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 2
+      },
+      "b": {
+        "op": "anchor",
+        "material": "outline",
+        "slot": 0
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.5135135135135135,
+      "a": {
+        "op": "mix",
+        "amount": 0.38,
+        "a": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 2
+        },
+        "b": {
+          "op": "anchor",
+          "material": "outline",
+          "slot": 0
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 2
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.46511627906976744,
+      "a": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 2
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 1
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.4594594594594595,
+      "a": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 1
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 0
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.8378378378378378,
+      "a": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 1
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 0
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.34210526315789475,
+      "a": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 0
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 3
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.6842105263157895,
+      "a": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 0
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 3
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.5,
+      "a": {
+        "op": "anchor",
+        "material": "outline",
+        "slot": 0
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 2
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.48,
+      "a": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 2
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 1
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.4857142857142857,
+      "a": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 1
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 0
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.3333333333333333,
+      "a": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 0
+      },
+      "b": {
+        "op": "mix",
+        "amount": 0.12,
+        "a": {
+          "op": "scale",
+          "factor": 1.45,
+          "value": {
+            "op": "anchor",
+            "material": "hair",
+            "slot": 0
+          }
+        },
+        "b": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 3
+        }
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.6666666666666666,
+      "a": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 0
+      },
+      "b": {
+        "op": "mix",
+        "amount": 0.12,
+        "a": {
+          "op": "scale",
+          "factor": 1.45,
+          "value": {
+            "op": "anchor",
+            "material": "hair",
+            "slot": 0
+          }
+        },
+        "b": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 3
+        }
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.12,
+      "a": {
+        "op": "scale",
+        "factor": 1.45,
+        "value": {
+          "op": "anchor",
+          "material": "hair",
+          "slot": 0
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 3
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.5111111111111111,
+      "a": {
+        "op": "mix",
+        "amount": 0.12,
+        "a": {
+          "op": "scale",
+          "factor": 1.45,
+          "value": {
+            "op": "anchor",
+            "material": "hair",
+            "slot": 0
+          }
+        },
+        "b": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 3
+        }
+      },
+      "b": {
+        "op": "mix",
+        "amount": 0.15,
+        "a": {
+          "op": "scale",
+          "factor": 1.9,
+          "value": {
+            "op": "anchor",
+            "material": "hair",
+            "slot": 0
+          }
+        },
+        "b": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 3
+        }
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.15,
+      "a": {
+        "op": "scale",
+        "factor": 1.9,
+        "value": {
+          "op": "anchor",
+          "material": "hair",
+          "slot": 0
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 3
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.53125,
+      "a": {
+        "op": "anchor",
+        "material": "cloth",
+        "slot": 2
+      },
+      "b": {
+        "op": "anchor",
+        "material": "cloth",
+        "slot": 1
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.5142857142857142,
+      "a": {
+        "op": "anchor",
+        "material": "cloth",
+        "slot": 1
+      },
+      "b": {
+        "op": "anchor",
+        "material": "cloth",
+        "slot": 0
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.5111111111111111,
+      "a": {
+        "op": "anchor",
+        "material": "cloth",
+        "slot": 0
+      },
+      "b": {
+        "op": "anchor",
+        "material": "cloth",
+        "slot": 3
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.5714285714285714,
+      "a": {
+        "op": "anchor",
+        "material": "cloth",
+        "slot": 3
+      },
+      "b": {
+        "op": "mix",
+        "amount": 0.08,
+        "a": {
+          "op": "scale",
+          "factor": 1.18,
+          "value": {
+            "op": "anchor",
+            "material": "cloth",
+            "slot": 3
+          }
+        },
+        "b": {
+          "op": "literal",
+          "value": "#d59a75"
+        }
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.08,
+      "a": {
+        "op": "scale",
+        "factor": 1.18,
+        "value": {
+          "op": "anchor",
+          "material": "cloth",
+          "slot": 3
+        }
+      },
+      "b": {
+        "op": "literal",
+        "value": "#d59a75"
+      }
+    },
+    {
+      "op": "literal",
+      "value": "#f0dfc4"
+    },
+    {
+      "op": "literal",
+      "value": "#7e8b4b"
+    },
+    {
+      "op": "literal",
+      "value": "#3c4e2e"
+    },
+    {
+      "op": "literal",
+      "value": "#171312"
+    },
+    {
+      "op": "literal",
+      "value": "#e8d3ac"
+    },
+    {
+      "op": "literal",
+      "value": "#fff3d3"
+    },
+    {
+      "op": "literal",
+      "value": "#aa8b6c"
+    },
+    {
+      "op": "literal",
+      "value": "#8c5832"
+    },
+    {
+      "op": "literal",
+      "value": "#492a1d"
+    },
+    {
+      "op": "literal",
+      "value": "#54291f"
+    },
+    {
+      "op": "literal",
+      "value": "#b76549"
+    },
+    {
+      "op": "literal",
+      "value": "#49231a"
+    },
+    {
+      "op": "mix",
+      "amount": 0.35,
+      "a": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 2
+      },
+      "b": {
+        "op": "anchor",
+        "material": "outline",
+        "slot": 0
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.35,
+      "a": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 1
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 2
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.35,
+      "a": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 0
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 1
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.5,
+      "a": {
+        "op": "anchor",
+        "material": "outline",
+        "slot": 0
+      },
+      "b": {
+        "op": "mix",
+        "amount": 0.42,
+        "a": {
+          "op": "anchor",
+          "material": "hair",
+          "slot": 2
+        },
+        "b": {
+          "op": "anchor",
+          "material": "outline",
+          "slot": 0
+        }
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.42,
+      "a": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 2
+      },
+      "b": {
+        "op": "anchor",
+        "material": "outline",
+        "slot": 0
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.4,
+      "a": {
+        "op": "mix",
+        "amount": 0.42,
+        "a": {
+          "op": "anchor",
+          "material": "hair",
+          "slot": 2
+        },
+        "b": {
+          "op": "anchor",
+          "material": "outline",
+          "slot": 0
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 2
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.5,
+      "a": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 2
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 1
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.4444444444444444,
+      "a": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 1
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 0
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.7777777777777778,
+      "a": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 1
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 0
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.6,
+      "a": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 0
+      },
+      "b": {
+        "op": "mix",
+        "amount": 0.12,
+        "a": {
+          "op": "anchor",
+          "material": "hair",
+          "slot": 0
+        },
+        "b": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 3
+        }
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.12,
+      "a": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 0
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 3
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.5714285714285714,
+      "a": {
+        "op": "anchor",
+        "material": "cloth",
+        "slot": 3
+      },
+      "b": {
+        "op": "mix",
+        "amount": 0.08,
+        "a": {
+          "op": "scale",
+          "factor": 1.18,
+          "value": {
+            "op": "anchor",
+            "material": "cloth",
+            "slot": 3
+          }
+        },
+        "b": {
+          "op": "literal",
+          "value": "#ffe0ca"
+        }
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.08,
+      "a": {
+        "op": "scale",
+        "factor": 1.18,
+        "value": {
+          "op": "anchor",
+          "material": "cloth",
+          "slot": 3
+        }
+      },
+      "b": {
+        "op": "literal",
+        "value": "#ffe0ca"
+      }
+    },
+    {
+      "op": "literal",
+      "value": "#98a067"
+    },
+    {
+      "op": "literal",
+      "value": "#4c211b"
+    },
+    {
+      "op": "literal",
+      "value": "#8f3c2c"
+    },
+    {
+      "op": "literal",
+      "value": "#ba6849"
+    },
+    {
+      "op": "literal",
+      "value": "#714321"
+    },
+    {
+      "op": "literal",
+      "value": "#b67b32"
+    },
+    {
+      "op": "literal",
+      "value": "#e6af52"
+    },
+    {
+      "op": "literal",
+      "value": "#ffe2a1"
+    },
+    {
+      "op": "mix",
+      "amount": 0.5714285714285714,
+      "a": {
+        "op": "anchor",
+        "material": "cloth",
+        "slot": 3
+      },
+      "b": {
+        "op": "mix",
+        "amount": 0.08,
+        "a": {
+          "op": "scale",
+          "factor": 1.18,
+          "value": {
+            "op": "anchor",
+            "material": "cloth",
+            "slot": 3
+          }
+        },
+        "b": {
+          "op": "literal",
+          "value": "#b76f4e"
+        }
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.08,
+      "a": {
+        "op": "scale",
+        "factor": 1.18,
+        "value": {
+          "op": "anchor",
+          "material": "cloth",
+          "slot": 3
+        }
+      },
+      "b": {
+        "op": "literal",
+        "value": "#b76f4e"
+      }
+    },
+    {
+      "op": "literal",
+      "value": "#a37752"
+    },
+    {
+      "op": "literal",
+      "value": "#9da55f"
+    },
+    {
+      "op": "literal",
+      "value": "#a1ad5f"
+    },
+    {
+      "op": "literal",
+      "value": "#d5765d"
+    },
+    {
+      "op": "literal",
+      "value": "#432019"
+    },
+    {
+      "op": "literal",
+      "value": "#b55e48"
+    },
+    {
+      "op": "mix",
+      "amount": 0.2,
+      "a": {
+        "op": "mix",
+        "amount": 0.5,
+        "a": {
+          "op": "anchor",
+          "material": "outline",
+          "slot": 0
+        },
+        "b": {
+          "op": "mix",
+          "amount": 0.35,
+          "a": {
+            "op": "anchor",
+            "material": "hair",
+            "slot": 2
+          },
+          "b": {
+            "op": "anchor",
+            "material": "outline",
+            "slot": 0
+          }
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 0
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.25,
+      "a": {
+        "op": "mix",
+        "amount": 0.35,
+        "a": {
+          "op": "anchor",
+          "material": "hair",
+          "slot": 2
+        },
+        "b": {
+          "op": "anchor",
+          "material": "outline",
+          "slot": 0
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 0
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.25,
+      "a": {
+        "op": "mix",
+        "amount": 0.5,
+        "a": {
+          "op": "mix",
+          "amount": 0.35,
+          "a": {
+            "op": "anchor",
+            "material": "hair",
+            "slot": 2
+          },
+          "b": {
+            "op": "anchor",
+            "material": "outline",
+            "slot": 0
+          }
+        },
+        "b": {
+          "op": "anchor",
+          "material": "hair",
+          "slot": 2
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 0
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.25,
+      "a": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 2
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 0
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.25,
+      "a": {
+        "op": "mix",
+        "amount": 0.5111111111111111,
+        "a": {
+          "op": "anchor",
+          "material": "hair",
+          "slot": 2
+        },
+        "b": {
+          "op": "anchor",
+          "material": "hair",
+          "slot": 1
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 0
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.25,
+      "a": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 1
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 0
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.25,
+      "a": {
+        "op": "mix",
+        "amount": 0.5111111111111111,
+        "a": {
+          "op": "anchor",
+          "material": "hair",
+          "slot": 1
+        },
+        "b": {
+          "op": "anchor",
+          "material": "hair",
+          "slot": 0
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 0
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.25,
+      "a": {
+        "op": "mix",
+        "amount": 0.7777777777777778,
+        "a": {
+          "op": "anchor",
+          "material": "hair",
+          "slot": 1
+        },
+        "b": {
+          "op": "anchor",
+          "material": "hair",
+          "slot": 0
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 0
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.25,
+      "a": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 0
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 3
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.25,
+      "a": {
+        "op": "mix",
+        "amount": 0.5,
+        "a": {
+          "op": "anchor",
+          "material": "hair",
+          "slot": 0
+        },
+        "b": {
+          "op": "mix",
+          "amount": 0.12,
+          "a": {
+            "op": "anchor",
+            "material": "hair",
+            "slot": 0
+          },
+          "b": {
+            "op": "anchor",
+            "material": "skin",
+            "slot": 3
+          }
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 3
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.25,
+      "a": {
+        "op": "mix",
+        "amount": 0.12,
+        "a": {
+          "op": "anchor",
+          "material": "hair",
+          "slot": 0
+        },
+        "b": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 3
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 3
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.5714285714285714,
+      "a": {
+        "op": "anchor",
+        "material": "cloth",
+        "slot": 3
+      },
+      "b": {
+        "op": "mix",
+        "amount": 0.06,
+        "a": {
+          "op": "scale",
+          "factor": 1.1,
+          "value": {
+            "op": "anchor",
+            "material": "cloth",
+            "slot": 3
+          }
+        },
+        "b": {
+          "op": "literal",
+          "value": "#ffe0ca"
+        }
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.06,
+      "a": {
+        "op": "scale",
+        "factor": 1.1,
+        "value": {
+          "op": "anchor",
+          "material": "cloth",
+          "slot": 3
+        }
+      },
+      "b": {
+        "op": "literal",
+        "value": "#ffe0ca"
+      }
+    },
+    {
+      "op": "literal",
+      "value": "#97703e"
+    },
+    {
+      "op": "literal",
+      "value": "#dbaf60"
+    },
+    {
+      "op": "literal",
+      "value": "#f8dc94"
+    },
+    {
+      "op": "literal",
+      "value": "#5e442e"
+    },
+    {
+      "op": "mix",
+      "amount": 0.24,
+      "a": {
+        "op": "mix",
+        "amount": 0.675,
+        "a": {
+          "op": "anchor",
+          "material": "outline",
+          "slot": 0
+        },
+        "b": {
+          "op": "mix",
+          "amount": 0.38,
+          "a": {
+            "op": "anchor",
+            "material": "skin",
+            "slot": 2
+          },
+          "b": {
+            "op": "anchor",
+            "material": "outline",
+            "slot": 0
+          }
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 2
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.24,
+      "a": {
+        "op": "mix",
+        "amount": 0.38,
+        "a": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 2
+        },
+        "b": {
+          "op": "anchor",
+          "material": "outline",
+          "slot": 0
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 2
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.24,
+      "a": {
+        "op": "mix",
+        "amount": 0.5135135135135135,
+        "a": {
+          "op": "mix",
+          "amount": 0.38,
+          "a": {
+            "op": "anchor",
+            "material": "skin",
+            "slot": 2
+          },
+          "b": {
+            "op": "anchor",
+            "material": "outline",
+            "slot": 0
+          }
+        },
+        "b": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 2
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 2
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.24,
+      "a": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 2
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 2
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.24,
+      "a": {
+        "op": "mix",
+        "amount": 0.46511627906976744,
+        "a": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 2
+        },
+        "b": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 1
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 2
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.24,
+      "a": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 1
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 2
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.24,
+      "a": {
+        "op": "mix",
+        "amount": 0.4594594594594595,
+        "a": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 1
+        },
+        "b": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 0
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 2
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.24,
+      "a": {
+        "op": "mix",
+        "amount": 0.8378378378378378,
+        "a": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 1
+        },
+        "b": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 0
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 2
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.18,
+      "a": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 0
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 2
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.18,
+      "a": {
+        "op": "mix",
+        "amount": 0.34210526315789475,
+        "a": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 0
+        },
+        "b": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 3
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 2
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.18,
+      "a": {
+        "op": "mix",
+        "amount": 0.6842105263157895,
+        "a": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 0
+        },
+        "b": {
+          "op": "anchor",
+          "material": "skin",
+          "slot": 3
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 2
+      }
+    },
+    {
+      "op": "mix",
+      "amount": 0.18,
+      "a": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 3
+      },
+      "b": {
+        "op": "anchor",
+        "material": "hair",
+        "slot": 2
+      }
+    },
+    {
+      "op": "literal",
+      "value": "#79512c"
+    },
+    {
+      "op": "literal",
+      "value": "#b38244"
+    },
+    {
+      "op": "literal",
+      "value": "#deb366"
+    },
+    {
+      "op": "literal",
+      "value": "#f7d78c"
+    },
+    {
+      "op": "mix",
+      "amount": 0.22,
+      "a": {
+        "op": "scale",
+        "factor": 1.55,
+        "value": {
+          "op": "anchor",
+          "material": "cloth",
+          "slot": 3
+        }
+      },
+      "b": {
+        "op": "anchor",
+        "material": "skin",
+        "slot": 3
+      }
+    },
+    {
+      "op": "literal",
+      "value": "#9b5056"
+    },
+    {
+      "op": "literal",
+      "value": "#c87979"
+    },
+    {
+      "op": "literal",
+      "value": "#673a49"
+    },
+    {
+      "op": "literal",
+      "value": "#80b9b0"
+    },
+    {
+      "op": "literal",
+      "value": "#a9b6b9"
+    },
+    {
+      "op": "literal",
+      "value": "#e2e5db"
+    },
+    {
+      "op": "literal",
+      "value": "#33303a"
+    },
+    {
+      "op": "literal",
+      "value": "#62505a"
+    },
+    {
+      "op": "literal",
+      "value": "#201c20"
+    },
+    {
+      "op": "literal",
+      "value": "#705044"
+    },
+    {
+      "op": "literal",
+      "value": "#49342f"
+    },
+    {
+      "op": "literal",
+      "value": "#90664b"
+    },
+    {
+      "op": "literal",
+      "value": "#795543"
+    },
+    {
+      "op": "literal",
+      "value": "#352a2b"
+    },
+    {
+      "op": "literal",
+      "value": "#654437"
+    },
+    {
+      "op": "literal",
+      "value": "#f0ce85"
+    },
+    {
+      "op": "literal",
+      "value": "#d5a65c"
+    },
+    {
+      "op": "literal",
+      "value": "#b0845b"
+    },
+    {
+      "op": "literal",
+      "value": "#deece2"
+    },
+    {
+      "op": "literal",
+      "value": "#8d9da2"
+    },
+    {
+      "op": "literal",
+      "value": "#d6dedb"
+    }
+  ],
+  "hair": {
+    "court": {
+      "fit": "volume",
+      "table": 28,
+      "back": 189,
+      "front": 190
+    },
+    "herisse": {
+      "fit": "volume",
+      "table": 28,
+      "back": 191,
+      "front": 192
+    },
+    "boucle": {
+      "fit": "volume",
+      "table": 28,
+      "back": 193,
+      "front": 194
+    },
+    "carre": {
+      "fit": "volume",
+      "table": 28,
+      "back": 195,
+      "front": 196
+    },
+    "long": {
+      "fit": "volume",
+      "table": 28,
+      "back": 197,
+      "front": 198
+    },
+    "tresse": {
+      "fit": "volume",
+      "table": 28,
+      "back": 199,
+      "front": 200
+    },
+    "rase": {
+      "fit": "scanline",
+      "table": 29,
+      "back": 201,
+      "front": 202
+    },
+    "chauve": {
+      "fit": "none"
+    },
+    "crete": {
+      "fit": "volume",
+      "table": 28,
+      "back": 203,
+      "front": 204
+    }
+  },
+  "clothes": {
+    "tunique": {
+      "table": 30,
+      "body": 205,
+      "collar": 206
+    },
+    "capuche": {
+      "table": 30,
+      "body": 207,
+      "collar": 208
+    },
+    "chemise": {
+      "table": 30,
+      "body": 209,
+      "collar": 210
+    },
+    "armure": {
+      "table": 30,
+      "body": 211,
+      "collar": 212
+    },
+    "robe": {
+      "table": 30,
+      "body": 213,
+      "collar": 214
+    },
+    "pull": {
+      "table": 30,
+      "body": 215,
+      "collar": 216
+    }
+  },
+  "beards": {
+    "barbe_courte": {
+      "table": 5,
+      "tip": 1,
+      "layers": [
+        ["sideburns", 217],
+        ["moustache", 218],
+        ["beard", 219]
+      ]
+    },
+    "bouc": {
+      "table": 5,
+      "tip": 5,
+      "layers": [
+        ["sideburns", 220],
+        ["moustache", 221],
+        ["beard", 222]
+      ]
+    },
+    "moustache": {
+      "table": 5,
+      "tip": 1,
+      "layers": [
+        ["sideburns", 223],
+        ["moustache", 224],
+        ["beard", 225]
+      ]
+    },
+    "barbe_longue": {
+      "table": 5,
+      "tip": 10,
+      "layers": [
+        ["sideburns", 226],
+        ["moustache", 227],
+        ["beard", 228]
+      ]
+    }
+  },
+  "rigs": {
+    "adult": {
+      "eyes": [
+        [25, 28],
+        [38, 28]
+      ],
+      "nose": [32, 34],
+      "mouth": [32.5, 38],
+      "chin": 44,
+      "ears": [
+        [17, 35],
+        [46, 35]
+      ],
+      "defaults": {
+        "age": "15+",
+        "sex": "male",
+        "jaw": "ovale",
+        "nose": "droit",
+        "eyes": "amande",
+        "eyebrows": "naturels",
+        "mouth": "neutre",
+        "ears": "normales",
+        "hairstyle": "herisse",
+        "beard": "aucune",
+        "wrinkles": "aucune",
+        "scar": "aucune",
+        "freckles": false,
+        "clothing": "capuche",
+        "accessories": [],
+        "seed": 42
+      },
+      "parts": [
+        {
+          "name": "00_body",
+          "group": "body",
+          "layer": 0,
+          "table": 0
+        },
+        {
+          "name": "10_hair_back",
+          "group": "hair_back",
+          "layer": 1,
+          "table": 0
+        },
+        {
+          "name": "15_neck",
+          "group": "neck",
+          "layer": 2,
+          "table": 0
+        },
+        {
+          "name": "20_barehead",
+          "group": "head",
+          "layer": 3,
+          "table": 0
+        },
+        {
+          "name": "25_ears",
+          "group": "ears",
+          "layer": 4,
+          "table": 0
+        },
+        {
+          "name": "30_eye_left_context",
+          "group": "eyes",
+          "layer": 5,
+          "table": 0
+        },
+        {
+          "name": "31_eye_right_context",
+          "group": "eyes",
+          "layer": 6,
+          "table": 0
+        },
+        {
+          "name": "35_nose_context",
+          "group": "nose",
+          "layer": 7,
+          "table": 0
+        },
+        {
+          "name": "40_mouth_context",
+          "group": "mouth",
+          "layer": 8,
+          "table": 0
+        },
+        {
+          "name": "45_brows",
+          "group": "eyebrows",
+          "layer": 9,
+          "table": 0
+        },
+        {
+          "name": "50_clasp",
+          "group": "clasp",
+          "layer": 10,
+          "table": 0
+        },
+        {
+          "name": "70_hair_front",
+          "group": "hair_front",
+          "layer": 11,
+          "table": 0
+        }
+      ],
+      "features": {
+        "eyes": {
+          "ronds": {
+            "layer": 12,
+            "table": 0
+          },
+          "etroits": {
+            "layer": 13,
+            "table": 1
+          },
+          "tombants": {
+            "layer": 14,
+            "table": 2
+          },
+          "bridés": {
+            "layer": 15,
+            "table": 0
+          }
+        },
+        "nose": {
+          "petit": {
+            "layer": 16,
+            "table": 0
+          },
+          "large": {
+            "layer": 17,
+            "table": 0
+          },
+          "retrousse": {
+            "layer": 18,
+            "table": 0
+          },
+          "aquilin": {
+            "layer": 19,
+            "table": 0
+          }
+        },
+        "eyebrows": {
+          "fins": {
+            "layer": 20,
+            "table": 0
+          },
+          "epais": {
+            "layer": 21,
+            "table": 0
+          },
+          "arques": {
+            "layer": 22,
+            "table": 0
+          },
+          "droits": {
+            "layer": 23,
+            "table": 0
+          },
+          "aucun": {
+            "layer": 24,
+            "table": 0
+          }
+        },
+        "mouth": {
+          "sourire": {
+            "layer": 25,
+            "table": 0
+          },
+          "large_sourire": {
+            "layer": 26,
+            "table": 3
+          },
+          "levres": {
+            "layer": 27,
+            "table": 4
+          },
+          "serieuse": {
+            "layer": 28,
+            "table": 0
+          }
+        },
+        "ears": {
+          "petites": {
+            "layer": 29,
+            "table": 0,
+            "clear": 30
+          },
+          "grandes": {
+            "layer": 31,
+            "table": 0,
+            "clear": 32
+          },
+          "pointues": {
+            "layer": 33,
+            "table": 0,
+            "clear": 34
+          },
+          "decollees": {
+            "layer": 35,
+            "table": 0,
+            "clear": 36
+          }
+        }
+      },
+      "jaw": {
+        "start": 36,
+        "chin": 44,
+        "deltas": {
+          "ovale": [0, 0, 0, -1, -1, -1, -1, -1, -1],
+          "rond": [0, 1, 2, 2, 2, 2, 2, 2, 1],
+          "carre": [0, 0, 1, 1, 2, 2, 2, 3, 3],
+          "pointu": [0, 0, 0, -1, -1, -1, -2, -2, -2],
+          "large": [1, 1, 2, 2, 3, 3, 3, 4, 4]
+        }
+      },
+      "shoulderHalf": 14,
+      "clothesSqueeze": null,
+      "beardWarp": true,
+      "cleared": [],
+      "frame": null,
+      "drawn": {
+        "wrinkles": {
+          "legeres": 229
+        },
+        "scar": {
+          "joue": 230,
+          "sourcil": 231,
+          "nez": 232
+        },
+        "neck": {
+          "foulard": 233,
+          "collier": 234
+        },
+        "head": {
+          "boucles": 235,
+          "lunettes": 236,
+          "cache_oeil": 237,
+          "chapeau": 238,
+          "diademe": 239
+        },
+        "headByEars": {
+          "petites": {
+            "boucles": 311
+          }
+        }
+      },
+      "eyelashes": null
+    },
+    "elder": {
+      "eyes": [
+        [25, 23],
+        [38, 22]
+      ],
+      "nose": [32, 30],
+      "mouth": [32, 35],
+      "chin": 48,
+      "ears": [
+        [17, 29],
+        [46, 29]
+      ],
+      "defaults": {
+        "age": "15+",
+        "sex": "male",
+        "jaw": "ovale",
+        "nose": "large",
+        "eyes": "etroits",
+        "eyebrows": "epais",
+        "mouth": "sourire",
+        "ears": "grandes",
+        "hairstyle": "chauve",
+        "beard": "barbe_longue",
+        "wrinkles": "marquees",
+        "scar": "aucune",
+        "freckles": false,
+        "clothing": "capuche",
+        "accessories": [],
+        "seed": 42
+      },
+      "parts": [
+        {
+          "name": "00_body",
+          "group": "body",
+          "layer": 37,
+          "table": 5
+        },
+        {
+          "name": "10_neck",
+          "group": "neck",
+          "layer": 38,
+          "table": 5
+        },
+        {
+          "name": "20_head",
+          "group": "head",
+          "layer": 39,
+          "table": 5
+        },
+        {
+          "name": "25_ears",
+          "group": "ears",
+          "layer": 40,
+          "table": 5
+        },
+        {
+          "name": "30_eye_context",
+          "group": "eyes",
+          "layer": 41,
+          "table": 5
+        },
+        {
+          "name": "35_nose_context",
+          "group": "nose",
+          "layer": 42,
+          "table": 5
+        },
+        {
+          "name": "40_mouth_context",
+          "group": "mouth",
+          "layer": 43,
+          "table": 5
+        },
+        {
+          "name": "45_brow_context",
+          "group": "eyebrows",
+          "layer": 44,
+          "table": 5
+        },
+        {
+          "name": "50_sideburns",
+          "group": "sideburns",
+          "layer": 45,
+          "table": 5
+        },
+        {
+          "name": "55_moustache",
+          "group": "moustache",
+          "layer": 46,
+          "table": 5
+        },
+        {
+          "name": "60_beard",
+          "group": "beard",
+          "layer": 47,
+          "table": 5
+        }
+      ],
+      "features": {
+        "eyes": {
+          "amande": {
+            "layer": 48,
+            "table": 6
+          },
+          "ronds": {
+            "layer": 49,
+            "table": 7
+          },
+          "tombants": {
+            "layer": 50,
+            "table": 8
+          },
+          "bridés": {
+            "layer": 51,
+            "table": 6
+          }
+        },
+        "nose": {
+          "petit": {
+            "layer": 52,
+            "table": 5
+          },
+          "droit": {
+            "layer": 53,
+            "table": 5
+          },
+          "retrousse": {
+            "layer": 54,
+            "table": 5
+          },
+          "aquilin": {
+            "layer": 55,
+            "table": 5
+          }
+        },
+        "eyebrows": {
+          "naturels": {
+            "layer": 56,
+            "table": 5
+          },
+          "fins": {
+            "layer": 57,
+            "table": 5
+          },
+          "arques": {
+            "layer": 58,
+            "table": 5
+          },
+          "droits": {
+            "layer": 59,
+            "table": 5
+          },
+          "aucun": {
+            "layer": 60,
+            "table": 5
+          }
+        },
+        "mouth": {
+          "neutre": {
+            "layer": 61,
+            "table": 9
+          },
+          "large_sourire": {
+            "layer": 62,
+            "table": 10
+          },
+          "levres": {
+            "layer": 63,
+            "table": 11
+          },
+          "serieuse": {
+            "layer": 64,
+            "table": 9
+          }
+        },
+        "ears": {
+          "normales": {
+            "layer": 65,
+            "table": 5,
+            "clear": 66
+          },
+          "petites": {
+            "layer": 67,
+            "table": 5,
+            "clear": 68
+          },
+          "pointues": {
+            "layer": 69,
+            "table": 5,
+            "clear": 70
+          },
+          "decollees": {
+            "layer": 71,
+            "table": 5,
+            "clear": 72
+          }
+        }
+      },
+      "jaw": {
+        "start": 32,
+        "chin": 48,
+        "deltas": {
+          "ovale": [0, 0, 0, 0, 0, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+          "rond": [0, 0, 1, 1, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 2, 1, 1],
+          "carre": [0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3],
+          "pointu": [0, 0, 0, 0, 0, -1, -1, -1, -1, -1, -1, -1, -2, -2, -2, -2, -2],
+          "large": [1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4]
+        }
+      },
+      "shoulderHalf": 14,
+      "clothesSqueeze": null,
+      "beardWarp": false,
+      "cleared": ["sideburns", "moustache", "beard"],
+      "frame": {
+        "scale": 0.76,
+        "chin": 44,
+        "body": {
+          "source": [35, 48, 63],
+          "target": [35, 44, 63]
+        },
+        "neck": 56,
+        "underpainting": 53,
+        "rebuildClothes": false,
+        "native": {
+          "lunettes": 249
+        },
+        "eyes": {
+          "amande": 286,
+          "ronds": 287,
+          "etroits": 288,
+          "tombants": 289,
+          "bridés": 290
+        },
+        "eyebrows": {
+          "naturels": 301,
+          "fins": 302,
+          "epais": 303,
+          "arques": 304,
+          "droits": 305
+        }
+      },
+      "drawn": {
+        "wrinkles": {},
+        "scar": {
+          "joue": 240,
+          "sourcil": 241,
+          "nez": 242
+        },
+        "neck": {
+          "foulard": 243,
+          "collier": 244
+        },
+        "head": {
+          "boucles": 245,
+          "cache_oeil": 246,
+          "chapeau": 247,
+          "diademe": 248
+        }
+      },
+      "eyelashes": null
+    },
+    "woman": {
+      "eyes": [
+        [25, 26],
+        [38, 25]
+      ],
+      "nose": [32, 36],
+      "mouth": [32, 41],
+      "chin": 44,
+      "ears": [
+        [17, 32],
+        [46, 32]
+      ],
+      "defaults": {
+        "age": "15+",
+        "sex": "female",
+        "jaw": "ovale",
+        "nose": "petit",
+        "eyes": "amande",
+        "eyebrows": "arques",
+        "mouth": "levres",
+        "ears": "normales",
+        "hairstyle": "boucle",
+        "beard": "aucune",
+        "wrinkles": "aucune",
+        "scar": "aucune",
+        "freckles": true,
+        "clothing": "robe",
+        "accessories": ["boucles", "collier"],
+        "seed": 42
+      },
+      "parts": [
+        {
+          "name": "00_body",
+          "group": "body",
+          "layer": 73,
+          "table": 12
+        },
+        {
+          "name": "10_hair_back",
+          "group": "hair_back",
+          "layer": 74,
+          "table": 12
+        },
+        {
+          "name": "15_neck",
+          "group": "neck",
+          "layer": 75,
+          "table": 12
+        },
+        {
+          "name": "20_barehead",
+          "group": "head",
+          "layer": 76,
+          "table": 12
+        },
+        {
+          "name": "25_ears",
+          "group": "ears",
+          "layer": 77,
+          "table": 12
+        },
+        {
+          "name": "28_forehead_context_shadow",
+          "group": "hair_shadow",
+          "layer": 78,
+          "table": 12
+        },
+        {
+          "name": "30_eye_left_context",
+          "group": "eyes",
+          "layer": 79,
+          "table": 12
+        },
+        {
+          "name": "31_eye_right_context",
+          "group": "eyes",
+          "layer": 80,
+          "table": 12
+        },
+        {
+          "name": "35_nose_context",
+          "group": "nose",
+          "layer": 81,
+          "table": 12
+        },
+        {
+          "name": "40_mouth_context",
+          "group": "mouth",
+          "layer": 82,
+          "table": 12
+        },
+        {
+          "name": "45_brow_left_context",
+          "group": "eyebrows",
+          "layer": 83,
+          "table": 12
+        },
+        {
+          "name": "46_brow_right_context",
+          "group": "eyebrows",
+          "layer": 84,
+          "table": 12
+        },
+        {
+          "name": "60_freckles",
+          "group": "freckles",
+          "layer": 85,
+          "table": 12
+        },
+        {
+          "name": "70_hair_front",
+          "group": "hair_front",
+          "layer": 86,
+          "table": 12
+        },
+        {
+          "name": "80_earrings",
+          "group": "earrings",
+          "layer": 87,
+          "table": 12
+        },
+        {
+          "name": "81_necklace",
+          "group": "necklace",
+          "layer": 88,
+          "table": 12
+        }
+      ],
+      "features": {
+        "eyes": {
+          "ronds": {
+            "layer": 89,
+            "table": 13
+          },
+          "etroits": {
+            "layer": 90,
+            "table": 14
+          },
+          "tombants": {
+            "layer": 91,
+            "table": 12
+          },
+          "bridés": {
+            "layer": 92,
+            "table": 15
+          }
+        },
+        "nose": {
+          "droit": {
+            "layer": 93,
+            "table": 12
+          },
+          "large": {
+            "layer": 94,
+            "table": 12
+          },
+          "retrousse": {
+            "layer": 95,
+            "table": 12
+          },
+          "aquilin": {
+            "layer": 96,
+            "table": 12
+          }
+        },
+        "eyebrows": {
+          "naturels": {
+            "layer": 97,
+            "table": 12
+          },
+          "fins": {
+            "layer": 98,
+            "table": 12
+          },
+          "epais": {
+            "layer": 99,
+            "table": 12
+          },
+          "droits": {
+            "layer": 100,
+            "table": 12
+          },
+          "aucun": {
+            "layer": 101,
+            "table": 12
+          }
+        },
+        "mouth": {
+          "neutre": {
+            "layer": 102,
+            "table": 16
+          },
+          "sourire": {
+            "layer": 103,
+            "table": 16
+          },
+          "large_sourire": {
+            "layer": 104,
+            "table": 17
+          },
+          "serieuse": {
+            "layer": 105,
+            "table": 16
+          }
+        },
+        "ears": {
+          "petites": {
+            "layer": 106,
+            "table": 12,
+            "clear": 107
+          },
+          "grandes": {
+            "layer": 108,
+            "table": 12,
+            "clear": 109
+          },
+          "pointues": {
+            "layer": 110,
+            "table": 12,
+            "clear": 111
+          },
+          "decollees": {
+            "layer": 112,
+            "table": 12,
+            "clear": 113
+          }
+        }
+      },
+      "jaw": {
+        "start": 38,
+        "chin": 44,
+        "deltas": {
+          "ovale": [0, 0, 0, -1, -1, -1, -1],
+          "rond": [0, 1, 2, 2, 2, 2, 1],
+          "carre": [0, 0, 1, 2, 2, 2, 3],
+          "pointu": [0, 0, -1, -1, -1, -2, -2],
+          "large": [1, 1, 2, 3, 3, 3, 4]
+        }
+      },
+      "shoulderHalf": 14,
+      "clothesSqueeze": null,
+      "beardWarp": true,
+      "cleared": [],
+      "frame": null,
+      "drawn": {
+        "wrinkles": {
+          "legeres": 250,
+          "marquees": 251
+        },
+        "scar": {
+          "joue": 252,
+          "sourcil": 253,
+          "nez": 254
+        },
+        "neck": {
+          "foulard": 255
+        },
+        "head": {
+          "lunettes": 256,
+          "cache_oeil": 257,
+          "chapeau": 258,
+          "diademe": 259
+        }
+      },
+      "eyelashes": null
+    },
+    "youth": {
+      "eyes": [
+        [24.5, 30],
+        [38.5, 29]
+      ],
+      "nose": [32, 36],
+      "mouth": [32, 41],
+      "chin": 48,
+      "ears": [
+        [17, 34],
+        [46, 33]
+      ],
+      "defaults": {
+        "age": "3-15",
+        "sex": "male",
+        "jaw": "ovale",
+        "nose": "petit",
+        "eyes": "ronds",
+        "eyebrows": "naturels",
+        "mouth": "large_sourire",
+        "ears": "normales",
+        "hairstyle": "herisse",
+        "beard": "aucune",
+        "wrinkles": "aucune",
+        "scar": "aucune",
+        "freckles": false,
+        "clothing": "capuche",
+        "accessories": [],
+        "seed": 12
+      },
+      "parts": [
+        {
+          "name": "00_body",
+          "group": "body",
+          "layer": 114,
+          "table": 18
+        },
+        {
+          "name": "10_hair_back",
+          "group": "hair_back",
+          "layer": 115,
+          "table": 18
+        },
+        {
+          "name": "15_neck",
+          "group": "neck",
+          "layer": 116,
+          "table": 18
+        },
+        {
+          "name": "20_barehead",
+          "group": "head",
+          "layer": 117,
+          "table": 18
+        },
+        {
+          "name": "25_ears",
+          "group": "ears",
+          "layer": 118,
+          "table": 18
+        },
+        {
+          "name": "30_eye_left_context",
+          "group": "eyes",
+          "layer": 119,
+          "table": 18
+        },
+        {
+          "name": "31_eye_right_context",
+          "group": "eyes",
+          "layer": 120,
+          "table": 18
+        },
+        {
+          "name": "35_nose_context",
+          "group": "nose",
+          "layer": 121,
+          "table": 18
+        },
+        {
+          "name": "40_mouth_context",
+          "group": "mouth",
+          "layer": 122,
+          "table": 18
+        },
+        {
+          "name": "45_brows",
+          "group": "eyebrows",
+          "layer": 123,
+          "table": 18
+        },
+        {
+          "name": "65_hair_shadow",
+          "group": "hair_shadow_top",
+          "layer": 124,
+          "table": 18
+        },
+        {
+          "name": "70_hair_front",
+          "group": "hair_front",
+          "layer": 125,
+          "table": 18
+        }
+      ],
+      "features": {
+        "eyes": {
+          "amande": {
+            "layer": 126,
+            "table": 19
+          },
+          "etroits": {
+            "layer": 127,
+            "table": 18
+          },
+          "tombants": {
+            "layer": 128,
+            "table": 20
+          },
+          "bridés": {
+            "layer": 129,
+            "table": 19
+          }
+        },
+        "nose": {
+          "droit": {
+            "layer": 130,
+            "table": 18
+          },
+          "large": {
+            "layer": 131,
+            "table": 18
+          },
+          "retrousse": {
+            "layer": 132,
+            "table": 18
+          },
+          "aquilin": {
+            "layer": 133,
+            "table": 18
+          }
+        },
+        "eyebrows": {
+          "fins": {
+            "layer": 134,
+            "table": 18
+          },
+          "epais": {
+            "layer": 135,
+            "table": 18
+          },
+          "arques": {
+            "layer": 136,
+            "table": 18
+          },
+          "droits": {
+            "layer": 137,
+            "table": 18
+          },
+          "aucun": {
+            "layer": 138,
+            "table": 18
+          }
+        },
+        "mouth": {
+          "neutre": {
+            "layer": 139,
+            "table": 21
+          },
+          "sourire": {
+            "layer": 140,
+            "table": 21
+          },
+          "levres": {
+            "layer": 141,
+            "table": 22
+          },
+          "serieuse": {
+            "layer": 142,
+            "table": 21
+          }
+        },
+        "ears": {
+          "petites": {
+            "layer": 143,
+            "table": 18,
+            "clear": 144
+          },
+          "grandes": {
+            "layer": 145,
+            "table": 18,
+            "clear": 146
+          },
+          "pointues": {
+            "layer": 147,
+            "table": 18,
+            "clear": 148
+          },
+          "decollees": {
+            "layer": 149,
+            "table": 18,
+            "clear": 150
+          }
+        }
+      },
+      "jaw": {
+        "start": 38,
+        "chin": 48,
+        "deltas": {
+          "ovale": [0, 0, 0, 0, -1, -1, -1, -1, -1, -1, -1],
+          "rond": [0, 1, 1, 2, 2, 2, 3, 2, 2, 2, 1],
+          "carre": [0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3],
+          "pointu": [0, 0, 0, -1, -1, -1, -1, -1, -2, -2, -2],
+          "large": [1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4]
+        }
+      },
+      "shoulderHalf": 14,
+      "clothesSqueeze": null,
+      "beardWarp": true,
+      "cleared": [],
+      "frame": null,
+      "drawn": {
+        "wrinkles": {
+          "legeres": 260,
+          "marquees": 261
+        },
+        "scar": {
+          "joue": 262,
+          "sourcil": 263,
+          "nez": 264
+        },
+        "neck": {
+          "foulard": 265,
+          "collier": 266
+        },
+        "head": {
+          "boucles": 267,
+          "lunettes": 268,
+          "cache_oeil": 269,
+          "chapeau": 270,
+          "diademe": 271
+        }
+      },
+      "eyelashes": {
+        "sex": "female",
+        "layer": 272
+      }
+    },
+    "toddler": {
+      "eyes": [
+        [24, 32],
+        [39, 31]
+      ],
+      "nose": [32, 37],
+      "mouth": [33, 43.5],
+      "chin": 51,
+      "ears": [
+        [12, 39],
+        [51, 38]
+      ],
+      "defaults": {
+        "age": "0-3",
+        "sex": "male",
+        "jaw": "rond",
+        "nose": "petit",
+        "eyes": "ronds",
+        "eyebrows": "fins",
+        "mouth": "large_sourire",
+        "ears": "petites",
+        "hairstyle": "court",
+        "beard": "aucune",
+        "wrinkles": "aucune",
+        "scar": "aucune",
+        "freckles": true,
+        "clothing": "tunique",
+        "accessories": [],
+        "seed": 42
+      },
+      "parts": [
+        {
+          "name": "00_body",
+          "group": "body",
+          "layer": 151,
+          "table": 23
+        },
+        {
+          "name": "10_neck",
+          "group": "neck",
+          "layer": 152,
+          "table": 23
+        },
+        {
+          "name": "20_barehead",
+          "group": "head",
+          "layer": 153,
+          "table": 23
+        },
+        {
+          "name": "25_ear_left",
+          "group": "ears",
+          "layer": 154,
+          "table": 23
+        },
+        {
+          "name": "26_ear_right",
+          "group": "ears",
+          "layer": 155,
+          "table": 23
+        },
+        {
+          "name": "30_brow_left_context",
+          "group": "eyebrows",
+          "layer": 156,
+          "table": 23
+        },
+        {
+          "name": "31_brow_right_context",
+          "group": "eyebrows",
+          "layer": 157,
+          "table": 23
+        },
+        {
+          "name": "35_eye_left_context",
+          "group": "eyes",
+          "layer": 158,
+          "table": 23
+        },
+        {
+          "name": "36_eye_right_context",
+          "group": "eyes",
+          "layer": 159,
+          "table": 23
+        },
+        {
+          "name": "40_nose_context",
+          "group": "nose",
+          "layer": 160,
+          "table": 23
+        },
+        {
+          "name": "45_mouth_context",
+          "group": "mouth",
+          "layer": 161,
+          "table": 23
+        },
+        {
+          "name": "50_freckles",
+          "group": "freckles",
+          "layer": 162,
+          "table": 23
+        },
+        {
+          "name": "70_source_tuft_context",
+          "group": "hair_front",
+          "layer": 163,
+          "table": 23
+        }
+      ],
+      "features": {
+        "eyes": {
+          "amande": {
+            "layer": 164,
+            "table": 24
+          },
+          "etroits": {
+            "layer": 165,
+            "table": 23
+          },
+          "tombants": {
+            "layer": 166,
+            "table": 25
+          },
+          "bridés": {
+            "layer": 167,
+            "table": 24
+          }
+        },
+        "nose": {
+          "droit": {
+            "layer": 168,
+            "table": 23
+          },
+          "large": {
+            "layer": 169,
+            "table": 23
+          },
+          "retrousse": {
+            "layer": 170,
+            "table": 23
+          },
+          "aquilin": {
+            "layer": 171,
+            "table": 23
+          }
+        },
+        "eyebrows": {
+          "naturels": {
+            "layer": 172,
+            "table": 23
+          },
+          "epais": {
+            "layer": 173,
+            "table": 23
+          },
+          "arques": {
+            "layer": 174,
+            "table": 23
+          },
+          "droits": {
+            "layer": 175,
+            "table": 23
+          },
+          "aucun": {
+            "layer": 176,
+            "table": 23
+          }
+        },
+        "mouth": {
+          "neutre": {
+            "layer": 177,
+            "table": 26
+          },
+          "sourire": {
+            "layer": 178,
+            "table": 26
+          },
+          "levres": {
+            "layer": 179,
+            "table": 27
+          },
+          "serieuse": {
+            "layer": 180,
+            "table": 26
+          }
+        },
+        "ears": {
+          "normales": {
+            "layer": 181,
+            "table": 23,
+            "clear": 182
+          },
+          "grandes": {
+            "layer": 183,
+            "table": 23,
+            "clear": 184
+          },
+          "pointues": {
+            "layer": 185,
+            "table": 23,
+            "clear": 186
+          },
+          "decollees": {
+            "layer": 187,
+            "table": 23,
+            "clear": 188
+          }
+        }
+      },
+      "jaw": {
+        "start": 39,
+        "chin": 51,
+        "deltas": {
+          "ovale": [0, 0, 0, 0, 0, -1, -1, -1, -1, -1, -1, -1, -1],
+          "rond": [0, 1, 1, 2, 2, 2, 2, 3, 2, 2, 2, 1, 1],
+          "carre": [0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3],
+          "pointu": [0, 0, 0, 0, -1, -1, -1, -1, -1, -2, -2, -2, -2],
+          "large": [1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4]
+        }
+      },
+      "shoulderHalf": 12,
+      "clothesSqueeze": {
+        "from": [4, 60],
+        "to": [8, 56]
+      },
+      "beardWarp": true,
+      "cleared": [],
+      "frame": {
+        "scale": 0.67,
+        "chin": 42,
+        "body": {
+          "source": [51, 60, 63],
+          "target": [42, 50, 63]
+        },
+        "neck": 60,
+        "underpainting": 50,
+        "rebuildClothes": true,
+        "native": {
+          "lunettes": 284
+        },
+        "eyes": {
+          "amande": 291,
+          "ronds": 292,
+          "etroits": 293,
+          "tombants": 294,
+          "bridés": 295
+        },
+        "eyelashes": {
+          "amande": 296,
+          "ronds": 297,
+          "etroits": 298,
+          "tombants": 299,
+          "bridés": 300
+        },
+        "eyebrows": {
+          "naturels": 306,
+          "fins": 307,
+          "epais": 308,
+          "arques": 309,
+          "droits": 310
+        },
+        "mouth": {
+          "neutre": 312,
+          "sourire": 313,
+          "serieuse": 314
+        }
+      },
+      "drawn": {
+        "wrinkles": {
+          "legeres": 273,
+          "marquees": 274
+        },
+        "scar": {
+          "joue": 275,
+          "sourcil": 276,
+          "nez": 277
+        },
+        "neck": {
+          "foulard": 278,
+          "collier": 279
+        },
+        "head": {
+          "boucles": 280,
+          "cache_oeil": 281,
+          "chapeau": 282,
+          "diademe": 283
+        }
+      },
+      "eyelashes": {
+        "sex": "female",
+        "layer": 285
+      }
+    }
+  },
+  "holeFill": {
+    "face": [
+      "head",
+      "ears",
+      "eyes",
+      "nose",
+      "mouth",
+      "eyebrows",
+      "eyelashes",
+      "details",
+      "freckles",
+      "hair_shadow",
+      "sideburns",
+      "moustache",
+      "beard",
+      "hair_shadow_top"
+    ],
+    "hair": ["hair_front", "hair_back"],
+    "maxSize": 5,
+    "role": 107,
+    "ignore": [
+      "earrings",
+      "necklace",
+      "head_accessories",
+      "neck_accessories",
+      "native_lunettes",
+      "head_jewels"
+    ],
+    "chin": [
+      {
+        "needs": [["neck"], ["head", "beard"]],
+        "within": ["head", "neck", "beard", "moustache", "sideburns", "mouth", "collar", "body"],
+        "maxSize": 5
+      },
+      {
+        "needs": [["body", "collar"], ["head"]],
+        "within": ["head", "neck", "collar", "body"],
+        "maxSize": 5
+      }
+    ],
+    "clothes": {
+      "needs": [["body", "collar"]],
+      "within": ["body", "collar", "beard", "ears"],
+      "maxSize": 4,
+      "group": "body",
+      "role": 162
+    },
+    "seeThrough": {
+      "groups": ["body", "collar"],
+      "needs": [["head"], ["moustache", "beard", "sideburns"]],
+      "within": ["head", "moustache", "beard", "sideburns", "mouth", "neck"],
+      "maxSize": 5
+    }
+  },
+  "eyesOverHair": {
+    "groups": ["eyes", "eyelashes"],
+    "over": ["hair_front"]
+  },
+  "hairCleanup": {
+    "hair": ["hair_front", "hair_back"],
+    "joins": ["sideburns", "moustache", "beard"],
+    "ignore": ["earrings", "necklace", "neck_accessories", "head_jewels"],
+    "minSize": 3,
+    "belowEyes": {
+      "maxSize": 20
+    },
+    "foreignClothes": {
+      "maxSize": 24
+    }
+  },
+  "beardClip": {
+    "groups": ["sideburns", "moustache"],
+    "within": ["head", "ears", "beard"],
+    "grow": 1
+  },
+  "drawnClip": {
+    "diademe": ["head", "ears", "hair_front", "hair_back"]
+  },
+  "beardSkinClip": {
+    "groups": ["beard"],
+    "contour": 1
+  },
+  "skinInHair": {
+    "groups": ["ears", "neck"],
+    "hair": ["hair_front", "hair_back"]
+  },
+  "contourFirst": {
+    "groups": ["hair_front", "hair_back"],
+    "role": 1
+  }
+}

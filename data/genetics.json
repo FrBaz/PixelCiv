@@ -8,20 +8,17 @@
         {
           "id": "brown",
           "name": "gene.eyes.brown",
-          "dominance": 2,
-          "color": "#5b3a1e"
+          "dominance": 2
         },
         {
           "id": "green",
           "name": "gene.eyes.green",
-          "dominance": 1,
-          "color": "#4f7a3a"
+          "dominance": 1
         },
         {
           "id": "blue",
           "name": "gene.eyes.blue",
-          "dominance": 0,
-          "color": "#4a7fb5"
+          "dominance": 0
         }
       ]
     },
@@ -33,26 +30,22 @@
         {
           "id": "black",
           "name": "gene.hair.black",
-          "dominance": 3,
-          "color": "#1f1b19"
+          "dominance": 3
         },
         {
           "id": "brown",
           "name": "gene.hair.brown",
-          "dominance": 2,
-          "color": "#5c3b22"
+          "dominance": 2
         },
         {
           "id": "blond",
           "name": "gene.hair.blond",
-          "dominance": 1,
-          "color": "#d6b46a"
+          "dominance": 1
         },
         {
           "id": "red",
           "name": "gene.hair.red",
-          "dominance": 0,
-          "color": "#a8492b"
+          "dominance": 0
         }
       ]
     },
@@ -64,46 +57,22 @@
         {
           "id": "oval",
           "name": "gene.face.oval",
-          "dominance": 2,
-          "face": {
-            "width": 12,
-            "height": 16,
-            "power": 2,
-            "jaw": 0.22
-          }
+          "dominance": 2
         },
         {
           "id": "round",
           "name": "gene.face.round",
-          "dominance": 1,
-          "face": {
-            "width": 14,
-            "height": 15,
-            "power": 2,
-            "jaw": 0.08
-          }
+          "dominance": 1
         },
         {
           "id": "square",
           "name": "gene.face.square",
-          "dominance": 1,
-          "face": {
-            "width": 13,
-            "height": 15,
-            "power": 4,
-            "jaw": 0.05
-          }
+          "dominance": 1
         },
         {
           "id": "long",
           "name": "gene.face.long",
-          "dominance": 0,
-          "face": {
-            "width": 11,
-            "height": 18,
-            "power": 2,
-            "jaw": 0.2
-          }
+          "dominance": 0
         }
       ]
     },
@@ -115,46 +84,22 @@
         {
           "id": "straight",
           "name": "gene.nose.straight",
-          "dominance": 1,
-          "nose": {
-            "length": 4,
-            "hump": false,
-            "wing": 2,
-            "base": false
-          }
+          "dominance": 1
         },
         {
           "id": "broad",
           "name": "gene.nose.broad",
-          "dominance": 1,
-          "nose": {
-            "length": 4,
-            "hump": false,
-            "wing": 3,
-            "base": true
-          }
+          "dominance": 1
         },
         {
           "id": "aquiline",
           "name": "gene.nose.aquiline",
-          "dominance": 0,
-          "nose": {
-            "length": 4,
-            "hump": true,
-            "wing": 2,
-            "base": false
-          }
+          "dominance": 0
         },
         {
           "id": "small",
           "name": "gene.nose.small",
-          "dominance": 0,
-          "nose": {
-            "length": 2,
-            "hump": false,
-            "wing": 1,
-            "base": false
-          }
+          "dominance": 0
         }
       ]
     }
@@ -180,6 +125,7 @@
     {
       "id": "speed",
       "name": "trait.speed",
+      "role": "speed",
       "variation": 0.1
     },
     {

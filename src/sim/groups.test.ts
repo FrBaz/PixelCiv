@@ -20,9 +20,21 @@ import { NONE } from './population';
 import { MIGRATIONS, restoreState, saveState } from './save';
 import { spawnGroup } from './spawn';
 import type { SimState } from './state';
-import { fingerprint, step, type SimContent } from './step';
+import { step } from './day';
+import { fingerprint, type SimContent } from './step';
 import { terrainLands } from './terrain';
-import { flatState, flooded, scatteredGroups, testData, testHuman, testState } from './testing';
+import {
+  flatState,
+  flooded,
+  scatteredGroups,
+  testData,
+  testHuman,
+  testState,
+  withoutFauna,
+} from './testing';
+
+/** Le contenu des siècles de groupes, sans gibier : la suite des humains n'en dépend pas. */
+const HUMANS = withoutFauna(testData);
 
 /** Première case d'un biome. */
 function cellOf(state: SimState, biome: string): { x: number; y: number } {
@@ -177,11 +189,11 @@ function playCentury(seed = 'graine', count = 16): Century {
   const key = `${seed}:${String(count)}`;
   const known = centuries.get(key);
   if (known !== undefined) return known;
-  const state = testState(seed);
+  const state = testState(seed, HUMANS);
   const land = lands(state.cost, state.size);
   const { width } = state.size;
   const landOf = (group: { x: number; y: number }) => land[group.y * width + group.x] ?? -1;
-  step(state, scatteredGroups(state, count), testData);
+  step(state, scatteredGroups(state, count), HUMANS);
   const seen = new Map<number, { land: number; at: string }>();
   for (const group of state.society.groups.values()) {
     seen.set(group.id, { land: landOf(group), at: `${group.x},${group.y}` });
@@ -212,7 +224,7 @@ function playCentury(seed = 'graine', count = 16): Century {
       homes.set(group.id, `${String(group.homeX)},${String(group.homeY)}`);
     }
     const facts = society.chronicle.length;
-    step(state, [], testData);
+    step(state, [], HUMANS);
     people.forEach((slot) => {
       const id = people.get('id', slot);
       const group = society.groups.get(people.get('group', slot));
@@ -381,16 +393,22 @@ describe('groupes nomades (tâche 2.5)', () => {
     expect(travellers).toEqual([]);
   });
 
-  it('ne fait changer personne de terre en un siècle, sur « pixelciv » avec quarante groupes', () => {
-    const { crossings, travellers, homesElsewhere, splits, merges } = playCentury('pixelciv', 40);
-    expect(splits).toBeGreaterThan(60);
-    expect(merges).toBeGreaterThan(10);
-    expect(crossings).toEqual([]);
-    expect(travellers).toEqual([]);
-    // Le centre d'une nouvelle aire est sur la terre de la scission, sauf quand aucune des
-    // huit directions n'y mène : le nouveau groupe garde alors l'aire du groupe d'origine.
-    expect(homesElsewhere).toEqual([]);
-  });
+  // Un siècle de quarante groupes, activités comprises (ADR 0021) : vingt-sept secondes seul, au
+  // lieu de seize sans elles ; d'où un délai propre, au-delà des trente secondes communes.
+  it(
+    'ne fait changer personne de terre en un siècle, sur « pixelciv » avec quarante groupes',
+    { timeout: 120_000 },
+    () => {
+      const { crossings, travellers, homesElsewhere, splits, merges } = playCentury('pixelciv', 40);
+      expect(splits).toBeGreaterThan(60);
+      expect(merges).toBeGreaterThan(10);
+      expect(crossings).toEqual([]);
+      expect(travellers).toEqual([]);
+      // Le centre d'une nouvelle aire est sur la terre de la scission, sauf quand aucune des
+      // huit directions n'y mène : le nouveau groupe garde alors l'aire du groupe d'origine.
+      expect(homesElsewhere).toEqual([]);
+    },
+  );
 
   it('se déplace au fil des saisons, sans trop s’écarter de son aire', () => {
     const state = testState();
@@ -576,9 +594,10 @@ describe('groupes nomades (tâche 2.5)', () => {
   });
 
   it('ne fait marcher qu’une fois le nouveau groupe le mois de sa scission (F-5, D-8)', () => {
-    // Une aire lointaine, que le nouveau groupe ne peut atteindre en un mois : il marche
-    // tout son budget vers elle, une fois, et l'allure d'environ 30 cases de plaine par
-    // mois se voit.
+    // Une aire lointaine, que le nouveau groupe ne peut atteindre en un mois : son camp est
+    // la case qu'atteint walk vers elle, de tout son budget, une fois, et l'allure d'environ
+    // 30 cases de plaine par mois se voit. Le groupe, lui, part du lieu de son groupe
+    // d'origine (ADR 0014).
     const content: SimContent = { ...testData, nomads: { ...testData.nomads, range: 80 } };
     for (let attempt = 0; attempt < 6; attempt++) {
       const state = flatState(`une marche ${String(attempt)}`);
@@ -589,7 +608,8 @@ describe('groupes nomades (tâche 2.5)', () => {
       if (split === undefined || child === undefined) throw new Error('pas de scission');
       const members = groupMembers(state.people).get(child.id) ?? [];
       const budget = walkBudget(state.people, members, split.tick, content);
-      const covered = cellDistance(state.size.width, split.x, split.y, child.x, child.y);
+      expect([child.x, child.y]).toEqual([split.x, split.y]);
+      const covered = cellDistance(state.size.width, split.x, split.y, child.campX, child.campY);
       expect(covered).toBeLessThanOrEqual(budget + 1e-9);
       expect(covered).toBeGreaterThan(budget - 1.5);
       expect(budget).toBeGreaterThan(content.nomads.walk * 0.8 - 1e-9);
@@ -718,6 +738,7 @@ describe('couture et pôles (monde cylindrique, F-11)', () => {
       state.food,
       state.world,
       state.size,
+      state.calendars,
       state.tick,
       testData,
     );

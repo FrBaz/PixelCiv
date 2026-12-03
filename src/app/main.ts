@@ -2,7 +2,16 @@
 // de simulation, puis les relie.
 import { h, render } from 'preact';
 import { loadGameData, type GameData } from '../core/data';
-import { PROTOCOL_VERSION, type InspectTarget } from '../core/protocol';
+import {
+  faunaBuffers,
+  faunaLegBuffers,
+  frameBuffers,
+  humanLegBuffers,
+  PROTOCOL_VERSION,
+  type InspectTarget,
+} from '../core/protocol';
+import { worldFoliage } from '../core/foliage';
+import { dayIndex, SPEED_FACTORS, type GameTime } from '../core/time';
 import { WORLD_SIZES, type WorldLayers, type WorldSizeId } from '../core/world';
 import { defaultWorldParams, type WorldParams } from '../core/worldParams';
 import { determinismSelfTest } from '../core/selftest';
@@ -13,6 +22,7 @@ import { MapView } from '../render/map';
 import { legend, overlayTexels } from '../render/mapModes';
 import {
   cellAt,
+  displayScale,
   openingZoom,
   parseZoom,
   showAt,
@@ -20,11 +30,18 @@ import {
   TILE_PX,
   type Camera,
 } from '../render/camera';
-import { PeopleLayer } from '../render/people';
+import { FINGER_SLOP, POINTER_SLOP } from '../render/crowd';
+import { PeopleLayer, stepDuration } from '../render/people';
+import { DECOR_ATLAS, DecorSource } from '../render/decor';
+import { FAUNA_ATLAS, FaunaLayer } from '../render/fauna';
+import { portraits, preloadWhenIdle } from '../render/portraits';
 import { previewPixels } from '../render/preview';
 import { SPAWN_COUNT } from '../sim/commands';
+import { walkCost } from '../sim/terrain';
 import type { SheetContent } from '../ui/Sheet';
-import { createRenderer } from '../render/renderer';
+import { FrameGate, invalidateOnRestore } from '../render/frameGate';
+import { SHADOW_METHODS, type ShadowMethod } from '../core/data/decor';
+import { createRenderer, renderOnDemand, timeRendering } from '../render/renderer';
 import { App } from '../ui/App';
 import { escapeKey } from '../ui/escape';
 import {
@@ -48,7 +65,10 @@ import {
   previewImage,
   previewKey,
   raise,
+  effectsLevel,
+  seaMotion,
   sheet,
+  shownDay,
   showNotice,
   spawnChoice,
   spawnSettings,
@@ -68,14 +88,33 @@ import {
   receivePage,
   type KeptFacts,
 } from './chronicle';
-import { DebugSampler, usedMemoryMb } from './debug';
+import {
+  DebugSampler,
+  displayOverrides,
+  DrawCallCounter,
+  faunaBytes,
+  positionBytes,
+  rendererName,
+  usedMemoryMb,
+} from './debug';
+import { frameSignature, waveInputs } from './cadence';
+import {
+  effectSettings,
+  initialEffects,
+  preferenceStore,
+  saveEffects,
+  softwareRenderer,
+  type EffectLevel,
+} from '../ui/effects';
 import { centerOf, visibleArea, type Rect } from './focus';
 import { SaveManager, SaveStore } from './saves';
 import { describeCell } from './inspect';
 import { SheetRequests } from './sheets';
-import { OccupiedCells, spawnTarget } from './spawn';
+import { crowdCells, crowdGroups, CROWD_GROUP, OccupiedCells, spawnTarget } from './spawn';
+import { CrowdTimeline } from './frames';
+import { FaunaTimeline } from './faunaFrames';
+import { GameClock } from './gameClock';
 import { PreviewScheduler } from './preview';
-import { SeasonClock } from './seasonClock';
 import { SimulationClient } from './simulation';
 import './style.css';
 
@@ -106,12 +145,74 @@ async function main(): Promise<void> {
   // worker y ajoute celle du monde de référence, à la poignée de main.
   const determinism = determinismSelfTest();
   const query = new URLSearchParams(location.search);
+  // Les préférences de l'appareil (le réglage des effets), hors de la sauvegarde de la partie.
+  const preferences = preferenceStore(globalThis);
   const brush = query.get('brush');
   const mapElement = element('map');
   const app = await createRenderer(mapElement);
-  const map = new MapView(app, data.biomes.entries);
-  const people = new PeopleLayer(app, { genetics: data.genetics, appearance: data.appearance });
-  const seasons = new SeasonClock();
+  const map = new MapView(app, data.biomes.entries, data.seasons, data.decor.foliage);
+  // L'espèce de référence : la stature de son adulte moyen fixe la densité des individus de
+  // la vue, et l'écart de ses nourrissons portés (ADR 0014, § 6).
+  const species = data.species.entries.at(0);
+  if (species === undefined) throw new Error('aucune espèce dans les données');
+  const people = new PeopleLayer(app, {
+    genetics: data.genetics,
+    appearance: data.appearance,
+    activities: data.activities,
+    reference: species.display.stature,
+    objects: [DECOR_ATLAS, FAUNA_ATLAS],
+  });
+  // Couches du monde affiché, pour l'inspection, les légendes et la franchissabilité.
+  let worldLayers: WorldLayers | undefined;
+  // Le décor du monde (ADR 0017), en mode naturel. Débogage : ?decor=off le retire ;
+  // ?shadow=ground|multiply|dither|none change la méthode de l'ombre portée.
+  let decor: DecorSource | undefined;
+  const decorOff = query.get('decor') === 'off';
+  // Le gibier du monde (ADR 0018), en mode naturel, comme le décor ; ?fauna=off le cache.
+  let game: FaunaLayer | undefined;
+  const faunaOff = query.get('fauna') === 'off';
+  const shadowQuery = query.get('shadow');
+  const shadowMethod = SHADOW_METHODS.find(
+    (method): method is ShadowMethod => method === shadowQuery,
+  );
+  /**
+   * La case, comptée comme cellIndex, se franchit-elle ? Comme pour la simulation (walkCost),
+   * gardé par case : 1 oui, 2 non, 0 pas encore lu. Une case repeinte s'oublie.
+   */
+  let passability = new Uint8Array(0);
+  const passable = (cell: number): boolean => {
+    const known = passability[cell] ?? 0;
+    if (known !== 0) return known === 1;
+    if (worldLayers === undefined || cell < 0 || cell >= passability.length) return false;
+    const open = Number.isFinite(walkCost(worldLayers, cell, data));
+    passability[cell] = open ? 1 : 2;
+    return open;
+  };
+  // Horloge du rendu (ADR 0013) : la carte, ses saisons et la date montrent l'instant de
+  // l'horloge, un peu en retard sur le dernier état reçu. Les images des groupes et les
+  // étapes datées donnent la position de chacun à cet instant (ADR 0014) ; leurs tampons
+  // lus retournent au worker, qui les reprend.
+  const clock = new GameClock();
+  const crowd = new CrowdTimeline({
+    carry: species.display.carry,
+    passable,
+    recycleFrame: (frame) => {
+      simulation.send({ type: 'recycle', buffers: frameBuffers(frame) });
+    },
+    recycleLegs: (legs) => {
+      simulation.send({ type: 'recycle', buffers: humanLegBuffers(legs) });
+    },
+  });
+  // Le gibier (ADR 0018), à l'instant affiché comme les individus : ses images et ses étapes
+  // datées, avec leur allure ; leurs tampons lus retournent au worker.
+  const fauna = new FaunaTimeline(
+    (legs) => {
+      simulation.send({ type: 'recycle', buffers: faunaLegBuffers(legs) });
+    },
+    (frame) => {
+      simulation.send({ type: 'recycle', buffers: faunaBuffers(frame) });
+    },
+  );
   const modeData = {
     biomes: data.biomes.entries,
     altitudeLevels: data.altitudeLevels.entries,
@@ -165,9 +266,11 @@ async function main(): Promise<void> {
   // Caméra du dernier dessin : un appui désigne ce que la carte montrait.
   let drawnCamera: Camera | undefined;
   /**
-   * Un point de la carte, désigné d'un appui bref (`tap`) ou long : selon l'outil, sa case
-   * reçoit un groupe (CRE-03), se peint (débogage), ou s'inspecte (IHM-07) ; un groupe
-   * dessiné sous le doigt ouvre sa fiche (IHM-02).
+   * Un point de la carte, désigné d'un appui bref (`tap`) ou long, du doigt (`finger`) ou
+   * d'un pointeur fin : selon l'outil, sa case reçoit un groupe (CRE-03), se peint
+   * (débogage), ou s'inspecte (IHM-07). On touche ce qu'on voit : un individu dessiné sous
+   * l'appui ouvre sa fiche, une bannière ou l'espace entre les membres d'un groupe celle du
+   * groupe (IHM-02, render/crowd.ts, pickEntity).
    */
   const designate = (
     mapX: number,
@@ -175,6 +278,7 @@ async function main(): Promise<void> {
     screenX: number,
     screenY: number,
     tap: boolean,
+    finger: boolean,
   ) => {
     const info = worldInfo.value;
     if (info === undefined) return;
@@ -192,17 +296,17 @@ async function main(): Promise<void> {
       });
       return;
     }
-    const group =
+    const picked =
       drawnCamera === undefined
         ? undefined
-        : people.pick(drawnCamera, map.viewport, map.world, screenX, screenY);
-    if (group === undefined) {
+        : people.pick(screenX, screenY, finger ? FINGER_SLOP : POINTER_SLOP);
+    if (picked === undefined) {
       showCell(cell.x, cell.y);
       raise('cell');
     } else {
-      // Le groupe montré, la case qu'on inspectait s'efface.
+      // L'individu ou le groupe montré, la case qu'on inspectait s'efface.
       inspected.value = undefined;
-      openSheet({ kind: 'group', id: group });
+      openSheet(picked);
     }
   };
   const controls = new CameraControls({
@@ -211,30 +315,32 @@ async function main(): Promise<void> {
     resolution: () => app.renderer.resolution,
     world: () => map.world,
     defaultZoom: () => openingZoom({ queryZoom, touchOnly, smallScreen: smallScreen.matches }),
-    onLongPress: (mapX, mapY, screenX, screenY) => {
-      designate(mapX, mapY, screenX, screenY, false);
+    onLongPress: (mapX, mapY, screenX, screenY, finger) => {
+      designate(mapX, mapY, screenX, screenY, false, finger);
     },
-    onTap: (mapX, mapY, screenX, screenY) => {
-      designate(mapX, mapY, screenX, screenY, true);
+    onTap: (mapX, mapY, screenX, screenY, finger) => {
+      designate(mapX, mapY, screenX, screenY, true, finger);
     },
     // Une apparition ne s'annule pas : outil armé, un appui long attend le relâcher, et ne
     // compte pas s'il est devenu un glisser ou un pincement (U-6).
     holdUntilRelease: () => tool.value === 'spawn',
   });
-  // Couches du monde affiché, pour l'inspection et les légendes.
-  let worldLayers: WorldLayers | undefined;
   // Fiches (IHM-02) : demandes du joueur et rafraîchissements, numérotés (app/sheets.ts).
   const sheets = new SheetRequests();
   const openSheet = (target: InspectTarget) => {
     simulation.send({ type: 'inspect', ...sheets.open(target) });
   };
-  // Cases occupées, que l'outil d'apparition refuse : celles des groupes de la dernière
-  // image, et celles des apparitions envoyées qu'aucune image n'a encore montrées.
+  // Cases occupées, que l'outil d'apparition refuse : celles où se tient quelqu'un, à
+  // l'instant affiché et à celui du dernier état reçu, et celles des apparitions envoyées
+  // qu'aucun état n'a encore montrées.
   const occupied = new OccupiedCells();
+  /** Instant affiché, en jours, à la dernière image. */
+  let shownInstant = 0;
   /** Fait apparaître un groupe sur la case, si elle le permet ; un avis dit sinon pourquoi. */
   const spawnAt = (x: number, y: number) => {
     const info = worldInfo.value;
     if (worldLayers === undefined || info === undefined) return;
+    occupied.setStanding(crowd.occupied(shownInstant, info.size));
     const target = spawnTarget(worldLayers, info.size, x, y, data, occupied);
     if ('refusal' in target) {
       showNotice(target.refusal);
@@ -250,6 +356,45 @@ async function main(): Promise<void> {
     // La case est prise dès l'envoi : un second appui, avant l'image qui montrera le
     // groupe, ne l'empile pas.
     occupied.add(target.x, target.y, info.size);
+  };
+  /**
+   * Débogage : ?crowd=2000 fait apparaître 2 000 individus dans la première partie, en pause,
+   * par groupes de CROWD_GROUP autour du centre de la vue, en un carré qui tient dans sa plus
+   * petite dimension (le pire cas du rendu, ADR 0014). Les sous-espèces de la première espèce
+   * s'y relaient.
+   */
+  const crowdTotal = Math.floor(Number(query.get('crowd') ?? 0));
+  let crowdSpawned = false;
+  const spawnCrowd = () => {
+    const info = worldInfo.value;
+    const kind = creator.species.at(0);
+    if (crowdSpawned || !(crowdTotal >= SPAWN_COUNT.min) || info === undefined) return;
+    if (kind === undefined || worldLayers === undefined) return;
+    crowdSpawned = true;
+    simulation.send({ type: 'setPaused', paused: true });
+    const sizes = crowdGroups(crowdTotal, CROWD_GROUP, SPAWN_COUNT);
+    const { camera } = controls;
+    const center = cellAt(camera.x, camera.y, info.size.width);
+    // Un carré de groupes qui tient dans la plus petite dimension de la vue.
+    const cellPx = TILE_PX * displayScale(camera.zoom);
+    const side = Math.min(map.viewport.width, map.viewport.height) / cellPx;
+    const spacing = Math.max(1, Math.floor(side / Math.ceil(Math.sqrt(sizes.length))));
+    const cells = crowdCells(center, sizes.length, spacing, info.size, passable);
+    cells.forEach((cell, index) => {
+      const subspecies = kind.subspecies.at(index % kind.subspecies.length);
+      if (subspecies === undefined) return;
+      simulation.send({
+        type: 'game',
+        command: {
+          type: 'spawnGroup',
+          x: cell.x,
+          y: cell.y,
+          species: kind.id,
+          subspecies: subspecies.id,
+          count: sizes[index] ?? CROWD_GROUP,
+        },
+      });
+    });
   };
   const uiElement = element('ui');
   /**
@@ -272,14 +417,7 @@ async function main(): Promise<void> {
   const showCell = (x: number, y: number) => {
     const info = worldInfo.value;
     if (worldLayers === undefined || info === undefined) return;
-    inspected.value = describeCell(
-      worldLayers,
-      info.size,
-      x,
-      y,
-      seasons.month(performance.now()),
-      data,
-    );
+    inspected.value = describeCell(worldLayers, info.size, x, y, clock.month(), data);
   };
   // La température du mois de la case inspectée suit le temps qui passe ; rien de plus :
   // une case inspectée n'ouvre jamais d'elle-même la fiche d'un groupe qui passe.
@@ -317,6 +455,26 @@ async function main(): Promise<void> {
     pausedForCreation = false;
   };
   const sampler = new DebugSampler();
+  // Appels de dessin de chaque image, sur WebGL (débogage, ADR 0014).
+  const drawCalls = new DrawCallCounter('gl' in app.renderer ? app.renderer.gl : undefined);
+  // Ce que coûte chaque image au fil principal (débogage, ADR 0014) : son rappel, ci-dessous,
+  // dont l'instant affiché de la chronologie ; les messages que celle-ci reçoit d'une image à
+  // l'autre ; le rendu de la scène par PixiJS, qui suit le rappel.
+  const frameCost = { updateMs: 0, renderMs: 0, showMs: 0, receiveMs: 0 };
+  // L'image à la demande (ADR 0010) : elle ne se redessine que si sa signature change, ou si
+  // la page l'a perdue. Débogage : ?gate=off la redessine à chaque image, comme avant 2b.4.
+  const gate = new FrameGate();
+  const gated = query.get('gate') !== 'off';
+  let drawWanted = true;
+  const frames = renderOnDemand(app, () => drawWanted);
+  invalidateOnRestore(gate, { canvas: app.canvas, document, window });
+  timeRendering(
+    app.ticker,
+    (milliseconds) => {
+      frameCost.renderMs = milliseconds;
+    },
+    () => frames.drawn,
+  );
   let sheetRefresh = 0;
   // Au retour d'un onglet masqué, la première image couvre toute l'absence : elle ne
   // compte pas comme une image lente.
@@ -324,23 +482,111 @@ async function main(): Promise<void> {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') returning = true;
   });
+  /** Rang du jour que montre la date, pour ne la changer qu'au jour suivant. */
+  let shownIndex = -1;
+  // Horloge de la marche du rendu (ADR 0014) : elle n'avance qu'avec l'instant affiché, si
+  // bien que les images de la marche restent figées en pause.
+  let walkMs = 0;
+  // La mer animée (ADR 0015) : son pas suit le temps réel de l'affichage, en pause comme à
+  // toute vitesse ; sa force, le réglage des effets (seaMotion), nulle si l'on demande moins
+  // de mouvement. Débogage : ?waves=off, ?waveStep=N et ?month=N (displayOverrides).
+  const overrides = displayOverrides(query);
+  // Le réglage des effets (ADR 0020) : le cran de l'adresse (?effects=, pour les captures, qui ne
+  // se garde pas), sinon celui que l'appareil a gardé, sinon celui de l'appareil : coupés en rendu
+  // logiciel, pleins ailleurs, au doigt seul compris en attendant l'essai sur un vrai téléphone.
+  effectsLevel.value = initialEffects(overrides.effects ?? null, preferences, {
+    software: softwareRenderer(rendererName('gl' in app.renderer ? app.renderer.gl : undefined)),
+    touchOnly,
+  });
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   app.ticker.add((ticker) => {
     // La durée réelle de l'image : deltaMS est plafonné à 100 ms, et cacherait les à-coups.
+    // L'image précédente a coûté ce que mesurent son dessin et son rappel, son rendu et les
+    // messages reçus depuis ; elle a fait ses appels de dessin.
+    const calls = drawCalls.take();
     if (returning) returning = false;
-    else sampler.frame(ticker.elapsedMS);
-    map.setSeason(seasons.month(performance.now()));
+    else {
+      // Le décor et le gibier, chacun pour soi (relecture 2b.6, problème 20).
+      const decorCost = decor === undefined ? undefined : people.objectCost(decor);
+      const faunaCost = game === undefined ? undefined : people.objectCost(game);
+      sampler.frame(ticker.elapsedMS, {
+        ...people.stats,
+        ...frameCost,
+        decorObjects: decorCost?.shown,
+        decorMs: decorCost?.ms,
+        faunaLayerMs: faunaCost?.ms,
+        drawCalls: calls,
+        rendered: frames.drawn,
+      });
+    }
+    frameCost.receiveMs = 0;
+    const now = performance.now();
+    // L'instant affiché : les saisons, les individus et la date le suivent ensemble.
+    const shown = clock.advance(now);
+    if (shown > shownInstant) walkMs += ticker.elapsedMS;
+    shownInstant = shown;
+    const month = overrides.month ?? clock.month();
+    map.setSeason(month);
+    const showing = performance.now();
+    crowd.show(shown);
+    fauna.show(shown);
+    frameCost.showMs = performance.now() - showing;
+    const today: GameTime = clock.today();
+    if (dayIndex(today) !== shownIndex && time.value !== undefined) {
+      shownIndex = dayIndex(today);
+      shownDay.value = today;
+    }
     const camera = controls.update(ticker.deltaMS);
     drawnCamera = camera;
+    const waves = waveInputs(overrides, reducedMotion.matches, seaMotion.value, now);
+    map.setWaves(waves.step, waves.force);
+    // Les couleurs de la saison du cran ; la lumière d'hiver éclaire aussi le décor.
+    const effects = effectSettings(effectsLevel.value, reducedMotion.matches);
+    map.setSeasonColors(effects.seasons);
+    if (decor !== undefined) decor.light = effects.seasons === 'full';
     map.draw(camera);
-    people.draw(camera, map.viewport, map.world, performance.now());
+    const speed = time.value?.speed ?? 'normal';
+    people.draw(
+      {
+        source: crowd.shown,
+        t: shown,
+        walkMs,
+        stepMs: stepDuration(SPEED_FACTORS[speed]),
+        passable,
+        objects:
+          mapMode.value === 'natural' ? [decor, game].filter((source) => source !== undefined) : [],
+        month,
+      },
+      camera,
+      map.viewport,
+      map.world,
+    );
+    // Ce que l'image montre, une fois la carte et les individus dessinés : l'instant, la
+    // caméra, l'écran, la carte et les individus (src/app/cadence.ts).
+    const changed = gate.changed(
+      frameSignature({
+        shown,
+        camera,
+        viewport: map.viewport,
+        resolution: app.renderer.resolution,
+        map: map.signature(),
+        people: people.drawVersion,
+      }),
+    );
+    drawWanted = changed || !gated;
+    frameCost.updateMs = performance.now() - now;
   });
   setInterval(() => {
     const renderer = { name: app.renderer.name, resolution: app.renderer.resolution };
     debugInfo.value = {
-      ...sampler.sample(),
+      ...sampler.sample(performance.now()),
       memoryMb: usedMemoryMb(),
       renderer,
       chunks: map.pendingChunks,
+      decorChunks: decor?.stats.chunksBuilt,
+      decorBuildMs: decor?.stats.buildMs,
+      faunaDrawn: game?.stats.drawn,
+      portraits: portraits.stats(),
     };
     refreshInspected();
     // La fiche ouverte suit la vie de l'individu ou du groupe, chaque seconde, sauf si une
@@ -381,42 +627,101 @@ async function main(): Promise<void> {
         worldInfo.value = message.world;
         const layers = message.layers;
         worldLayers = layers;
+        // Le calendrier de la végétation (ADR 0019, § 2) : une fonction du climat, que la carte et
+        // le décor lisent dans les mêmes octets ; rien ne le change en cours de partie.
+        const foliage = worldFoliage(message.world.size, layers, {
+          foliage: data.decor.foliage,
+          seasons: data.seasons,
+        });
+        decor = decorOff
+          ? undefined
+          : new DecorSource(
+              data,
+              layers,
+              message.world.size,
+              message.world.params.seed,
+              message.calendars,
+              foliage,
+            );
+        if (decor !== undefined && shadowMethod !== undefined) decor.shadow = shadowMethod;
+        game = faunaOff ? undefined : new FaunaLayer(data, fauna, message.world.size.width);
+        passability = new Uint8Array(layers.biome.length);
         inspected.value = undefined;
         // Une autre partie : les réponses attendues portent sur l'ancienne, et sont ignorées.
         sheets.close();
         sheet.value = undefined;
         people.clear();
-        people.setFrame(message.frame);
-        occupied.reset(message.frame, message.world.size);
+        crowd.reset(message.frame, message.time, message.world.size.width);
+        fauna.reset(message.fauna, message.time, message.world.size.width);
+        sampler.receive(
+          performance.now(),
+          0,
+          positionBytes(undefined, message.frame) + faunaBytes(undefined, message.fauna),
+        );
+        occupied.reset();
         chronicleRequest++;
         chronicleLoading.value = false;
         showFacts(snapshotFacts(message.chronicle));
         const { width } = message.world.size;
-        map.setWorld(message.world, layers, (mode) => overlayTexels(mode, layers, modeData, width));
+        map.setWorld(message.world, layers, message.calendars, foliage, (mode) =>
+          overlayTexels(mode, layers, modeData, width),
+        );
+        const ground = map.ground;
+        if (ground !== undefined) people.setGround(ground);
         actions.setMapMode(mapMode.value);
         const world = map.world;
         if (world !== undefined) controls.center(world);
+        // Débogage et captures : ?at=x,y vise la case (x, y).
+        const at = (query.get('at') ?? '').split(',').map(Number);
+        if (at.length === 2 && at.every(Number.isFinite)) {
+          controls.aim(((at[0] ?? 0) + 0.5) * TILE_PX, ((at[1] ?? 0) + 0.5) * TILE_PX);
+        }
+        // Le moteur des portraits se charge au repos, le monde affiché (ADR 0024, § 3).
+        preloadWhenIdle();
         time.value = message.time;
-        seasons.update(message.time, performance.now());
+        clock.reset(message.time, performance.now());
+        shownIndex = dayIndex(message.time);
+        shownInstant = dayIndex(message.time);
+        shownDay.value = { tick: message.time.tick, day: message.time.day };
+        spawnCrowd();
         break;
       }
       case 'delta': {
         map.updateChunks(message.chunks);
-        people.setFrame(message.frame);
+        // Une case repeinte change la franchissabilité, où se posent porté et bannière.
+        if (message.chunks.length > 0) {
+          passability.fill(0);
+          people.invalidate();
+          // Les blocs repeints se reposent (ADR 0017, § 1 ; l'occupation du sol de la phase 3
+          // passera par là).
+          decor?.invalidate(message.chunks);
+        }
+        // Les étapes du lot attendent leur jour ; l'image des groupes, quand elle change, vaut
+        // à partir de l'instant du delta (ADR 0014).
+        sampler.receive(
+          performance.now(),
+          (message.legs?.slots.length ?? 0) + (message.faunaLegs?.slots.length ?? 0),
+          positionBytes(message.legs, message.frame) + faunaBytes(message.faunaLegs, message.fauna),
+        );
+        const receiving = performance.now();
+        crowd.receive(message.time, message.legs, message.frame);
+        fauna.receive(message.time, message.faunaLegs, message.fauna);
+        frameCost.receiveMs += performance.now() - receiving;
         const info = worldInfo.value;
-        if (info !== undefined) occupied.update(message.frame, message.chronicle, info.size);
+        if (info !== undefined) occupied.update(message.chronicle, info.size);
         // Pendant la lecture des pages plus anciennes, les faits nouveaux se comptent.
         showFacts(receiveFacts(facts, message.chronicle));
         time.value = message.time;
-        seasons.update(message.time, performance.now());
+        clock.receive(message.time, performance.now());
         break;
       }
       case 'time':
         time.value = message.time;
-        seasons.update(message.time, performance.now());
+        clock.receive(message.time, performance.now());
         break;
       case 'stats':
-        sampler.step(message.stats.stepMs);
+        sampler.batch(message.stats);
+        if (message.stats.monthMs !== undefined) clock.monthStep(message.stats.monthMs);
         break;
       case 'progress':
         generation.value = { stage: message.stage, step: message.step, steps: message.steps };
@@ -514,6 +819,10 @@ async function main(): Promise<void> {
         (center.y - origin.top) * resolution,
       );
     },
+    setEffects: (level: EffectLevel) => {
+      effectsLevel.value = level;
+      saveEffects(preferences, level);
+    },
     setMapMode: (mode: MapModeId) => {
       mapMode.value = mode;
       map.setMode(mode);
@@ -559,6 +868,7 @@ async function main(): Promise<void> {
     species: data.species.entries,
     genetics: data.genetics,
     appearance: data.appearance,
+    portraits: data.portraits,
   };
   render(h(App, { actions, setup, creator, content }), uiElement);
   // Échap qu'aucun panneau n'a pris, le focus sur la carte par exemple : il ferme le panneau
@@ -569,7 +879,7 @@ async function main(): Promise<void> {
 
   // La poignée de main d'abord : le worker refuse tout message qui la précède.
   simulation.send({ type: 'hello', protocol: PROTOCOL_VERSION });
-  // Débogage : ?stepCost=200 ajoute un coût factice de 200 ms à chaque pas.
+  // Débogage : ?stepCost=200 ajoute un coût factice de 200 ms à chaque pas mensuel.
   const stepCost = Number(query.get('stepCost') ?? 0);
   if (stepCost > 0) simulation.send({ type: 'debugStepCost', milliseconds: stepCost });
 }

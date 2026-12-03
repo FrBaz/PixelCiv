@@ -431,3 +431,28 @@ describe('bundleLicenses', () => {
     await expect(buildProject(project({ credits: null }))).rejects.toThrow(/crédits introuvable/);
   });
 });
+
+describe('assets tiers dans l’avis de licence (AST-02, ADR 0016)', () => {
+  it('nomme chaque asset distribué, son auteur, son lien et ce que le jeu en fait', () => {
+    const sheets = {
+      title: 'Planches',
+      author: 'Une autrice',
+      url: 'https://example.org/pack',
+      use: 'Le jeu en distribue les pixels.',
+    };
+    const layers = {
+      title: 'Calques',
+      author: 'Un auteur',
+      url: 'https://example.org/calques',
+      use: 'Le jeu en compose les calques.',
+    };
+    const notice = licenseNotice([], () => undefined, [sheets, layers]);
+    expect(notice).toContain(
+      '« Planches », de Une autrice : https://example.org/pack. Le jeu en distribue les pixels.',
+    );
+    expect(notice).toContain(
+      '« Calques », de Un auteur : https://example.org/calques. Le jeu en compose les calques.',
+    );
+    expect(licenseNotice([], () => undefined)).not.toContain('Assets');
+  });
+});

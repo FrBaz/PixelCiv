@@ -13,6 +13,8 @@
  * sa couleur ou sa forme.
  */
 import { z } from 'zod';
+import { MAX_OUTFITS, MAX_SKIN_PALETTES, OutfitSchema, Ramp3Schema, Ramp4Schema } from './humans';
+import { GREY_LEVELS } from '../visual';
 import { DataError } from './catalog';
 import { IdSchema, MessageKeySchema, ShareSchema, uniqueIds } from './schemas';
 
@@ -27,97 +29,42 @@ const ColorSchema = z.string().regex(/^#[0-9a-f]{6}$/, 'couleur #rrggbb');
 /**
  * Rôles d'un locus : la couleur des yeux, celle des cheveux, la forme du visage et celle du
  * nez. Chacun est tenu par un locus, et un seul ; un locus sans rôle se lit dans la fiche,
- * sans se dessiner.
+ * sans se dessiner. Les tons des yeux et des cheveux de chaque allèle sont dans
+ * data/appearance.json (eyes, hair) ; ce que le portrait fait du visage et du nez, dans
+ * data/portraits.json (genes).
  */
 export const LOCUS_ROLES = ['eyes', 'hair', 'face', 'nose'] as const;
 export type LocusRole = (typeof LOCUS_ROLES)[number];
 
 /**
- * Rôles d'un trait continu : le teint, qui parcourt la rampe de data/appearance.json, et la
- * taille, entre les deux bouts de `height` de l'espèce. Chacun est tenu par un trait, et un
- * seul.
+ * Rôles d'un trait continu : le teint, qui parcourt la rampe de data/appearance.json ; la
+ * taille, entre les deux bouts de `height` de l'espèce ; la rapidité, entre les deux bouts
+ * de `pace.speed` de l'espèce, qui règle l'allure de la marche (ADR 0014). Chacun est tenu
+ * par un trait, et un seul.
  */
-export const TRAIT_ROLES = ['skin', 'height'] as const;
+export const TRAIT_ROLES = ['skin', 'height', 'speed'] as const;
 export type TraitRole = (typeof TRAIT_ROLES)[number];
 
 /**
- * Bornes de la forme du visage. Le portrait d'un adulte y garde ses yeux et sa bouche dans
- * la tête, un front qui se ride avec l'âge, et tout son dessin dans le canevas
- * (src/gen/portrait.test.ts) : plus étroite, la tête perd le coin des yeux ; plus resserrée,
- * la mâchoire coupe la bouche.
+ * Rôles des traits qui se montrent autrement qu'en niveau dans la fiche : le teint au
+ * portrait, la taille en centimètres. La rapidité, elle, se lit en niveau, comme les traits
+ * sans rôle.
  */
-export const FACE_BOUNDS = {
-  width: [10, 16],
-  height: [10, 20],
-  jaw: [0, 0.6],
-} as const;
+export const DRAWN_TRAIT_ROLES: readonly TraitRole[] = ['skin', 'height'];
 
 /**
- * Forme du visage d'un allèle du rôle « face », en pixels du portrait de 64 × 64 :
- * demi-largeur et demi-hauteur de la tête adulte ; exposant du contour, 2 pour une ellipse,
- * 4 pour un visage carré ; rétrécissement de la mâchoire vers le menton.
+ * Allèle d'un locus discret : le plus dominant des deux s'exprime. Il ne porte aucun paramètre de
+ * dessin : les tons des yeux et des cheveux sont dans data/appearance.json, et ce que montrent le
+ * visage et le nez, dans data/portraits.json (ADR 0016, ADR 0024).
  */
-const FaceShapeSchema = z
-  .object({
-    width: z.number().int().min(FACE_BOUNDS.width[0]).max(FACE_BOUNDS.width[1]),
-    height: z.number().int().min(FACE_BOUNDS.height[0]).max(FACE_BOUNDS.height[1]),
-    power: z.union([z.literal(2), z.literal(4)]),
-    jaw: z.number().min(FACE_BOUNDS.jaw[0]).max(FACE_BOUNDS.jaw[1]),
-  })
-  .strict();
-
-export type FaceShape = z.infer<typeof FaceShapeSchema>;
-
-/**
- * Bornes de la forme du nez : son arête monte au plus jusqu'aux yeux de l'adulte, à 4
- * pixels du bout du nez, et ses narines restent dans le visage le plus étroit.
- */
-export const NOSE_BOUNDS = {
-  length: [1, 4],
-  wing: [1, 4],
-} as const;
-
-/**
- * Forme du nez d'un allèle du rôle « nose », en pixels du portrait : longueur de l'arête
- * au-dessus du bout du nez ; bosse au milieu de l'arête ; demi-largeur des narines ; base
- * pleine, d'une narine à l'autre.
- */
-const NoseShapeSchema = z
-  .object({
-    length: z.number().int().min(NOSE_BOUNDS.length[0]).max(NOSE_BOUNDS.length[1]),
-    hump: z.boolean(),
-    wing: z.number().int().min(NOSE_BOUNDS.wing[0]).max(NOSE_BOUNDS.wing[1]),
-    base: z.boolean(),
-  })
-  .strict();
-
-export type NoseShape = z.infer<typeof NoseShapeSchema>;
-
-/** Allèle d'un locus discret : le plus dominant des deux s'exprime. */
 const AlleleSchema = z
   .object({
     id: IdSchema,
     name: MessageKeySchema,
     /** Rang de dominance : à rang égal, l'allèle qui vient d'abord dans la liste l'emporte. */
     dominance: z.number().int().min(0),
-    /** Couleur, pour les rôles « eyes » et « hair ». */
-    color: ColorSchema.optional(),
-    /** Forme du visage, pour le rôle « face ». */
-    face: FaceShapeSchema.optional(),
-    /** Forme du nez, pour le rôle « nose ». */
-    nose: NoseShapeSchema.optional(),
   })
   .strict();
-
-/** Ce que chaque rôle demande à chacun de ses allèles. */
-const ROLE_PARAMETER = {
-  eyes: 'color',
-  hair: 'color',
-  face: 'face',
-  nose: 'nose',
-} as const satisfies Record<LocusRole, 'color' | 'face' | 'nose'>;
-
-const ALLELE_PARAMETERS = ['color', 'face', 'nose'] as const;
 
 const LocusSchema = z
   .object({
@@ -126,29 +73,7 @@ const LocusSchema = z
     role: z.enum(LOCUS_ROLES).optional(),
     alleles: uniqueIds(AlleleSchema).min(2).max(MAX_ALLELES),
   })
-  .strict()
-  .superRefine((locus, context) => {
-    // Chaque allèle porte ce que demande le rôle de son locus, et rien d'autre : un locus
-    // sans rôle ne se dessine pas, ses allèles n'ont ni couleur ni forme.
-    const { role } = locus;
-    const wanted = role === undefined ? undefined : ROLE_PARAMETER[role];
-    locus.alleles.forEach((allele, index) => {
-      for (const parameter of ALLELE_PARAMETERS) {
-        const present = allele[parameter] !== undefined;
-        if (present === (parameter === wanted)) continue;
-        context.addIssue({
-          code: 'custom',
-          message:
-            role === undefined
-              ? 'sans emploi pour un locus sans rôle'
-              : present
-                ? `sans emploi pour le rôle ${role}`
-                : `demandé par le rôle ${role}`,
-          path: ['alleles', index, parameter],
-        });
-      }
-    });
-  });
+  .strict();
 
 /** Trait continu, de 0 à 1, stocké sur 8 bits. */
 const TraitSchema = z
@@ -254,6 +179,7 @@ export function geneRoles(genetics: {
     traits: {
       skin: holder(genetics.traits, 'skin'),
       height: holder(genetics.traits, 'height'),
+      speed: holder(genetics.traits, 'speed'),
     },
   };
   rolesOf.set(genetics, roles);
@@ -274,6 +200,13 @@ const AdaptationSchema = z
   })
   .strict();
 
+/**
+ * Caractère acquis (IND-07, ADR 0014), hors du génome : chacun reçoit le sien à la
+ * naissance ou à l'apparition, tiré de la répartition des sous-espèces de son ascendance.
+ * La grégarité règle, chez les nomades, le jour du départ, la place au camp et l'allure.
+ */
+const TemperamentSchema = z.object({ gregariousness: DistributionSchema }).strict();
+
 const SubspeciesSchema = z
   .object({
     id: IdSchema,
@@ -288,8 +221,63 @@ const SubspeciesSchema = z
         traits: z.record(IdSchema, DistributionSchema),
       })
       .strict(),
+    temperament: TemperamentSchema,
   })
   .strict();
+
+/** Courbe par morceaux : des points (âge en années, valeur), d'âges strictement croissants. */
+const CurveSchema = (value: z.ZodNumber) =>
+  z
+    .array(z.tuple([z.number().min(0), value]))
+    .min(1)
+    .max(32)
+    .refine(
+      (points) =>
+        points.every((point, index) => index === 0 || point[0] > (points[index - 1]?.[0] ?? 0)),
+      {
+        message: 'des âges strictement croissants',
+      },
+    );
+
+/**
+ * Taille d'un individu à l'écran (ADR 0014), en cases : `stature` est la hauteur debout de
+ * l'adulte de taille moyenne de l'espèce ; `growth` donne, selon l'âge, la part de sa
+ * stature adulte qu'atteint un individu, de façon linéaire entre deux points, jusqu'à 1 ;
+ * `carry` est l'écart de côté, en cases, d'un nourrisson porté contre sa mère.
+ */
+const DisplaySchema = z
+  .object({
+    stature: z.number().positive(),
+    growth: CurveSchema(z.number().gt(0).max(1)).refine((points) => points.at(-1)?.[1] === 1, {
+      message: 'la croissance finit à 1, la stature adulte',
+    }),
+    carry: z.number().min(0).max(0.5),
+  })
+  .strict();
+
+/**
+ * Allure de la marche (ADR 0014) : chacun parcourt chaque jour nomads.walk / 30 cases de
+ * plaine, fois son endurance, fois sa rapidité (le trait du rôle « speed », de `speed[0]` à
+ * `speed[1]`), fois le facteur de son âge (`age`, linéaire entre deux points, constant
+ * au-delà des bouts), fois `carrying` s'il porte un nourrisson et `pregnant` si elle est
+ * enceinte.
+ */
+const PaceSchema = z
+  .object({
+    speed: z
+      .tuple([z.number().positive(), z.number().positive()])
+      .refine(([low, high]) => low <= high, { message: 'speed[0] ≤ speed[1]' }),
+    age: CurveSchema(z.number().gt(0).max(2)),
+    carrying: z.number().gt(0).max(1),
+    pregnant: z.number().gt(0).max(1),
+  })
+  .strict();
+
+/**
+ * Stature la plus grande que l'image des groupes puisse dire : elle part en 1/128 de case,
+ * sur un octet (ADR 0014).
+ */
+export const MAX_STATURE = 255 / 128;
 
 /**
  * Mortalité de Siler, par an, à l'âge x en années : infant.level × e^(−infant.decay × x)
@@ -415,9 +403,22 @@ export const SpeciesSchema = z
     pairing: ShareSchema,
     /** Taille adulte, en centimètres, aux deux bouts du trait « taille ». */
     height: z.tuple([z.number().positive(), z.number().positive()]),
+    display: DisplaySchema,
+    pace: PaceSchema,
+    /**
+     * Part du caractère de la mère que reçoit l'enfant (ADR 0014) : sa grégarité vaut
+     * upbringing × celle de sa mère + (1 − upbringing) × un tirage de son ascendance.
+     */
+    upbringing: ShareSchema,
     subspecies: uniqueIds(SubspeciesSchema).min(1).max(MAX_SUBSPECIES),
   })
   .strict()
+  .refine(
+    ({ display, height }) =>
+      (display.stature * 2 * Math.max(height[0], height[1])) / (height[0] + height[1]) <=
+      MAX_STATURE,
+    { message: 'la stature du plus grand adulte tient sur un octet, en 1/128 de case' },
+  )
   .refine((species) => species.maturity < species.longevity, {
     message: "l'âge adulte précède la longévité",
   })
@@ -557,28 +558,259 @@ export const NomadsSchema = z
      * d'un fleuve, ne porte que la pêche de son biome.
      */
     river: z.tuple([z.number().min(0), z.number().min(0), z.number().min(0), z.number().min(0)]),
+    /**
+     * Le camp et le mouvement de chacun (ADR 0014), en cases et en jours :
+     * - `cohesion` : la cohésion d'un groupe nomade, qui porte la grégarité effective à
+     *   g' = 1 − (1 − g) × (1 − cohesion) ;
+     * - `gap` : l'écart, au repos, que chacun garde avec les autres ;
+     * - les places au camp, tirées dans un disque autour d'une ancre : le guide dans le
+     *   rayon `guide` autour du centre du camp ; le chef d'un foyer autour du guide, dans le
+     *   rayon (band[0] + band[1] × (1 − g')) × max(1, spread × √n), n membres ; les autres
+     *   autour de leur conjoint, de leur mère ou, mineurs, de leur père, dans le rayon
+     *   kin[0] + kin[1] × (1 − g') ;
+     * - `lag` : le jour du départ vaut ⌊lag × (1 − g') × u⌋, u tiré au sort ;
+     * - `hurry` : qui marche encore au pas mensuel presse le pas d'autant ;
+     * - `wean` : le nourrisson sevré se pose à cette distance de sa mère ;
+     * - `wait` : un guide ne lève pas le camp tant qu'un membre venu d'un autre groupe se
+     *   tient à plus de `wait` cases du camp ;
+     * - `field` : le demi-côté, en cases, du champ de distances d'un camp (les détours).
+     */
+    camp: z
+      .object({
+        cohesion: ShareSchema,
+        gap: z.number().gt(0).lt(1),
+        guide: z.number().min(0).max(1),
+        kin: z
+          .tuple([z.number().min(0), z.number().min(0)])
+          .refine(([inner, outer]) => inner + outer <= 4, { message: 'kin[0] + kin[1] ≤ 4' }),
+        band: z
+          .tuple([z.number().min(0), z.number().min(0)])
+          .refine(([inner, outer]) => inner + outer <= 8, { message: 'band[0] + band[1] ≤ 8' }),
+        spread: z.number().min(0).max(1),
+        lag: z.number().int().min(0).max(29),
+        hurry: z.number().min(1).max(2),
+        wean: z.number().gt(0).max(1),
+        wait: z.number().min(0).max(30),
+        field: z.number().int().min(8).max(128),
+      })
+      .strict(),
+    /**
+     * Les marcheurs (ADR 0014) : tous les `every` jours, le second d'une paire de marcheurs
+     * d'un même groupe à moins de `gap` case l'un de l'autre, qui le seraient encore le
+     * lendemain, s'écarte de côté, de `aside` case au plus.
+     */
+    walkers: z
+      .object({
+        gap: z.number().gt(0).lt(1),
+        aside: z.number().gt(0).max(0.5),
+        every: z.number().int().min(1).max(30),
+      })
+      .strict(),
   })
-  .strict();
+  .strict()
+  .refine(({ camp, walkers }) => walkers.gap < camp.gap, {
+    message: "l'écart des marcheurs est plus petit que celui du repos",
+  });
 
 export type Nomads = z.infer<typeof NomadsSchema>;
 
+/** Crans du grisonnement après le premier (aucun gris) : un par cran (core/visual.ts). */
+const GREYING_STEPS = GREY_LEVELS - 1;
+
+/** Rangs d'une rampe de quatre tons : lumière, base, ombre, ombre profonde. */
+const RankSchema = z.number().int().min(0).max(3);
+/** Un ton d'une rampe de gris (Ramp3Schema) : lumière, base, ombre. */
+const GreyToneSchema = z.number().int().min(0).max(2);
+
 /**
- * Couleurs des portraits et des mini-sprites (REN-07, REN-04, REN-09) : rampe des teints,
- * du plus clair au plus foncé, que parcourt le trait du rôle « skin » ; cheveux gris ;
- * contour ; fond des portraits, qui doit se détacher du contour et des cheveux les plus
- * sombres ; blanc des yeux, bouche ; habits des cultures embryonnaires, un par culture, à
- * tour de rôle.
+ * Couleurs des individus (REN-04, REN-07, REN-09 ; ADR 0016, ADR 0024) : le contour des humains
+ * et des icônes de la carte ; le fond des portraits, qui doit se détacher des contours et des
+ * cheveux les plus sombres ; puis celles des humains des planches, que le portrait reprend : les
+ * palettes de peau, de la plus claire à la plus foncée, chacune jusqu'au code de teint `upTo` ;
+ * les tons des cheveux, par allèle du locus du rôle « hair », et des cheveux gris ; le
+ * grisonnement, cran par cran ; les yeux du portrait, par allèle du rôle « eyes » ; les tissus,
+ * avec leur tissu de rechange sur une peau dont ils ne se détachent pas ; les tenues ; et celle
+ * de chaque culture embryonnaire, à tour de rôle. Toutes ces rampes sont des palettes de
+ * l'auteur (sprites/sprite_converter.ipynb, et Portrait64), que vérifie
+ * tools/author-palettes.test.ts ; la carte n'en calcule aucune couleur, le portrait en tire les
+ * siennes par les recettes de Portrait64 (ADR 0023).
  */
 export const AppearanceSchema = z
   .object({
-    skin: z.array(ColorSchema).min(2),
-    grey: ColorSchema,
     outline: ColorSchema,
     backdrop: ColorSchema,
-    white: ColorSchema,
-    mouth: ColorSchema,
-    clothing: z.array(ColorSchema).min(1),
+    skinPalettes: uniqueIds(
+      z
+        .object({
+          id: IdSchema,
+          tones: Ramp4Schema,
+          /** Dernier code de teint (0 à 15, core/visual.ts) que prend cette palette. */
+          upTo: z.number().int().min(0).max(15),
+        })
+        .strict(),
+    )
+      .min(1)
+      .max(MAX_SKIN_PALETTES)
+      .refine((p) => p.every((e, i) => i === 0 || e.upTo > (p[i - 1]?.upTo ?? -1)), {
+        message: 'des teints croissants',
+      })
+      .refine((p) => p.at(-1)?.upTo === 15, { message: 'la dernière palette va au teint 15' }),
+    /** Trois tons par allèle : lumière, base, ombre ; l'ombre profonde prend le dernier. */
+    hair: z.record(IdSchema, Ramp3Schema),
+    greyRamps: z.record(IdSchema, Ramp3Schema),
+    /**
+     * Grisonnement, un cran après l'autre : les rangs des cheveux que prend une rampe de gris ;
+     * les autres gardent la couleur de l'allèle.
+     */
+    greying: z
+      .array(
+        z
+          .object({
+            ramp: IdSchema,
+            ranks: z.array(RankSchema).min(1).max(4),
+            /**
+             * Le grisonnement du portrait (tâche 2b.9, perfectionnement : défaut 17 du premier
+             * tour, défaut 8 du second), s'il diffère de celui de la carte : pour chaque allèle,
+             * le ton de la rampe de gris (0 à 2) que prend chacun des rangs grisés. Sur mille
+             * pixels de cheveux, la lumière et la base grises contre l'ombre de l'allèle font des
+             * mèches zébrées de noir, et la lumière seule, du gris le plus clair, des mèches
+             * blanches, qu'un sprite de quelques pixels ne montre pas.
+             */
+            portrait: z
+              .record(IdSchema, z.record(z.string().regex(/^[0-3]$/u), GreyToneSchema))
+              .optional(),
+            /**
+             * La rampe de gris d'où le portrait tire ces tons, par allèle, si ce n'est pas celle
+             * du cran (perfectionnement, défaut 6 du troisième tour) : au premier cran, le gris
+             * de l'auteur, un gris beige de teinte 91°, posé seul en lumière sur une base brune
+             * ou noire, se lisait kaki ; le noir et le brun prennent le gris cendré du lin.
+             */
+            portraitRamps: z.record(IdSchema, IdSchema).optional(),
+          })
+          .strict(),
+      )
+      .length(GREYING_STEPS),
+    /**
+     * Yeux du portrait (ADR 0024, § 2), par allèle du locus du rôle « eyes » : l'iris et son
+     * ombre, les palettes EYES de Portrait64, comme les cheveux ont leur rampe ici.
+     */
+    eyes: z.record(IdSchema, z.tuple([ColorSchema, ColorSchema])),
+    fabrics: uniqueIds(
+      z
+        .object({
+          id: IdSchema,
+          tones: Ramp4Schema,
+          /**
+           * Tissu de rechange, par palette de peau : celui que prend une pièce de ce tissu sur
+           * une peau dont il ne se détache pas (tools/author-palettes.test.ts, contraste).
+           */
+          onSkin: z.record(IdSchema, IdSchema).optional(),
+          /**
+           * Tissu de rechange des cheveux gris (tâche 2b.9, défaut 18 du perfectionnement) : à
+           * partir du cran de gris `from`, celui que prend ce tissu, dont des cheveux gris ou
+           * blancs ne se détacheraient pas ; son rechange par peau s'applique ensuite.
+           */
+          onGrey: z
+            .object({ from: z.number().int().min(1).max(GREYING_STEPS), fabric: IdSchema })
+            .strict()
+            .optional(),
+          /**
+           * Tissu de rechange des cheveux (tâche 2b.9, défaut 4 du tour 4 du perfectionnement), par
+           * allèle des cheveux : celui que prend ce tissu, dont ces cheveux ne se détacheraient pas
+           * (le brun sur le cuir) ; le rechange par peau de ce tissu, puis celui des cheveux gris,
+           * s'appliquent ensuite.
+           */
+          onHair: z.record(IdSchema, IdSchema).optional(),
+        })
+        .strict(),
+    ).min(1),
+    outfits: uniqueIds(OutfitSchema).min(1).max(MAX_OUTFITS),
+    cultureOutfits: z.array(IdSchema).min(1),
   })
-  .strict();
+  .strict()
+  .superRefine((a, context) => {
+    const issue = (message: string, path: (string | number)[]) => {
+      context.addIssue({ code: 'custom', message, path });
+    };
+    const outfits = new Set(a.outfits.map((outfit) => outfit.id));
+    a.cultureOutfits.forEach((id, index) => {
+      if (!outfits.has(id)) issue(`tenue inconnue : ${id}`, ['cultureOutfits', index]);
+    });
+    a.greying.forEach((step, index) => {
+      if (!Object.hasOwn(a.greyRamps, step.ramp)) {
+        issue(`rampe de gris inconnue : ${step.ramp}`, ['greying', index, 'ramp']);
+      }
+      if (new Set(step.ranks).size !== step.ranks.length) {
+        issue('des rangs distincts', ['greying', index, 'ranks']);
+      }
+      // Le portrait grisonne chaque allèle à sa façon, ou aucun : un allèle oublié prendrait sans
+      // bruit le grisonnement de la carte.
+      if (step.portrait !== undefined) {
+        for (const allele of Object.keys(step.portrait)) {
+          if (!Object.hasOwn(a.hair, allele)) {
+            issue(`allèle inconnu : ${allele}`, ['greying', index, 'portrait', allele]);
+          }
+        }
+        for (const allele of Object.keys(a.hair)) {
+          if (!Object.hasOwn(step.portrait, allele)) {
+            issue(`allèle sans grisonnement : ${allele}`, ['greying', index, 'portrait']);
+          }
+        }
+      }
+      // La rampe propre du portrait : un allèle connu, une rampe de gris connue.
+      for (const [allele, ramp] of Object.entries(step.portraitRamps ?? {})) {
+        const path = ['greying', index, 'portraitRamps', allele];
+        if (!Object.hasOwn(a.hair, allele)) issue(`allèle inconnu : ${allele}`, path);
+        if (!Object.hasOwn(a.greyRamps, ramp)) issue(`rampe de gris inconnue : ${ramp}`, path);
+      }
+    });
+    const fabrics = new Map(a.fabrics.map((fabric) => [fabric.id, fabric]));
+    const skins = new Set(a.skinPalettes.map((palette) => palette.id));
+    a.fabrics.forEach((fabric, index) => {
+      for (const [skin, spare] of Object.entries(fabric.onSkin ?? {})) {
+        const path = ['fabrics', index, 'onSkin', skin];
+        if (!skins.has(skin)) issue(`palette de peau inconnue : ${skin}`, path);
+        const replacement = fabrics.get(spare);
+        if (replacement === undefined) issue(`tissu inconnu : ${spare}`, path);
+        else if (replacement.onSkin !== undefined && Object.hasOwn(replacement.onSkin, skin)) {
+          issue(`${spare} se remplace lui-même sur ${skin}`, path);
+        }
+      }
+      if (fabric.onGrey !== undefined) {
+        const path = ['fabrics', index, 'onGrey', 'fabric'];
+        const replacement = fabrics.get(fabric.onGrey.fabric);
+        if (replacement === undefined) issue(`tissu inconnu : ${fabric.onGrey.fabric}`, path);
+        else if (replacement.id === fabric.id || replacement.onGrey !== undefined) {
+          issue(
+            `${fabric.onGrey.fabric} ne peut pas remplacer ${fabric.id} aux cheveux gris`,
+            path,
+          );
+        }
+      }
+      // Le rechange des cheveux (tour 4) : un allèle connu, un tissu connu, qui ne se remplace
+      // pas lui-même pour ces cheveux.
+      for (const [allele, spare] of Object.entries(fabric.onHair ?? {})) {
+        const path = ['fabrics', index, 'onHair', allele];
+        if (!Object.hasOwn(a.hair, allele)) issue(`allèle inconnu : ${allele}`, path);
+        const replacement = fabrics.get(spare);
+        if (replacement === undefined) issue(`tissu inconnu : ${spare}`, path);
+        else if (
+          replacement.id === fabric.id ||
+          (replacement.onHair !== undefined && Object.hasOwn(replacement.onHair, allele))
+        ) {
+          issue(`${spare} se remplace lui-même pour les cheveux ${allele}`, path);
+        }
+      }
+    });
+    a.outfits.forEach((outfit, index) => {
+      for (const body of ['female', 'male', 'child', 'baby'] as const) {
+        outfit[body].forEach((piece, at) => {
+          if (!fabrics.has(piece.fabric)) {
+            issue(`tissu inconnu : ${piece.fabric}`, ['outfits', index, body, at, 'fabric']);
+          }
+        });
+      }
+    });
+  });
 
 export type Appearance = z.infer<typeof AppearanceSchema>;

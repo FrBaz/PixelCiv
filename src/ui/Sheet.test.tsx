@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadGameData } from '../core/data';
+import { DRAWN_TRAIT_ROLES } from '../core/data/people';
 import { ageClass } from '../core/life';
 import type { GroupView, PersonSummary, PersonView } from '../core/protocol';
 import { t, tKey } from '../i18n';
@@ -14,6 +15,7 @@ const content: SheetContent = {
   species: data.species.entries,
   genetics: data.genetics,
   appearance: data.appearance,
+  portraits: data.portraits,
 };
 const human = data.species.entries[0] ?? missing();
 
@@ -46,11 +48,13 @@ function person(overrides: Partial<PersonView> = {}): PersonView {
     loci: [],
     traits: [],
     height: 172,
+    gregariousness: 0.5,
     grey: 0,
     nutrition: 1,
     pregnant: false,
     children: [],
     siblings: [],
+    leads: false,
     ...overrides,
   };
 }
@@ -259,12 +263,85 @@ describe('fiches (IHM-02)', () => {
       [Portrait],
     );
     const labels = findAll(tree, (element) => element.type === 'dt').map(textOf);
-    // Les traits sans rôle, chacun son niveau ; le teint nulle part ; la taille une seule
-    // fois, en centimètres.
-    const plain = genetics.traits.filter((entry) => entry.role === undefined);
+    // Les traits sans rôle d'affichage, chacun son niveau, rapidité comprise ; le teint
+    // nulle part ; la taille une seule fois, en centimètres ; la grégarité, trait de
+    // caractère hors du génome, à part.
+    const plain = genetics.traits.filter(
+      (entry) => entry.role === undefined || !DRAWN_TRAIT_ROLES.includes(entry.role),
+    );
     expect(plain.length).toBeGreaterThan(0);
+    expect(plain.some((entry) => entry.role === 'speed')).toBe(true);
     for (const entry of plain) expect(labels).toContain(tKey(entry.name));
     expect(labels).not.toContain(tKey('trait.skin'));
     expect(labels.filter((label) => label === t('person.height'))).toHaveLength(1);
+    expect(labels).toContain(t('person.gregariousness'));
+  });
+
+  it('disent ce que fait un vivant, porté au genre de chacun, et mènent à son groupe (ADR 0014)', () => {
+    // La valeur de la ligne d'intitulé `label`.
+    const value = (tree: unknown, label: string) => {
+      const row = findAll(tree, (element) => element.props.class === 'debug-row').find(
+        (element) => textOf(findAll(element, (inner) => inner.type === 'dt')[0]) === label,
+      );
+      return textOf(findAll(row, (element) => element.type === 'dd')[0]);
+    };
+    const summary = { id: 3, name: 'Waskus', x: 12, y: 30, size: 20 };
+    sheet.value = { kind: 'person', view: person({ intention: 'walk', group: summary }) };
+    const actions = fakeActions();
+    const walking = shown(actions);
+    expect(value(walking, t('person.intention'))).toBe('en marche');
+    sheet.value = { kind: 'person', view: person({ intention: 'carried', sex: 0 }) };
+    expect(value(shown(), t('person.intention'))).toBe('portée par sa mère');
+    sheet.value = { kind: 'person', view: person({ intention: 'carried', sex: 1 }) };
+    expect(value(shown(), t('person.intention'))).toBe('porté par sa mère');
+    // Un mort n'a plus d'intention.
+    sheet.value = { kind: 'person', view: person({ alive: false, death: 12 }) };
+    const labels = findAll(shown(), (element) => element.type === 'dt').map(textOf);
+    expect(labels).not.toContain(t('person.intention'));
+    expect(labels).not.toContain(t('person.activity'));
+    // Le lien vers le groupe ouvre sa fiche.
+    sheet.value = { kind: 'person', view: person({ intention: 'rest', group: summary }) };
+    const tree = shown(actions);
+    const link = findAll(
+      tree,
+      (element) => element.type === 'button' && textOf(element).includes('Waskus'),
+    ).at(0);
+    const onClick = link?.props.onClick;
+    if (typeof onClick !== 'function') throw new Error('pas de lien vers le groupe');
+    (onClick as () => void)();
+    expect(actions.inspectGroup).toHaveBeenCalledWith(3);
+  });
+
+  it('disent l’activité de chacun par son nom traduit, celle de sa mère pour un porté (ADR 0021, § 6)', () => {
+    const value = (label: string) => {
+      const row = findAll(shown(), (element) => element.props.class === 'debug-row').find(
+        (element) => textOf(findAll(element, (inner) => inner.type === 'dt')[0]) === label,
+      );
+      return row === undefined
+        ? undefined
+        : textOf(findAll(row, (element) => element.type === 'dd')[0]);
+    };
+    // Chaque activité des données, par la clé de son nom, traduite.
+    const names = data.activities.activities.map((activity) => activity.name);
+    expect(names.length).toBeGreaterThanOrEqual(7);
+    for (const name of names) {
+      sheet.value = { kind: 'person', view: person({ intention: 'rest', activity: name }) };
+      expect(value(t('person.activity'))).toBe(tKey(name));
+      expect(tKey(name)).not.toBe(name);
+    }
+    sheet.value = {
+      kind: 'person',
+      view: person({ intention: 'walk', activity: 'activity.gather' }),
+    };
+    expect(value(t('person.activity'))).toBe('cueille');
+    // Le porté n'a pas d'activité à lui : sa fiche dit celle de sa mère.
+    sheet.value = {
+      kind: 'person',
+      view: person({ intention: 'carried', sex: 0, stage: 'baby', activity: 'activity.fish' }),
+    };
+    expect(value(t('person.activity'))).toBe('avec sa mère, qui pêche');
+    // Sans activité (un mort, un contenu sans activités) : pas de ligne.
+    sheet.value = { kind: 'person', view: person({ intention: 'rest' }) };
+    expect(value(t('person.activity'))).toBeUndefined();
   });
 });

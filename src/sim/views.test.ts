@@ -1,14 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import type { Species } from '../core/data';
-import { CHRONICLE_PAGE, GROUP_STRIDE } from '../core/protocol';
+import {
+  ACT_NONE,
+  ACT_RANK,
+  ACT_STRIKE,
+  CHRONICLE_PAGE,
+  GROUP_STRIDE,
+  INTENTIONS,
+  NO_CARRIER,
+} from '../core/protocol';
+import { FIXED } from '../core/position';
+import { dayIndex } from '../core/time';
 import { AGE_CLASSES, decodeVisual } from '../core/visual';
+import { actByte } from './activities';
 import { groupMembers } from './groups';
 import { GENERATOR_VERSION } from '../worldgen/generate';
-import { FEMALE, GENOME_WORDS, NONE } from './population';
+import { centralMember } from './movement';
+import { CARRIED, FEMALE, GENOME_WORDS, NONE } from './population';
 import { restoreState, saveState } from './save';
 import { spawnGroup } from './spawn';
 import type { SimState } from './state';
-import { step, type SimContent } from './step';
+import { advanceDay, step } from './day';
+import type { SimContent } from './step';
 import { firstCellOf, scatteredGroups, testData, testHuman, testState, withHuman } from './testing';
 import {
   chroniclePage,
@@ -96,7 +109,11 @@ describe('fiches (tâche 2.10 ; IHM-02)', () => {
     const state = testState();
     const group = spawned(state, 12);
     const view = groupView(state, testData, group.id);
-    expect(view).toMatchObject({ id: group.id, x: group.x, y: group.y, size: 12 });
+    // Sa case : celle de son membre le plus proche du barycentre de ses membres (ADR 0014).
+    const cell = centralMember(state, groupMembers(state.people).get(group.id) ?? []);
+    const { width } = state.size;
+    expect(view).toMatchObject({ id: group.id, x: cell % width, y: Math.floor(cell / width) });
+    expect(view?.size).toBe(12);
     expect(view?.members).toHaveLength(12);
     expect(view?.members.map((member) => member.id)).toContain(group.leader);
     expect(view?.name).toBe(groupName(state, group.leader));
@@ -104,6 +121,19 @@ describe('fiches (tâche 2.10 ; IHM-02)', () => {
     expect(view?.parent).toBeUndefined();
     expect(view?.reserve).toBeGreaterThanOrEqual(0);
     expect(groupView(state, testData, 999)).toBeUndefined();
+  });
+
+  it('dit de son seul meneur qu’il mène le groupe, et plus de lui une fois mort (protocole 10)', () => {
+    const state = testState();
+    const group = spawned(state, 12);
+    const members = groupMembers(state.people).get(group.id) ?? [];
+    const ids = members.map((slot) => state.people.get('id', slot));
+    const leading = ids.filter((id) => personView(state, testData, id)?.leads === true);
+    expect(leading).toEqual([group.leader]);
+    // Mort, il ne mène plus rien, même avant que le groupe se donne un autre meneur.
+    state.tick = 24;
+    state.people.remove(state.people.slotOf(group.leader) ?? -1, state.tick, 'accident');
+    expect(personView(state, testData, group.leader)?.leads).toBe(false);
   });
 
   it("répond à une demande de fiche, et ne donne rien pour une cible qui n'existe pas", () => {
@@ -260,6 +290,10 @@ describe('image des groupes pour la carte (tâche 2.9 ; REN-04)', () => {
       givenName: 1,
       familyName: 0,
       familyLanguage: 1,
+      gregariousness: 128,
+      x: 0,
+      y: 0,
+      move: 0,
     });
     expect(reused).toBe(slot);
     expect(state.people.get('id', reused)).not.toBe(dead);
@@ -425,5 +459,108 @@ describe("âges de la vie, tirés de l'espèce (D-6, A-10, U-12)", () => {
     const restored = restoreState(saveState(state, GENERATOR_VERSION, testData), reversed);
     expect([...groupsFrame(restored, reversed).sprites]).toEqual([...before.sprites]);
     expect(heights(reversed, restored)).toEqual(heights(testData, state));
+  });
+});
+
+describe('individus hors de la grille (ADR 0014)', () => {
+  it("envoie avec l'image la position de chacun, qui le porte, sa stature et les étapes en cours", () => {
+    const state = testState();
+    step(state, scatteredGroups(state, 30, 30), testData);
+    for (let day = 0; day < 3; day++) advanceDay(state, [], testData);
+    const frame = groupsFrame(state, testData);
+    const members = groupMembers(state.people);
+    const total = [...members.values()].reduce((sum, list) => sum + list.length, 0);
+    for (const array of [frame.slots, frame.ids, frame.sprites, frame.statures, frame.carriers]) {
+      expect(array.length).toBe(total);
+    }
+    expect(frame.positions.length).toBe(2 * total);
+    const { x, y, id, mother, move } = state.people.columns;
+    let carried = 0;
+    frame.slots.forEach((slot, member) => {
+      expect(frame.ids[member]).toBe(id[slot]);
+      expect(frame.positions[2 * member]).toBe(x[slot]);
+      expect(frame.positions[2 * member + 1]).toBe(y[slot]);
+      const carrier = frame.carriers[member] ?? NO_CARRIER;
+      if ((move[slot] ?? 0) % 8 === CARRIED) {
+        carried++;
+        expect(id[carrier]).toBe(mother[slot]);
+      } else {
+        expect(carrier).toBe(NO_CARRIER);
+      }
+    });
+    expect(carried).toBeGreaterThan(0);
+    // L'adulte de taille moyenne fait 0,75 case : 96 en 1/128 de case, à la taille près.
+    const adults = frame.slots.filter(
+      (slot) => state.tick - (state.people.columns.birth[slot] ?? 0) > 240,
+    );
+    const statures = Array.from(adults, (slot) => frame.statures[frame.slots.indexOf(slot)] ?? 0);
+    expect(Math.min(...statures)).toBeGreaterThan(80);
+    expect(Math.max(...statures)).toBeLessThan(112);
+    // Les étapes en cours, parties de l'instant de l'image, une par marcheur en route.
+    const { legs } = frame;
+    expect(legs.slots.length).toBeGreaterThan(30);
+    legs.slots.forEach((slot, index) => {
+      expect(legs.days[index]).toBe(dayIndex(state));
+      expect(legs.start[2 * index]).toBe(x[slot]);
+      expect(legs.step[2 * index]).toBe(state.people.columns.stepX[slot]);
+      expect(legs.count[index]).toBe(state.people.columns.stepDays[slot]);
+    });
+    // Rangées par emplacements : l'image ne dépend pas de l'ordre des marcheurs.
+    expect([...legs.slots]).toEqual([...legs.slots].sort((a, b) => a - b));
+  });
+
+  it('donne l’octet d’activité de chaque membre et de chaque marcheur, et l’activité à la fiche (protocole 9)', () => {
+    const state = testState();
+    step(state, scatteredGroups(state, 30, 30), testData);
+    for (let day = 0; day < 12; day++) advanceDay(state, [], testData);
+    const frame = groupsFrame(state, testData);
+    expect(frame.activities.length).toBe(frame.slots.length);
+    expect(frame.legs.acts.length).toBe(frame.legs.slots.length);
+    frame.slots.forEach((slot, member) => {
+      expect(frame.activities[member]).toBe(actByte(state, testData, slot));
+    });
+    frame.legs.slots.forEach((slot, index) => {
+      expect(frame.legs.acts[index]).toBe(actByte(state, testData, slot));
+    });
+    // Ni coup dans l'image ; des activités variées ; aucune pour les portés.
+    const ranks = new Set([...frame.activities].map((act) => act & ACT_RANK));
+    expect([...frame.activities].every((act) => (act & ACT_STRIKE) === 0)).toBe(true);
+    expect(ranks.size).toBeGreaterThan(3);
+    // La fiche nomme l'activité ; celle d'un porté est celle de qui le porte (ADR 0021, § 6).
+    const names = testData.activities.activities.map((activity) => activity.name);
+    const { move, activity, id } = state.people.columns;
+    let carried = 0;
+    frame.slots.forEach((slot, member) => {
+      const view = personView(state, testData, id[slot] ?? 0);
+      const carrier = frame.carriers[member] ?? NO_CARRIER;
+      if ((move[slot] ?? 0) % 8 === CARRIED) {
+        carried++;
+        expect((activity[slot] ?? 0) & ACT_RANK).toBe(ACT_NONE);
+        expect(view?.activity).toBe(names[(activity[carrier] ?? 0) & ACT_RANK]);
+      } else {
+        expect(view?.activity).toBe(names[(activity[slot] ?? 0) & ACT_RANK]);
+      }
+    });
+    expect(carried).toBeGreaterThan(0);
+  });
+
+  it('donne à la fiche du groupe la case de son membre le plus proche du barycentre, et l’intention de chacun', () => {
+    const state = testState();
+    step(state, scatteredGroups(state, 30, 30), testData);
+    const [groupId, list] = [...groupMembers(state.people)].at(0) ?? [0, []];
+    const view = inspect(state, testData, { kind: 'group', id: groupId }).group;
+    if (view === undefined) throw new Error('pas de fiche');
+    const { x, y } = state.people.columns;
+    const cells = list.map((slot) => [
+      Math.floor((x[slot] ?? 0) / FIXED),
+      Math.floor((y[slot] ?? 0) / FIXED),
+    ]);
+    expect(cells).toContainEqual([view.x, view.y]);
+    expect(centralMember(state, list)).toBe(view.y * state.size.width + view.x);
+    const person = inspect(state, testData, {
+      kind: 'person',
+      id: state.people.get('id', list[0] ?? 0),
+    }).person;
+    expect(INTENTIONS).toContain(person?.intention);
   });
 });

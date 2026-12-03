@@ -17,6 +17,7 @@
       "shrubs": 0,
       "species": []
     },
+    "fauna": {},
     "palette": {
       "shadow": "#162c64",
       "base": "#1e3a7a",
@@ -26,6 +27,17 @@
     "vegetation": "none",
     "seasons": {
       "cover": "none"
+    },
+    "waves": {
+      "crest": {
+        "share": 0.3,
+        "length": 2,
+        "thickness": 1,
+        "tone": "base"
+      },
+      "ripple": {
+        "share": 0.04
+      }
     }
   },
   {
@@ -46,6 +58,7 @@
       "shrubs": 0,
       "species": []
     },
+    "fauna": {},
     "palette": {
       "shadow": "#1e427e",
       "base": "#265292",
@@ -55,6 +68,17 @@
     "vegetation": "none",
     "seasons": {
       "cover": "none"
+    },
+    "waves": {
+      "crest": {
+        "share": 0.6,
+        "length": 3,
+        "thickness": 1,
+        "tone": "light"
+      },
+      "ripple": {
+        "share": 0.12
+      }
     }
   },
   {
@@ -75,6 +99,7 @@
       "shrubs": 0,
       "species": []
     },
+    "fauna": {},
     "palette": {
       "shadow": "#376e9d",
       "base": "#468ab6",
@@ -88,6 +113,17 @@
         "shadow": "#b2cadc",
         "base": "#d2e4f0",
         "light": "#ecf6fc"
+      }
+    },
+    "waves": {
+      "crest": {
+        "share": 1,
+        "length": 4,
+        "thickness": 2,
+        "tone": "light"
+      },
+      "ripple": {
+        "share": 0.31
       }
     }
   },
@@ -109,6 +145,7 @@
       "shrubs": 0,
       "species": []
     },
+    "fauna": {},
     "palette": {
       "shadow": "#2f6699",
       "base": "#3b79ae",
@@ -143,6 +180,7 @@
       "shrubs": 0,
       "species": []
     },
+    "fauna": {},
     "palette": {
       "shadow": "#2868a8",
       "base": "#397eba",
@@ -177,6 +215,7 @@
       "shrubs": 0,
       "species": []
     },
+    "fauna": {},
     "palette": {
       "shadow": "#4e989e",
       "base": "#64beb8",
@@ -212,6 +251,7 @@
       "shrubs": 0.05,
       "species": ["scrub"]
     },
+    "fauna": { "hare": 0.1 },
     "palette": {
       "shadow": "#b7af6d",
       "base": "#ebdb7f",
@@ -247,6 +287,7 @@
       "shrubs": 0.1,
       "species": ["heather", "conifer"]
     },
+    "fauna": { "deer": 0.1, "hare": 0.2 },
     "palette": {
       "shadow": "#6d6b67",
       "base": "#8c8678",
@@ -282,6 +323,7 @@
       "shrubs": 0.05,
       "species": ["heather"]
     },
+    "fauna": { "hare": 0.1 },
     "palette": {
       "shadow": "#5a5553",
       "base": "#746a60",
@@ -317,6 +359,7 @@
       "shrubs": 0.3,
       "species": ["mangrove-tree", "reed"]
     },
+    "fauna": { "deer": 0.1, "boar": 0.5 },
     "palette": {
       "shadow": "#1c5643",
       "base": "#246c4e",
@@ -352,6 +395,7 @@
       "shrubs": 0.3,
       "species": ["reed"]
     },
+    "fauna": { "deer": 0.2, "boar": 0.4, "hare": 0.2 },
     "palette": {
       "shadow": "#5a754f",
       "base": "#74925c",
@@ -365,6 +409,9 @@
         "shadow": "#b0becc",
         "base": "#dee7f0",
         "light": "#f6fafd"
+      },
+      "states": {
+        "bare": { "shadow": "#73704a", "base": "#8d8658", "light": "#a49c66" }
       }
     }
   },
@@ -386,6 +433,7 @@
       "shrubs": 0.4,
       "species": ["reed", "birch"]
     },
+    "fauna": { "deer": 0.3, "boar": 0.6, "hare": 0.2 },
     "palette": {
       "shadow": "#43663e",
       "base": "#568048",
@@ -399,6 +447,9 @@
         "shadow": "#b0becc",
         "base": "#dee7f0",
         "light": "#f6fafd"
+      },
+      "states": {
+        "bare": { "shadow": "#666540", "base": "#807a4d", "light": "#97905b" }
       }
     }
   },
@@ -420,6 +471,7 @@
       "shrubs": 0.3,
       "species": ["heather", "birch", "dwarf-willow"]
     },
+    "fauna": { "deer": 0.3, "boar": 0.3, "hare": 0.2 },
     "palette": {
       "shadow": "#575645",
       "base": "#706c50",
@@ -433,6 +485,10 @@
         "shadow": "#b0becc",
         "base": "#d6e2ee",
         "light": "#f6fafd"
+      },
+      "states": {
+        "autumn": { "shadow": "#6e3f2e", "base": "#8c4f37", "light": "#a96442" },
+        "bare": { "shadow": "#61493a", "base": "#7b5c45", "light": "#937153" }
       }
     }
   },
@@ -454,6 +510,7 @@
       "shrubs": 0.4,
       "species": ["tropical-hardwood", "reed"]
     },
+    "fauna": { "deer": 0.3, "boar": 0.9 },
     "palette": {
       "shadow": "#174a34",
       "base": "#1e5c3c",
@@ -488,6 +545,7 @@
       "shrubs": 0,
       "species": []
     },
+    "fauna": {},
     "palette": {
       "shadow": "#b8c2d4",
       "base": "#ecf3f6",
@@ -517,6 +575,7 @@
       "shrubs": 0.2,
       "species": ["dwarf-willow", "heather"]
     },
+    "fauna": { "deer": 0.2, "hare": 0.6 },
     "palette": {
       "shadow": "#7a8572",
       "base": "#9ca684",
@@ -530,6 +589,10 @@
         "shadow": "#b0becc",
         "base": "#d6e2ee",
         "light": "#f6fafd"
+      },
+      "states": {
+        "autumn": { "shadow": "#7c3f2c", "base": "#a2513a", "light": "#c06a48" },
+        "bare": { "shadow": "#7a5a46", "base": "#9b6f51", "light": "#b5875f" }
       }
     }
   },
@@ -549,8 +612,10 @@
     "flora": {
       "trees": 0.7,
       "shrubs": 0.2,
-      "species": ["conifer", "larch", "berry-bush"]
+      "species": ["conifer", "larch", "berry-bush"],
+      "weights": { "conifer": 3, "larch": 1 }
     },
+    "fauna": { "deer": 0.5, "boar": 0.3, "hare": 0.3 },
     "palette": {
       "shadow": "#22534f",
       "base": "#2c685c",
@@ -583,8 +648,10 @@
     "flora": {
       "trees": 0.6,
       "shrubs": 0.25,
-      "species": ["larch", "birch", "conifer", "berry-bush"]
+      "species": ["larch", "birch", "conifer", "berry-bush"],
+      "weights": { "conifer": 2, "larch": 1, "birch": 1 }
     },
+    "fauna": { "deer": 0.9, "boar": 0.7, "hare": 0.2 },
     "palette": {
       "shadow": "#2a5b43",
       "base": "#36724e",
@@ -598,6 +665,10 @@
         "shadow": "#74918e",
         "base": "#dee7f0",
         "light": "#f6fafd"
+      },
+      "states": {
+        "autumn": { "shadow": "#5c3c16", "base": "#9a6a20", "light": "#cfa13a" },
+        "bare": { "shadow": "#3b3a31", "base": "#545144", "light": "#6c6855" }
       }
     }
   },
@@ -619,6 +690,7 @@
       "shrubs": 0.15,
       "species": ["scrub"]
     },
+    "fauna": { "deer": 0.3, "hare": 0.8 },
     "palette": {
       "shadow": "#818060",
       "base": "#a6a070",
@@ -632,6 +704,9 @@
         "shadow": "#b0becc",
         "base": "#d6e2ee",
         "light": "#f6fafd"
+      },
+      "states": {
+        "bare": { "shadow": "#7a6f58", "base": "#9c8e6e", "light": "#b6a882" }
       }
     }
   },
@@ -653,6 +728,7 @@
       "shrubs": 0.2,
       "species": ["dwarf-willow", "heather"]
     },
+    "fauna": { "deer": 0.4, "hare": 0.5 },
     "palette": {
       "shadow": "#64765d",
       "base": "#80946c",
@@ -666,6 +742,10 @@
         "shadow": "#b0becc",
         "base": "#d6e2ee",
         "light": "#f6fafd"
+      },
+      "states": {
+        "autumn": { "shadow": "#6e4030", "base": "#8e5338", "light": "#aa6a44" },
+        "bare": { "shadow": "#6b5944", "base": "#887152", "light": "#a28a60" }
       }
     }
   },
@@ -687,6 +767,7 @@
       "shrubs": 0.1,
       "species": ["conifer", "heather"]
     },
+    "fauna": { "deer": 0.4, "boar": 0.2, "hare": 0.3 },
     "palette": {
       "shadow": "#5f5d59",
       "base": "#7a7468",
@@ -721,6 +802,7 @@
       "shrubs": 0,
       "species": []
     },
+    "fauna": {},
     "palette": {
       "shadow": "#7e7e83",
       "base": "#a29e98",
@@ -755,6 +837,7 @@
       "shrubs": 0.15,
       "species": ["broadleaf", "berry-bush"]
     },
+    "fauna": { "deer": 0.5, "boar": 0.3, "hare": 1 },
     "palette": {
       "shadow": "#3b7834",
       "base": "#4c963c",
@@ -768,6 +851,9 @@
         "shadow": "#b0becc",
         "base": "#dee7f0",
         "light": "#f6fafd"
+      },
+      "states": {
+        "bare": { "shadow": "#6f6a35", "base": "#8f8642", "light": "#ab9f50" }
       }
     }
   },
@@ -789,6 +875,7 @@
       "shrubs": 0.1,
       "species": ["scrub"]
     },
+    "fauna": { "deer": 0.2, "boar": 0.1, "hare": 1 },
     "palette": {
       "shadow": "#898853",
       "base": "#b0aa60",
@@ -802,6 +889,9 @@
         "shadow": "#b0becc",
         "base": "#dee7f0",
         "light": "#f6fafd"
+      },
+      "states": {
+        "bare": { "shadow": "#8a744a", "base": "#ad9058", "light": "#c9aa66" }
       }
     }
   },
@@ -821,8 +911,10 @@
     "flora": {
       "trees": 0.75,
       "shrubs": 0.3,
-      "species": ["broadleaf", "birch", "berry-bush"]
+      "species": ["broadleaf", "birch", "berry-bush"],
+      "weights": { "broadleaf": 3, "birch": 1 }
     },
+    "fauna": { "deer": 1, "boar": 1, "hare": 0.2 },
     "palette": {
       "shadow": "#24602b",
       "base": "#2e7832",
@@ -836,6 +928,10 @@
         "shadow": "#719484",
         "base": "#dee7f0",
         "light": "#f6fafd"
+      },
+      "states": {
+        "autumn": { "shadow": "#6b3218", "base": "#a9541f", "light": "#d98b2b" },
+        "bare": { "shadow": "#3e3a2e", "base": "#585141", "light": "#6f6650" }
       }
     }
   },
@@ -855,8 +951,10 @@
     "flora": {
       "trees": 0.9,
       "shrubs": 0.4,
-      "species": ["conifer", "broadleaf", "berry-bush"]
+      "species": ["conifer", "broadleaf", "berry-bush"],
+      "weights": { "conifer": 2, "broadleaf": 1 }
     },
+    "fauna": { "deer": 0.8, "boar": 0.9 },
     "palette": {
       "shadow": "#1b5030",
       "base": "#226438",
@@ -870,6 +968,10 @@
         "shadow": "#6d8c86",
         "base": "#dee7f0",
         "light": "#f6fafd"
+      },
+      "states": {
+        "autumn": { "shadow": "#5a2a16", "base": "#8f461c", "light": "#bf7426" },
+        "bare": { "shadow": "#38352b", "base": "#504a3c", "light": "#675f4c" }
       }
     }
   },
@@ -891,6 +993,7 @@
       "shrubs": 0.02,
       "species": ["cactus", "scrub"]
     },
+    "fauna": { "hare": 0.3 },
     "palette": {
       "shadow": "#b0a569",
       "base": "#e2ce7a",
@@ -925,6 +1028,7 @@
       "shrubs": 0,
       "species": []
     },
+    "fauna": {},
     "palette": {
       "shadow": "#afb1b5",
       "base": "#e0ddd2",
@@ -959,6 +1063,7 @@
       "shrubs": 0.25,
       "species": ["acacia", "scrub"]
     },
+    "fauna": { "deer": 0.5, "boar": 0.3, "hare": 0.7 },
     "palette": {
       "shadow": "#9c9047",
       "base": "#c8b452",
@@ -972,6 +1077,9 @@
         "shadow": "#b0becc",
         "base": "#dee7f0",
         "light": "#f6fafd"
+      },
+      "states": {
+        "dry": { "shadow": "#957741", "base": "#bd974d", "light": "#dbb45c" }
       }
     }
   },
@@ -991,8 +1099,10 @@
     "flora": {
       "trees": 0.05,
       "shrubs": 0.2,
-      "species": ["acacia", "palm", "scrub"]
+      "species": ["acacia", "palm", "scrub"],
+      "weights": { "acacia": 3, "palm": 1 }
     },
+    "fauna": { "deer": 0.5, "boar": 0.3, "hare": 0.8 },
     "palette": {
       "shadow": "#6d883e",
       "base": "#8caa48",
@@ -1006,6 +1116,9 @@
         "shadow": "#b0becc",
         "base": "#dee7f0",
         "light": "#f6fafd"
+      },
+      "states": {
+        "dry": { "shadow": "#8e843f", "base": "#ae9f4a", "light": "#c8b957" }
       }
     }
   },
@@ -1025,8 +1138,10 @@
     "flora": {
       "trees": 0.8,
       "shrubs": 0.4,
-      "species": ["tropical-hardwood", "palm", "scrub"]
+      "species": ["tropical-hardwood", "palm", "scrub"],
+      "weights": { "tropical-hardwood": 4, "palm": 1 }
     },
+    "fauna": { "deer": 0.3, "boar": 0.9 },
     "palette": {
       "shadow": "#1f6330",
       "base": "#287c38",
@@ -1059,8 +1174,10 @@
     "flora": {
       "trees": 0.95,
       "shrubs": 0.5,
-      "species": ["tropical-hardwood", "palm", "berry-bush"]
+      "species": ["tropical-hardwood", "palm", "berry-bush"],
+      "weights": { "tropical-hardwood": 5, "palm": 1 }
     },
+    "fauna": { "deer": 0.2, "boar": 0.8 },
     "palette": {
       "shadow": "#17532b",
       "base": "#1e6832",

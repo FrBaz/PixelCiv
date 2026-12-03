@@ -18,12 +18,23 @@
  */
 import { z } from 'zod';
 import type { Catalog } from '../core/data/catalog';
-import type { Genetics, Species } from '../core/data';
+import type { ActivitiesFile, Genetics, Species } from '../core/data';
+import { MAX_ACTIVITIES, MAX_ACTIVITY_DAYS } from '../core/data/activities';
+import { ACT_NONE, ACT_RANK, ACT_RUN } from '../core/protocol';
 import { Fingerprint } from '../core/hash';
 import { SaveError, type SaveData, type SavedArray } from '../core/save/format';
+import { FIXED } from '../core/position';
+import { DAYS_PER_MONTH } from '../core/time';
+import { MAX_LEG_DAYS, MAX_STEP } from './movement';
 import {
   ANCESTRY_SLOTS,
   Archive,
+  CARRIED,
+  INTENTION,
+  MOVE_BITS,
+  NO_ACTIVITY,
+  PLACE,
+  WALK,
   ARCHIVE_COLUMN_NAMES,
   ARCHIVE_COLUMNS,
   DEATH_CAUSES,
@@ -46,6 +57,7 @@ import {
   type Language,
   type Society,
 } from './society';
+import { meanGregariousness } from './temper';
 
 /** Bornes d'une sauvegarde : bien au-delà de ce qu'une partie atteint, en deçà d'un abus. */
 export const MAX_SLOTS = 1 << 21;
@@ -70,6 +82,8 @@ const GroupSchema = z
     leader: z.number().int().min(0),
     x: z.number().int().min(0),
     y: z.number().int().min(0),
+    campX: z.number().int().min(0),
+    campY: z.number().int().min(0),
     homeX: z.number().int().min(0),
     homeY: z.number().int().min(0),
     targetX: z.number().int().min(-1),
@@ -154,15 +168,21 @@ export const PeopleJsonSchema = z
     /** Nombre de faits de la chronique, rangés dans ses colonnes. */
     chronicle: z.number().int().min(0).max(MAX_CHRONICLE),
     nextGroupId: z.number().int().min(1).max(MAX_IDS),
+    /**
+     * Activités, dans l'ordre de leurs rangs dans la colonne `activity` (version 9, ADR 0021) ;
+     * null pour une partie de la version 8, dont la relecture les déduit de l'état.
+     */
+    activities: z.array(z.string()).max(MAX_ACTIVITIES).nullable(),
   })
   .strict();
 
 export type PeopleJson = z.infer<typeof PeopleJsonSchema>;
 
-/** Contenu dont la population se sert : espèces et génétique. */
+/** Contenu dont la population se sert : espèces, génétique, et la liste des activités. */
 export interface PeopleContent {
   readonly species: Catalog<Species>;
   readonly genetics: Genetics;
+  readonly activities: Pick<ActivitiesFile, 'activities'>;
 }
 
 /** Nom d'un tableau de la sauvegarde : « people », « archive » ou « chronicle », puis la colonne. */
@@ -251,6 +271,7 @@ export function savePeople(
       languages: society.languages.map((language) => ({ ...language })),
       chronicle: society.chronicle.length,
       nextGroupId: society.nextGroupId,
+      activities: content.activities.activities.map((activity) => activity.id),
     },
     arrays,
   };
@@ -294,6 +315,165 @@ function savedArray(save: SaveData, name: string, type: ColumnConstructor, lengt
     throw new SaveError('corrupt', `tableau ${name} absent ou de mauvaise taille`);
   }
   return array;
+}
+
+/**
+ * Position et mouvement d'un vivant, vérifiés sans juger la franchissabilité, qui suit un
+ * contenu qui a pu changer (ADR 0007, ADR 0014) : la position et la place visée dans le monde ;
+ * une intention connue (PLACE ne vient que d'une partie de la version 6, que la relecture
+ * pose aussitôt) et ses seuls bits ; un jour de départ du mois ; une étape d'au plus
+ * MAX_LEG_DAYS jours, de pas bornés, qui finit dans le monde.
+ */
+function checkMovement(
+  people: Population,
+  slot: number,
+  size: { readonly width: number; readonly height: number },
+): void {
+  const { x, y, move, depart, goalX, goalY, stepX, stepY, stepDays } = people.columns;
+  const width = size.width * FIXED;
+  const height = size.height * FIXED;
+  const inside = (px: number, py: number) => px >= 0 && px < width && py >= 0 && py < height;
+  const intention = (move[slot] ?? 0) & INTENTION;
+  const bits = (move[slot] ?? 0) & ~INTENTION;
+  const days = stepDays[slot] ?? 0;
+  const sx = stepX[slot] ?? 0;
+  const sy = stepY[slot] ?? 0;
+  const endY = (y[slot] ?? 0) + days * sy;
+  if (!inside(x[slot] ?? -1, y[slot] ?? -1) || !inside(goalX[slot] ?? -1, goalY[slot] ?? -1)) {
+    throw new SaveError('corrupt', 'position hors du monde');
+  }
+  if (intention > PLACE || (bits & ~MOVE_BITS) !== 0) {
+    throw new SaveError('corrupt', 'intention inconnue');
+  }
+  if ((depart[slot] ?? 0) >= DAYS_PER_MONTH) throw new SaveError('corrupt', 'jour de départ');
+  if (
+    days > MAX_LEG_DAYS ||
+    Math.abs(sx) > MAX_STEP ||
+    Math.abs(sy) > MAX_STEP ||
+    endY < 0 ||
+    endY >= height
+  ) {
+    throw new SaveError('corrupt', 'étape illisible');
+  }
+}
+
+/**
+ * Rangs des activités d'une sauvegarde de la version 9 ramenés à ceux du contenu d'aujourd'hui,
+ * par leurs identifiants ; une activité disparue du contenu rend la partie trop ancienne. Sans
+ * liste (une partie de la version 8), undefined : la relecture déduit les activités de l'état.
+ */
+function activityRemap(
+  saved: readonly string[] | null,
+  content: PeopleContent,
+): Int32Array | undefined {
+  if (saved === null) return undefined;
+  const current = content.activities.activities;
+  return Int32Array.from(saved, (id) => {
+    const index = current.findIndex((activity) => activity.id === id);
+    if (index < 0) throw new SaveError('obsolete', `activité inconnue : ${id}`);
+    return index;
+  });
+}
+
+/** Jours au plus entre l'instant d'une partie et le prochain choix d'activité de l'un des siens. */
+export const MAX_UNTIL_AHEAD = 1000;
+
+/**
+ * Activité d'un vivant (version 9, ADR 0021), vérifiée, puis ramenée au rang du contenu
+ * d'aujourd'hui (`ranks`) : un rang connu, ou aucun ; pour seul autre bit, la charge, et pour la
+ * seule chasse ; un porté sans activité, et tout autre vivant avec une, si la partie en a ; un jour
+ * du prochain choix qui suit l'activité : nul sans
+ * activité ou pour qui suit son groupe, de l'instant `now` à MAX_UNTIL_AHEAD jours après lui pour
+ * les autres, ou, pour qui marche vers le lieu de son activité, les jours qu'il y passera
+ * (−MAX_ACTIVITY_DAYS à −1) ; une place au camp dans le monde. Une partie de la version 8 n'en a
+ * pas encore (`ranks` undefined) : rien, jusqu'à ce que la relecture les déduise.
+ */
+function checkActivity(
+  people: Population,
+  slot: number,
+  ranks: Int32Array | undefined,
+  content: PeopleContent,
+  size: { readonly width: number; readonly height: number },
+  now: number,
+): void {
+  const { activity, until, homeX, homeY, move } = people.columns;
+  const homeXValue = homeX[slot] ?? -1;
+  const homeYValue = homeY[slot] ?? -1;
+  if (
+    homeXValue < 0 ||
+    homeXValue >= size.width * FIXED ||
+    homeYValue < 0 ||
+    homeYValue >= size.height * FIXED
+  ) {
+    throw new SaveError('corrupt', 'place au camp hors du monde');
+  }
+  const byte = activity[slot] ?? NO_ACTIVITY;
+  const day = until[slot] ?? 0;
+  if (ranks === undefined) {
+    if (byte !== NO_ACTIVITY || day !== 0) throw new SaveError('corrupt', 'activité illisible');
+    return;
+  }
+  const saved = byte & ACT_RANK;
+  const flags = byte & ~ACT_RANK;
+  const rank = saved === ACT_NONE ? ACT_NONE : (ranks[saved] ?? -1);
+  if (rank < 0) throw new SaveError('corrupt', 'activité inconnue');
+  const entry = rank === ACT_NONE ? undefined : content.activities.activities[rank];
+  if ((flags & ~ACT_RUN) !== 0 || (flags !== 0 && entry?.place !== 'prey')) {
+    throw new SaveError('corrupt', 'activité illisible');
+  }
+  const intention = (move[slot] ?? 0) & INTENTION;
+  if (intention === CARRIED && byte !== NO_ACTIVITY) {
+    throw new SaveError('corrupt', 'un porté a une activité');
+  }
+  const idle = entry === undefined || entry.place === 'camp';
+  const valid =
+    day === 0
+      ? idle
+      : day > 0
+        ? !idle && day >= now && day <= now + MAX_UNTIL_AHEAD
+        : !idle && day >= -MAX_ACTIVITY_DAYS && intention === WALK;
+  if (!valid) throw new SaveError('corrupt', 'jour de la prochaine activité incohérent');
+  // Dans une partie qui a des activités, chaque vivant libre de ses mouvements en a une, dès son
+  // apparition ou son sevrage ; seul le porté n'en a pas (ADR 0021, § 11). Sans elle, il ne
+  // choisirait plus rien avant que son groupe change de camp.
+  if (rank === ACT_NONE && intention !== CARRIED && ranks.length > 0) {
+    throw new SaveError('corrupt', 'un vivant sans activité');
+  }
+  activity[slot] = rank | flags;
+}
+
+/**
+ * Colonnes qu'une sauvegarde peut ne pas avoir : les traits de caractère (temper.ts), plus
+ * récents que les autres colonnes. Leur absence se note dans `derived`.
+ */
+const DERIVED_COLUMNS: ReadonlySet<string> = new Set(['gregariousness']);
+
+function derivable(save: SaveData, array: string, column: string, derived: Set<string>): boolean {
+  if (!DERIVED_COLUMNS.has(column) || Object.hasOwn(save.arrays, array)) return false;
+  derived.add(array);
+  return true;
+}
+
+/**
+ * Grégarité de chacune des `count` premières lignes de `columns` (vivants ou archive) :
+ * la moyenne des sous-espèces de son ascendance, une fois espèces et parts ramenées à
+ * l'ordre des données.
+ */
+function deriveTempers(
+  columns: { readonly species: Column; readonly ancestry: Column; readonly gregariousness: Column },
+  count: number,
+  catalog: Catalog<Species>,
+  used: (row: number) => boolean,
+): void {
+  for (let row = 0; row < count; row++) {
+    const species = catalog.entries.at(columns.species[row] ?? 0);
+    if (!used(row) || species === undefined) continue;
+    columns.gregariousness[row] = meanGregariousness(
+      species,
+      columns.ancestry,
+      row * ANCESTRY_SLOTS,
+    );
+  }
 }
 
 function each<T>(items: readonly unknown[], schema: z.ZodType<T>, name: string): T[] {
@@ -496,18 +676,24 @@ export function restorePeople(
   content: PeopleContent,
   size: { readonly width: number; readonly height: number },
   tick: number,
-): { people: Population; society: Society } {
+  day = 0,
+): { people: Population; society: Society; derive: boolean } {
   const parsed = PeopleJsonSchema.safeParse(rawJson);
   if (!parsed.success) throw new SaveError('corrupt', 'population illisible');
   const json = parsed.data;
   const { end, nextId, archived } = json;
 
   // Tableaux d'abord, présents, de leur type et de leur longueur : ce qui s'alloue ensuite
-  // est borné par la taille du fichier, et non par les seuls nombres de l'en-tête.
+  // est borné par la taille du fichier, et non par les seuls nombres de l'en-tête. Seul un
+  // trait de caractère peut manquer : une sauvegarde d'avant lui ne le connaissait pas, et
+  // chacun reçoit alors la moyenne de son ascendance (deriveTempers).
   const living = {} as Record<LivingColumn, Column>;
+  const derived = new Set<string>();
   for (const name of LIVING_COLUMN_NAMES) {
     const spec = LIVING_COLUMNS[name];
-    living[name] = savedArray(save, livingArray(name), spec.type, end * spec.width);
+    living[name] = derivable(save, livingArray(name), name, derived)
+      ? new spec.type(end * spec.width)
+      : savedArray(save, livingArray(name), spec.type, end * spec.width);
   }
   const alive = savedArray(save, 'peopleAlive', Uint8Array, end);
   const free = save.arrays.peopleFree;
@@ -518,7 +704,9 @@ export function restorePeople(
   const dead = {} as Record<ArchiveColumn, Column>;
   for (const name of ARCHIVE_COLUMN_NAMES) {
     const spec = ARCHIVE_COLUMNS[name];
-    dead[name] = savedArray(save, archiveArray(name), spec.type, archived * spec.width);
+    dead[name] = derivable(save, archiveArray(name), name, derived)
+      ? new spec.type(archived * spec.width)
+      : savedArray(save, archiveArray(name), spec.type, archived * spec.width);
   }
   // Un identifiant ne resert jamais : chacun de ceux déjà donnés désigne un vivant ou un mort.
   let count = 0;
@@ -549,6 +737,7 @@ export function restorePeople(
       groupMap.has(group.id) ||
       group.culture > cultures.length ||
       !inside(group.x, group.y) ||
+      !inside(group.campX, group.campY) ||
       !inside(group.homeX, group.homeY) ||
       (group.targetX >= 0 && !inside(group.targetX, Math.max(0, group.targetY)))
     ) {
@@ -575,6 +764,8 @@ export function restorePeople(
   });
   const lineages = lineageRemap(json.subspecies, species, content.species);
   const shares = new Uint8Array(ANCESTRY_SLOTS);
+  const ranks = activityRemap(json.activities, content);
+  const now = tick * DAYS_PER_MONTH + day;
 
   // Index : chaque vivant et chaque mort y figure une fois, à sa place.
   const seen = new Uint8Array(nextId);
@@ -607,6 +798,22 @@ export function restorePeople(
       people.get('birth', slot) > tick
     ) {
       throw new SaveError('corrupt', 'individu incohérent');
+    }
+    checkMovement(people, slot, size);
+    checkActivity(people, slot, ranks, content, size, now);
+  }
+  // Un porté a sa mère dans son groupe : on le vérifie une fois l'index vérifié.
+  for (let slot = 0; slot < end; slot++) {
+    if (people.alive[slot] === 0 || (people.get('move', slot) & INTENTION) !== CARRIED) continue;
+    const motherId = people.get('mother', slot);
+    const mother = motherId === NONE ? -1 : (where[motherId] ?? -1);
+    if (
+      mother < 0 ||
+      people.alive[mother] !== 1 ||
+      people.get('group', mother) !== people.get('group', slot) ||
+      (people.get('move', mother) & INTENTION) === CARRIED
+    ) {
+      throw new SaveError('corrupt', 'porté sans sa mère dans son groupe');
     }
   }
   const freeSet = new Set<number>();
@@ -644,6 +851,13 @@ export function restorePeople(
   const remap = genomeRemap(json.genome, content.genetics);
   rewriteGenomes(people.columns.genome, end, remap);
   rewriteGenomes(archive.columns.genome, archived, remap);
+  // Caractère qu'une sauvegarde ancienne ne connaissait pas : la moyenne de l'ascendance.
+  if (derived.has(livingArray('gregariousness'))) {
+    deriveTempers(people.columns, end, content.species, (slot) => people.alive[slot] === 1);
+  }
+  if (derived.has(archiveArray('gregariousness'))) {
+    deriveTempers(archive.columns, archived, content.species, () => true);
+  }
 
   people.end = end;
   people.count = count;
@@ -661,17 +875,24 @@ export function restorePeople(
       chronicle,
       nextGroupId: json.nextGroupId,
     },
+    derive: ranks === undefined,
   };
 }
 
-/** Empreinte de la population et de la société (tests de déterminisme, ADR 0003). */
+/**
+ * Empreinte de la population et de la société (tests de déterminisme, ADR 0003). `omit` en ôte
+ * des colonnes des vivants : celles des activités, pour comparer une partie sans activités à
+ * l'empreinte d'avant elles (state.test.ts).
+ */
 export function fingerprintPeople(
   fingerprint: Fingerprint,
   people: Population,
   society: Society,
+  omit: readonly LivingColumn[] = [],
 ): void {
   fingerprint.uint32(people.end).uint32(people.count).uint32(people.nextId);
   for (const name of LIVING_COLUMN_NAMES) {
+    if (omit.includes(name)) continue;
     fingerprint
       .string(name)
       .typedArray(people.columns[name].subarray(0, people.end * LIVING_COLUMNS[name].width));
@@ -695,6 +916,8 @@ export function fingerprintPeople(
       group.leader,
       group.x,
       group.y,
+      group.campX,
+      group.campY,
       group.homeX,
       group.homeY,
       group.targetX,

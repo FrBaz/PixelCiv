@@ -10,8 +10,14 @@ import type { AgeClass } from './visual';
 import { LAYER_NAMES, type GenerationStage, type WorldLayers, type WorldSize } from './world';
 import type { WorldParams } from './worldParams';
 
-/** Version du protocole, vérifiée à la poignée de main. */
-export const PROTOCOL_VERSION = 4;
+/**
+ * Version du protocole, vérifiée à la poignée de main. Version 10 (tâche 2b.9, ADR 0024) : la
+ * fiche d'un individu dit s'il mène son groupe, ce que son portrait montre. Version 9 (tâche
+ * 2b.8, ADR 0021 et ADR 0022) : chaque étape des humains porte l'octet d'activité de l'humain
+ * (HumanLegArrays), l'image des groupes celui de chaque membre, et la fiche d'un vivant son
+ * activité.
+ */
+export const PROTOCOL_VERSION = 10;
 
 /**
  * Pinceau de biome : donne à une case de terre un autre biome de terre. C'est un outil
@@ -39,18 +45,22 @@ export interface SpawnGroupCommand {
   readonly count: number;
 }
 
-/** Commande de jeu : elle modifie l'état, et s'applique au début d'un pas (ADR 0003). */
+/** Commande de jeu : elle modifie l'état, et s'applique au début d'un jour (ADR 0003, 0013). */
 export type GameCommand = PaintBiomeCommand | SpawnGroupCommand;
 
-/** Commande de jeu journalisée : `tick` est le pas au début duquel elle s'est appliquée. */
+/**
+ * Commande de jeu journalisée, avec l'instant où elle s'est appliquée : `tick` mois et
+ * `day` jours écoulés (GameTime), avant que le jour suivant ne passe.
+ */
 export interface LoggedCommand {
   readonly tick: number;
+  readonly day: number;
   readonly command: GameCommand;
 }
 
 /**
- * Ce qu'on inspecte (IHM-02) : un individu ou un groupe. Le fil principal choisit le groupe
- * touché d'après ce que la carte dessine (render/crowd.ts, pickGroup).
+ * Ce qu'on inspecte (IHM-02) : un individu ou un groupe. Le fil principal choisit l'individu
+ * ou le groupe touché d'après ce que la carte dessine (render/crowd.ts, pickEntity).
  */
 export type InspectTarget =
   | { readonly kind: 'person'; readonly id: number }
@@ -71,7 +81,11 @@ export interface PersonSummary {
   readonly alive: boolean;
 }
 
-/** Un groupe en quelques mots : son nom (celui de son meneur), sa case, sa taille. */
+/**
+ * Un groupe en quelques mots : son nom (celui de son meneur), la case où il se tient ce
+ * jour-là, celle de son membre le plus proche du barycentre de ses membres (ADR 0014), sa
+ * taille.
+ */
 export interface GroupSummary {
   readonly id: number;
   readonly name: string;
@@ -79,6 +93,10 @@ export interface GroupSummary {
   readonly y: number;
   readonly size: number;
 }
+
+/** Intentions d'un vivant, dans la fiche. */
+export const INTENTIONS = ['rest', 'leave', 'walk', 'carried'] as const;
+export type Intention = (typeof INTENTIONS)[number];
 
 /** Fiche d'un individu (IHM-02) : identité, gènes exprimés, famille, groupe. */
 export interface PersonView extends PersonSummary {
@@ -99,6 +117,11 @@ export interface PersonView extends PersonSummary {
   /** Taille adulte, en centimètres. */
   readonly height: number;
   /**
+   * Grégarité, de 0 à 1, aujourd'hui ou à sa mort : un trait de caractère acquis (IND-07,
+   * ADR 0014), hors du génome.
+   */
+  readonly gregariousness: number;
+  /**
    * Grisonnement de ses cheveux, aujourd'hui ou à sa mort, de 0 à GREY_LEVELS − 1
    * (core/life.ts) : celui de son mini-sprite.
    */
@@ -106,12 +129,27 @@ export interface PersonView extends PersonSummary {
   /** Nutrition, de 0 à 1, et grossesse en cours, pour un vivant. */
   readonly nutrition: number;
   readonly pregnant: boolean;
+  /**
+   * Intention d'un vivant (ADR 0014) : au repos à sa place, en partance, en marche vers sa
+   * place, ou porté par sa mère.
+   */
+  readonly intention?: Intention;
+  /**
+   * Clé du nom de l'activité d'un vivant (ADR 0021, § 6 ; `name` de data/activities.json) : pour
+   * un porté, celle de qui le porte, dont il partage l'activité. Aucune sans activité.
+   */
+  readonly activity?: string;
   readonly mother?: PersonSummary;
   readonly father?: PersonSummary;
   readonly partner?: PersonSummary;
   readonly children: readonly PersonSummary[];
   readonly siblings: readonly PersonSummary[];
   readonly group?: GroupSummary;
+  /**
+   * Un vivant qui mène son groupe, dont le groupe porte le nom : le seul rang que connaisse la
+   * simulation avant les titres, que son portrait montre (ADR 0024).
+   */
+  readonly leads: boolean;
 }
 
 /** Fiche d'un groupe nomade (IHM-02). */
@@ -154,16 +192,163 @@ export const CHRONICLE_RECENT = 300;
 /** Faits d'une page de la chronique, au plus. */
 export const CHRONICLE_PAGE = 100;
 
-/** Entiers par groupe dans GroupsFrame.groups : identifiant, x, y, membres, culture. */
+/**
+ * Entiers par groupe dans GroupsFrame.groups : identifiant, x, y, membres, culture. La case
+ * (x, y) est le lieu du groupe au dernier pas mensuel : celle de son membre le plus proche du
+ * barycentre de ses membres (ADR 0014).
+ */
 export const GROUP_STRIDE = 5;
 
 /**
- * Groupes du monde, pour la carte : GROUP_STRIDE entiers par groupe, et un code
- * d'apparence par membre (core/visual.ts), groupe après groupe.
+ * Octet d'activité d'un humain (ADR 0021, ADR 0022) : le rang de son activité dans
+ * data/activities.json sur ses quatre bits de poids faible (ACT_RANK), ACT_NONE pour qui n'en a
+ * pas (un porté, qui prend l'image de sa mère) ; ACT_RUN, il court (le jeu, la charge du
+ * chasseur, décidée au coup manqué et partie le lendemain) ; ACT_STRIKE, sur une étape seulement,
+ * l'étape d'arrêt du jour du coup : le chasseur frappe ce jour-là, à l'arrêt.
+ */
+export const ACT_RANK = 0x0f;
+export const ACT_NONE = 0x0f;
+export const ACT_RUN = 0x10;
+export const ACT_STRIKE = 0x20;
+
+/** Aucun porteur, dans GroupsFrame.carriers. */
+export const NO_CARRIER = 0xffffffff;
+
+/**
+ * Étapes des marcheurs (ADR 0014) : pour chacune, l'emplacement du marcheur, le jour où elle
+ * part (dayIndex de core/time.ts), son point de départ et son pas par jour, x puis y, en
+ * unités de core/position.ts, et ses jours. À l'instant t, fractionnaire, le marcheur se tient
+ * en start + step × min(max(t − day, 0), count) (legAt), x ramené dans le monde : aux jours
+ * entiers, la position exacte du worker. Pour un emplacement, l'étape qui vaut est la dernière
+ * reçue de celles qui sont parties : une étape d'un même jour remplace la précédente (un écart
+ * de côté).
+ */
+export interface LegArrays {
+  readonly slots: Uint32Array<ArrayBuffer>;
+  readonly days: Uint32Array<ArrayBuffer>;
+  readonly start: Int32Array<ArrayBuffer>;
+  readonly step: Int32Array<ArrayBuffer>;
+  readonly count: Uint16Array<ArrayBuffer>;
+}
+
+/**
+ * Étapes des humains (protocole 9, ADR 0021 § 6) : celles de LegArrays, et l'octet d'activité de
+ * chacune (ACT_RANK, ACT_RUN, ACT_STRIKE), celui de l'humain au départ de l'étape. Une étape de
+ * zéro jour l'arrête à son départ, ou y change son activité sur place. Une étape de zéro jour au
+ * pas horizontal d'une unité le tourne sur place, sans le déplacer : le pêcheur ou le porteur
+ * d'eau vers son eau, datée de l'instant où il s'arrête, celui qui suit le jour de son arrivée,
+ * et donc, au bout d'un lot, de l'instant du delta (ADR 0022, § 6).
+ */
+export interface HumanLegArrays extends LegArrays {
+  readonly acts: Uint8Array<ArrayBuffer>;
+}
+
+/**
+ * Groupes du monde, pour la carte (ADR 0014) : GROUP_STRIDE entiers par groupe, puis, membre
+ * par membre, groupe après groupe, son emplacement, son identifiant, son code d'apparence
+ * (core/visual.ts), sa stature en 1/128 de case, sa position (x, y, en unités de
+ * core/position.ts), l'emplacement de qui le porte (NO_CARRIER s'il marche) et son octet
+ * d'activité (protocole 9 : ACT_RANK et ACT_RUN, jamais ACT_STRIKE). `legs` donne l'étape en cours
+ * de chaque marcheur, repartie de l'instant de l'image, avec son octet : jusqu'à l'image suivante,
+ * les deltas apportent les étapes qui commencent.
  */
 export interface GroupsFrame {
   readonly groups: Uint32Array<ArrayBuffer>;
+  readonly slots: Uint32Array<ArrayBuffer>;
+  readonly ids: Uint32Array<ArrayBuffer>;
   readonly sprites: Uint16Array<ArrayBuffer>;
+  readonly statures: Uint8Array<ArrayBuffer>;
+  readonly positions: Int32Array<ArrayBuffer>;
+  readonly carriers: Uint32Array<ArrayBuffer>;
+  readonly activities: Uint8Array<ArrayBuffer>;
+  readonly legs: HumanLegArrays;
+}
+
+/**
+ * Allures du gibier (ADR 0018) : au repos, au pas, au galop. Une étape d'arrêt (zéro jour) a
+ * l'allure du repos.
+ */
+export const FAUNA_GAIT = { rest: 0, walk: 1, run: 2 } as const;
+
+/**
+ * Étapes du gibier (protocole 7) : celles des humains (LegArrays), et l'allure de chacune
+ * (FAUNA_GAIT), dont le rendu tire l'image de l'animal, et non de sa vitesse apparente. Une étape
+ * de zéro jour arrête l'animal à son départ : celle d'un animal qui coupe son étape pour repartir,
+ * qu'une étape du même jour remplace s'il repart.
+ */
+export interface FaunaLegArrays extends LegArrays {
+  readonly gaits: Uint8Array<ArrayBuffer>;
+}
+
+/**
+ * Gibier (protocole 7, ADR 0018) : chaque animal vivant, par emplacements croissants, son
+ * emplacement, son identifiant, sa sorte (FAUNA_SPECIES, FAUNA_YOUNG, FAUNA_MALE, FAUNA_RUN), sa
+ * position (x, y, en unités de core/position.ts), et l'étape en cours de qui marche, repartie de
+ * l'instant de l'image, à l'allure que dit FAUNA_RUN. Les deltas apportent ensuite les étapes qui
+ * commencent (FaunaLegArrays). Rien de plus : l'identifiant de la harde, que le fil principal ne
+ * lit pas, ne voyage pas (relecture 2b.6, problème 16 ; 2b.8 l'ajoutera s'il lui sert). Les étapes
+ * de l'image gardent le format de celles des humains, jour compris (celui de l'image), que la
+ * chronologie lit comme les autres (LegQueue, legAt) : quatre octets par animal en route.
+ */
+export interface FaunaFrame {
+  readonly slots: Uint32Array<ArrayBuffer>;
+  readonly ids: Uint32Array<ArrayBuffer>;
+  readonly kinds: Uint8Array<ArrayBuffer>;
+  readonly positions: Int32Array<ArrayBuffer>;
+  readonly legs: LegArrays;
+}
+
+/** Bits de FaunaFrame.kinds : l'espèce (rang dans data/fauna.json), puis jeune, mâle adulte, au galop. */
+export const FAUNA_SPECIES = 0x0f;
+export const FAUNA_YOUNG = 0x10;
+export const FAUNA_MALE = 0x20;
+export const FAUNA_RUN = 0x40;
+
+/** Tampons d'étapes, à transférer. */
+export function legBuffers(legs: LegArrays): ArrayBuffer[] {
+  return [
+    legs.slots.buffer,
+    legs.days.buffer,
+    legs.start.buffer,
+    legs.step.buffer,
+    legs.count.buffer,
+  ];
+}
+
+/** Tampons d'étapes des humains, octets d'activité compris, à transférer. */
+export function humanLegBuffers(legs: HumanLegArrays): ArrayBuffer[] {
+  return [...legBuffers(legs), legs.acts.buffer];
+}
+
+/** Tampons d'étapes du gibier, à transférer. */
+export function faunaLegBuffers(legs: FaunaLegArrays): ArrayBuffer[] {
+  return [...legBuffers(legs), legs.gaits.buffer];
+}
+
+/** Tampons d'une image du gibier, à transférer. */
+export function faunaBuffers(frame: FaunaFrame): ArrayBuffer[] {
+  return [
+    frame.slots.buffer,
+    frame.ids.buffer,
+    frame.kinds.buffer,
+    frame.positions.buffer,
+    ...legBuffers(frame.legs),
+  ];
+}
+
+/** Tampons d'une image des groupes, à transférer. */
+export function frameBuffers(frame: GroupsFrame): ArrayBuffer[] {
+  return [
+    frame.groups.buffer,
+    frame.slots.buffer,
+    frame.ids.buffer,
+    frame.sprites.buffer,
+    frame.statures.buffer,
+    frame.positions.buffer,
+    frame.carriers.buffer,
+    frame.activities.buffer,
+    ...humanLegBuffers(frame.legs),
+  ];
 }
 
 /** Messages du fil principal vers le worker. */
@@ -182,8 +367,8 @@ export type MainMessage =
       readonly width: number;
     }
   /**
-   * Commande de jeu : elle s'applique au début du prochain pas, ou aussitôt en pause, comme
-   * au début du pas qui vient (U-7).
+   * Commande de jeu : elle s'applique au début du prochain jour, ou aussitôt en pause, à
+   * l'instant courant (U-7, ADR 0013).
    */
   | { readonly type: 'game'; readonly command: GameCommand }
   /** Demande la fiche d'un individu ou d'un groupe ; la réponse porte le même numéro. */
@@ -195,14 +380,19 @@ export type MainMessage =
   | { readonly type: 'chronicle'; readonly requestId: number; readonly before: number }
   | { readonly type: 'setSpeed'; readonly speed: SpeedId }
   | { readonly type: 'setPaused'; readonly paused: boolean }
-  /** Avance d'un seul pas, en pause. */
+  /** Avance d'un seul jour, en pause ; le pas mensuel suit si c'est le dernier du mois. */
   | { readonly type: 'stepOnce' }
   /** Demande une sauvegarde ; la réponse porte le même numéro de requête. */
   | { readonly type: 'save'; readonly requestId: number }
   /** Remplace la partie par celle d'un fichier de sauvegarde. */
   | { readonly type: 'load'; readonly requestId: number; readonly data: ArrayBuffer }
-  /** Coût factice ajouté à chaque pas, en millisecondes (débogage). */
-  | { readonly type: 'debugStepCost'; readonly milliseconds: number };
+  /** Coût factice ajouté à chaque pas mensuel, en millisecondes (débogage). */
+  | { readonly type: 'debugStepCost'; readonly milliseconds: number }
+  /**
+   * Tampons d'images et d'étapes déjà lus, rendus au worker, qui les reprend pour les envois
+   * suivants (ADR 0014).
+   */
+  | { readonly type: 'recycle'; readonly buffers: readonly ArrayBuffer[] };
 
 /**
  * Bloc de carte modifié : les couches que la simulation peut changer, sur ses 64 × 64
@@ -220,21 +410,38 @@ export interface WorldInfo {
   readonly size: WorldSize;
 }
 
-/** Temps de la partie. */
+/** Temps de la partie : l'instant de l'état (GameTime), la pause et la vitesse. */
 export interface TimeInfo {
-  /** Nombre de pas, donc de mois, écoulés depuis le début de la partie. */
+  /** Pas mensuels faits, donc mois écoulés, depuis le début de la partie. */
   readonly tick: number;
+  /** Jours écoulés du mois en cours, de 0 à 29 (ADR 0013). */
+  readonly day: number;
   readonly paused: boolean;
   readonly speed: SpeedId;
 }
 
-/** Mesures du worker, pour le panneau de débogage. */
+/** Mesures d'un lot de jours du worker, pour le panneau de débogage et l'horloge du rendu. */
 export interface StepStats {
   /**
-   * Durée du dernier pas, en millisecondes : le mois de la simulation, puis son delta,
-   * de la construction de l'image des groupes et des faits de la chronique à leur envoi.
+   * Durée du lot, en millisecondes : ses jours, son pas mensuel s'il y en a eu un, puis
+   * son delta, de la construction de l'image des groupes et des faits à leur envoi.
    */
-  readonly stepMs: number;
+  readonly batchMs: number;
+  /** Jours du lot, pas mensuel compris. */
+  readonly days: number;
+  /** Durée moyenne d'un jour du lot, hors pas mensuel ; absente sans jour ordinaire. */
+  readonly dayMs?: number;
+  /** Durée du pas mensuel du lot, s'il y en a eu un. */
+  readonly monthMs?: number;
+  /** Marcheurs à la fin du lot (ADR 0014). */
+  readonly walkers: number;
+  /** Étapes commencées pendant le lot, écarts de côté compris. */
+  readonly legs: number;
+  /** Animaux du gibier à la fin du lot, et leurs étapes commencées pendant le lot (ADR 0018). */
+  readonly animals: number;
+  readonly faunaLegs: number;
+  /** Durée moyenne du jour du gibier, sur les jours ordinaires du lot. */
+  readonly faunaMs?: number;
 }
 
 /** Messages du worker vers le fil principal. */
@@ -262,20 +469,39 @@ export type WorkerMessage =
       readonly world: WorldInfo;
       readonly time: TimeInfo;
       readonly layers: WorldLayers;
+      /**
+       * Calendriers de la neige et de la glace de chaque case (protocole 8 ; src/core/snow.ts,
+       * worldCalendars ; ADR 0019) : quatre octets par case pour la neige de toutes les cases,
+       * puis quatre pour leur glace. Aucun pas ne les change, et aucun delta ne les porte.
+       */
+      readonly calendars: Uint8Array<ArrayBuffer>;
       readonly frame: GroupsFrame;
+      /** Le gibier, à l'instant de l'état (protocole 7, ADR 0018). */
+      readonly fauna: FaunaFrame;
       readonly chronicle: readonly ChronicleView[];
     }
   /**
-   * Ce qui a changé depuis le dernier message : blocs modifiés, temps, groupes, et faits
-   * nouveaux de la chronique. Il suit un pas, ou, en pause, une commande appliquée aussitôt,
-   * sans que le temps avance.
+   * Ce qui a changé depuis le dernier message : le temps, les `days` jours du lot (0 pour
+   * une commande appliquée en pause, sans que le temps avance), les blocs modifiés, les
+   * faits nouveaux de la chronique, les étapes commencées pendant le lot, chacune datée de
+   * son jour (ADR 0014), et l'image des groupes quand elle change (pas mensuel, commande) :
+   * elle vaut à partir de l'instant `time`, et remplace alors les étapes du lot.
    */
   | {
       readonly type: 'delta';
       readonly time: TimeInfo;
+      readonly days: number;
       readonly chunks: readonly ChunkPatch[];
-      readonly frame: GroupsFrame;
       readonly chronicle: readonly ChronicleView[];
+      readonly legs?: HumanLegArrays;
+      readonly frame?: GroupsFrame;
+      /**
+       * Étapes du gibier commencées pendant le lot, avec leur allure, et l'image du gibier quand
+       * elle change (pas mensuel, apparitions et disparitions hors du mois) ; elle vaut à partir de
+       * l'instant `time` (protocole 7).
+       */
+      readonly faunaLegs?: FaunaLegArrays;
+      readonly fauna?: FaunaFrame;
     }
   /** Fiche demandée ; ni l'un ni l'autre si la cible n'existe pas. */
   | {
@@ -342,15 +568,20 @@ export function transferablesOf(message: MainMessage | WorkerMessage): ArrayBuff
     case 'snapshot':
       return [
         ...LAYER_NAMES.map((name) => message.layers[name].buffer),
-        message.frame.groups.buffer,
-        message.frame.sprites.buffer,
+        message.calendars.buffer,
+        ...frameBuffers(message.frame),
+        ...faunaBuffers(message.fauna),
       ];
     case 'delta':
       return [
         ...message.chunks.map((chunk) => chunk.biome.buffer),
-        message.frame.groups.buffer,
-        message.frame.sprites.buffer,
+        ...(message.legs === undefined ? [] : humanLegBuffers(message.legs)),
+        ...(message.frame === undefined ? [] : frameBuffers(message.frame)),
+        ...(message.faunaLegs === undefined ? [] : faunaLegBuffers(message.faunaLegs)),
+        ...(message.fauna === undefined ? [] : faunaBuffers(message.fauna)),
       ];
+    case 'recycle':
+      return [...message.buffers];
     case 'previewReady':
       return [message.biome.buffer, message.elevation.buffer];
     case 'saved':

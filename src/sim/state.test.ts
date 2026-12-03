@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { CHUNK_SIZE, emptyLayers, WORLD_SIZES } from '../core/world';
 import { altitudeLevelIndex } from '../core/altitude';
 import { cellIndex, createState, takeDirtyChunks } from './state';
-import { applyCommand, fingerprint, step, type SimContent } from './step';
+import { step } from './day';
+import { applyCommand, fingerprint, type SimContent } from './step';
+import { ACTIVITY_COLUMNS } from './population';
 import { terrainLands } from './terrain';
 import {
   firstCellOf,
@@ -11,6 +13,9 @@ import {
   testHuman,
   testParams,
   testState,
+  withoutActivities,
+  withoutFauna,
+  withoutHunting,
 } from './testing';
 
 const land = (family: string) => family !== 'water';
@@ -115,7 +120,7 @@ describe('pas', () => {
     step(state, [{ type: 'paintBiome', ...cell, biome: 'steppe' }], testData);
     expect(state.tick).toBe(2);
     expect(state.commandLog).toEqual([
-      { tick: 1, command: { type: 'paintBiome', ...cell, biome: 'steppe' } },
+      { tick: 1, day: 0, command: { type: 'paintBiome', ...cell, biome: 'steppe' } },
     ]);
   });
 
@@ -145,7 +150,7 @@ describe('pas', () => {
     expect(rejected[0]?.[1]).toBeInstanceOf(RangeError);
     // Ni groupe, ni langue, ni culture, ni tirage : la partie est celle où rien n'a été tenté,
     // et la suite du mois s'est déroulée.
-    expect(failing.commandLog).toEqual([{ tick: 0, command: paint }]);
+    expect(failing.commandLog).toEqual([{ tick: 0, day: 0, command: paint }]);
     expect(failing.society.languages).toEqual([]);
     expect(fingerprint(failing)).toBe(fingerprint(control));
     // Les mois suivants le restent, une apparition réussie comprise.
@@ -184,8 +189,28 @@ describe('pas', () => {
     expect(state.tick).toBe(12);
     // Empreinte de la phase 2 : l'état compte désormais la population, vide ici, et les
     // flux des systèmes, qui tournent chaque mois. Relecture de la phase 2 : une colonne de
-    // plus, la langue du nom de famille.
-    expect(fingerprint(state)).toBe('d7269069');
+    // plus, la langue du nom de famille. Tâche 2b.2 : l'empreinte couvre le jour du mois et
+    // les marches en cours (ADR 0013) ; le déroulement mensuel, qui redonnait d7269069 avec
+    // le sous-pas quotidien, ne change pas. Tâche 2b.3, d'abord la seule grégarité (ADR 0014) :
+    // deux colonnes de plus, chez les vivants et dans l'archive, sans population ici ; de
+    // 91fb9419 à 107b7392. Puis les positions des individus (ADR 0014) : les marches des
+    // groupes quittent l'empreinte, les colonnes de position et de mouvement des vivants et le
+    // camp de chaque groupe y entrent, vides ici ; rien d'autre ne change (de 107b7392 à
+    // f363d517). Tâche 2b.6 : le gibier entre dans l'état (ADR 0018) ; sans sa partie ni son
+    // flux, l'empreinte reste celle d'avant : la suite des humains ne change pas. Avec eux, elle
+    // couvre ses colonnes, ses hardes, ses piles libres et le flux `sim.fauna` : ici, 1 020
+    // lièvres, cerfs et sangliers semés sur la steppe et réduits au plafond du monde, qui vivent
+    // un an (de f363d517 à 710d1a9b). Relecture de 2b.6 : le levraut prend pour domaine la case
+    // où il naît, et un territoire vide se repeuple dès que sa cible admet un animal ; 44
+    // naissances au lieu de 43 (de 710d1a9b à 30a730e1).
+    // Tâche 2b.8 : quatre colonnes des activités (ADR 0021), que l'empreinte hache, même vides ;
+    // personne ici, ni tirage ni trajet : sans elles, l'empreinte reste celle d'avant (de f363d517
+    // à 7d151b7c sans le gibier, de 30a730e1 à 9305ebc4 avec lui).
+    const omit = ACTIVITY_COLUMNS;
+    expect(fingerprint(state, { fauna: false, omit })).toBe('f363d517');
+    expect(fingerprint(state, { omit })).toBe('30a730e1');
+    expect(fingerprint(state, { fauna: false })).toBe('7d151b7c');
+    expect(fingerprint(state)).toBe('9305ebc4');
   });
 
   it("redonnent l'empreinte de référence de vingt ans d'une population (ADR 0003)", () => {
@@ -194,23 +219,58 @@ describe('pas', () => {
     const world = emptyLayers(WORLD_SIZES.small);
     world.biome.fill(testData.biomes.indexOf('steppe') ?? 0);
     world.elevation.fill(120);
-    const state = createState(testParams('référence'), world, testData);
-    const spawn = (x: number, y: number, subspecies: string) =>
-      ({ type: 'spawnGroup', x, y, species: 'human', subspecies, count: 30 }) as const;
-    step(
-      state,
-      [spawn(10, 60, 'plains'), spawn(30, 64, 'nordic'), spawn(505, 70, 'sands')],
-      testData,
-    );
-    for (let tick = 1; tick < 240; tick++) step(state, [], testData);
+    const run = (content: SimContent) => {
+      const state = createState(testParams('référence'), world, content);
+      const spawn = (x: number, y: number, subspecies: string) =>
+        ({ type: 'spawnGroup', x, y, species: 'human', subspecies, count: 30 }) as const;
+      step(
+        state,
+        [spawn(10, 60, 'plains'), spawn(30, 64, 'nordic'), spawn(505, 70, 'sands')],
+        content,
+      );
+      for (let tick = 1; tick < 240; tick++) step(state, [], content);
+      return state;
+    };
+    const state = run(testData);
     expect(state.people.count).toBeGreaterThan(40);
     // Relecture de la phase 2 : familles des groupes apparus, culture et nom à la
     // naissance (C2, D2), premier mois de vie, proches parents, mariages entre cultures ;
     // puis gibier plus rare dans le froid, pêche gelée comme sur la carte, marche sans
     // coin coupé, scissions (meneur, fratries, aire, une seule marche). Relecture des
     // corrections : voisins à un mois de marche, aire des scissions sur leur terre, et
-    // célibataires qui cherchent plus souvent un conjoint (pairing).
-    expect(fingerprint(state)).toBe('63f71745');
+    // célibataires qui cherchent plus souvent un conjoint (pairing). Tâche 2b.2 : le jour
+    // et les marches en cours entrent dans l'empreinte (ADR 0013), sans que le déroulement
+    // change : avant cette extension, le sous-pas quotidien redonnait 63f71745. Tâche 2b.3,
+    // d'abord la seule grégarité (ADR 0014) : une colonne et un flux de plus, `sim.temper`,
+    // qui ne décale aucun autre tirage ; le déroulement ne change pas (de 24f9fb6b à
+    // ff30d063). Puis les positions des individus (ADR 0014) : chacun marche à son allure
+    // vers sa place au camp, tirée sur un nouveau flux, `sim.camp`, et le lieu du groupe, où
+    // il cueille, chasse et se compte parmi ses voisins, se déduit de ses membres ; le
+    // déroulement change donc, de ff30d063 à 8c0c534a. Enfin, l'orphelin d'un nourrisson
+    // porté se pose là où on le dessinait, contre sa mère, et non sur elle : rien ne saute à
+    // l'image (de 8c0c534a à 0baafb76). Relecture de 2b.3 : le nourrisson sevré part avec sa
+    // mère, le même jour qu'elle, ou le jour 0 si elle marche (de 0baafb76 à 567d06a4).
+    // Tâche 2b.6 : sans la partie du gibier ni son flux, l'empreinte reste celle d'avant ; avec
+    // eux, le gibier de la steppe vit vingt ans, et fuit les trois groupes (de 567d06a4 à
+    // 54a97017). Reprise de 2b.6 : une harde dont le but est dans la zone d'un camp y choisit
+    // encore un but, sans approcher l'humain le plus proche, au lieu d'y rester figée ; les
+    // humains ne changent pas (de 54a97017 à 814e6718). Relecture de 2b.6 : levrauts et
+    // territoires minces, comme ci-dessus ; 875 animaux au lieu de 872 (de 814e6718 à e064350c).
+    // Tâche 2b.8 : les activités (ADR 0021). Le flux `sim.activities`, les trajets et les places
+    // au camp, les prises, et le gibier qui fuit les marcheurs changent le déroulement ; les
+    // humains lisent le gibier, et l'empreinte sans lui le suit donc aussi (46 vivants,
+    // 102 prises en vingt ans ; de 567d06a4 à 39e32af6 sans le gibier, de e064350c à
+    // 7d74f1b1 avec lui). Sans activités, la partie est celle de 2b.7 : les quatre colonnes
+    // ôtées, elle redonne les empreintes d'avant. Relecture de 2b.8 : la charge part le lendemain
+    // du coup, le poids d'une activité suit le test de son lieu et un choix sans lieu tire de
+    // nouveau, l'affût se tient à l'écart des autres ; 47 vivants, 90 prises (de 39e32af6 à
+    // 4ddeeba3 sans le gibier, de 7d74f1b1 à 4f07557a avec lui).
+    expect(fingerprint(state, { fauna: false })).toBe('4ddeeba3');
+    expect(fingerprint(state)).toBe('4f07557a');
+    const plain = run(withoutActivities(testData));
+    const omit = ACTIVITY_COLUMNS;
+    expect(fingerprint(plain, { fauna: false, omit })).toBe('567d06a4');
+    expect(fingerprint(plain, { omit })).toBe('e064350c');
   });
 
   it("redonnent l'empreinte de référence de trente mois de trois mille individus (ADR 0011)", () => {
@@ -218,16 +278,73 @@ describe('pas', () => {
     // démographie (scatteredGroups) : climat, saisons, biomes, rivières et relief entrent
     // dans l'empreinte, à une échelle où les optimisations de la population comptent.
     // Trop nombreux pour le monde Petit, ils se scindent, et la faim les éclaircit : près
-    // de 2 400 vivants, 177 groupes et plus de 900 morts au bout de trente mois. Comme
+    // de 2 300 vivants, 168 groupes et 970 morts au bout de trente mois. Comme
     // celle des scénarios du banc d'essai, qui l'imprime, l'empreinte ne change que si le
     // déroulement change (D-10) : à la relecture des corrections, par le voisinage à un
-    // mois de marche, l'aire des scissions et `pairing`.
-    const state = testState();
+    // mois de marche, l'aire des scissions et `pairing` ; à la tâche 2b.2, par le jour et
+    // les marches en cours, qui entrent dans l'empreinte (ADR 0013) : avant cette extension,
+    // le sous-pas quotidien redonnait 27ee4786. Tâche 2b.3, d'abord la seule grégarité
+    // (ADR 0014) : une colonne et un flux de plus, sans autre changement ; les trois graines
+    // gardent leurs vivants et leurs groupes à 120 mois (de 8049a7e6 à f1ddca1e). Puis les
+    // positions des individus : le mouvement individuel et le lieu du groupe tiré de ses
+    // membres changent le déroulement (de f1ddca1e à b4e23dbf) ; à 120 mois, les vivants
+    // varient de −1,6 à +3,6 % selon la graine, les groupes de −3,5 à +3,8 %. Enfin,
+    // l'orphelin porté se pose là où on le dessinait (de b4e23dbf à 7ae8f749). Relecture de
+    // 2b.3 : le nourrisson sevré part avec sa mère (de 7ae8f749 à cd841d8f) ; à 120 mois, les
+    // vivants varient alors de −0,1 à +4,6 % par rapport à 2b.2, les groupes de −6,5 à +6,9 %.
+    const state = testState('graine');
     step(state, scatteredGroups(state, 100), testData);
     for (let tick = 1; tick < 30; tick++) step(state, [], testData);
     expect(state.society.groups.size).toBeGreaterThan(100);
     expect(state.people.count).toBeGreaterThan(2000);
     expect(state.people.archive.rows).toBeGreaterThan(500);
-    expect(fingerprint(state)).toBe('27ee4786');
+    // Tâche 2b.6 : sans la partie du gibier ni son flux, l'empreinte reste celle d'avant ; avec
+    // eux, le gibier d'un vrai monde, que la chasse des cent groupes éclaircit : 508 animaux en
+    // 351 hardes au bout de trente mois (de cd841d8f à 81ec46ff). Reprise de 2b.6 : les hardes
+    // ne restent plus figées dans la zone des camps ; 511 animaux en 350 hardes, qui ont choisi
+    // 34 385 buts au lieu de 19 286 (de 81ec46ff à 913d522c). Relecture de 2b.6 : 23 hardes
+    // que l'eau séparait de leur domaine en prennent un sur leur rive, 9 recolonisations au lieu
+    // de 4, toutes joignables, levrauts chez eux ; 489 animaux en 346 hardes (de 913d522c à
+    // 76a3c458). Tâche 2b.7 : la pêche lit la neige et la glace à inertie (ADR 0019, § 1), qui
+    // prennent plus tard et partent plus tard que la rampe de l'instant ; la pêche change aux
+    // mois du gel et du dégel, et le reste en découle (de cd841d8f à 2f85a3da sans le gibier, de
+    // 76a3c458 à 8384496a avec lui). La même partie, sa couverture rendue à la rampe de
+    // l'instant, redonne les anciennes empreintes (cover.test.ts) : la pêche est la seule cause.
+    // Relecture de 2b.7 : la neige et la glace commencent à fondre avec la rampe et fondent plus
+    // lentement (ADR 0019, § 1) ; la pêche change aux mois du dégel : 2 291 vivants au lieu de
+    // 2 310, 173 groupes au lieu de 177 (de 2f85a3da à 199961c5 sans le gibier, de 8384496a à
+    // f7fb307c avec lui).
+    // Tâche 2b.8 : les activités (ADR 0021) changent le déroulement, comme ci-dessus ; 2 290
+    // vivants, 172 groupes et 96 prises au bout de trente mois (de 199961c5 à
+    // 65e68e71 sans le gibier, de f7fb307c à 6caf37be avec lui). Sans activités, la partie
+    // redonne les empreintes d'avant, comme les vingt ans de trois groupes le vérifient.
+    // Relecture de 2b.8 : la charge du lendemain, les poids qui suivent les lieux et l'affût à
+    // l'écart, comme ci-dessus ; 2 327 vivants, 168 groupes et 134 prises (de 65e68e71 à b5045e06
+    // sans le gibier, de 6caf37be à 0d9cf24b avec lui).
+    expect(fingerprint(state, { fauna: false })).toBe('b5045e06');
+    expect(fingerprint(state)).toBe('0d9cf24b');
+  });
+});
+
+describe('le gibier ne change rien aux humains qui ne chassent pas (ADR 0018, § 6 ; ADR 0021)', () => {
+  it('laisse les colonnes des humains identiques, avec ou sans gibier, sur cent groupes', () => {
+    // Tâche 2b.8 : les chasseurs lisent le gibier ; sans chasse, les humains n'en lisent rien.
+    const hunting = withoutHunting(testData);
+    const run = (content: SimContent) => {
+      const state = testState('graine', content);
+      step(state, scatteredGroups(state, 100), content);
+      return state;
+    };
+    const wild = run(hunting);
+    const tame = run(withoutFauna(hunting));
+    expect(wild.fauna.count).toBeGreaterThan(400);
+    expect(tame.fauna.count).toBe(0);
+    for (let month = 0; month < 6; month++) {
+      step(wild, [], hunting);
+      step(tame, [], withoutFauna(hunting));
+      expect(fingerprint(wild, { fauna: false }), `mois ${String(month)}`).toBe(
+        fingerprint(tame, { fauna: false }),
+      );
+    }
   });
 });

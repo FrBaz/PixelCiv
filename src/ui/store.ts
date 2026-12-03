@@ -2,7 +2,7 @@
  * État affiché par l'interface, en signaux : le fil principal y range ce que le
  * worker lui envoie, et les composants se mettent à jour d'eux-mêmes.
  */
-import { signal } from '@preact/signals';
+import { computed, signal } from '@preact/signals';
 import type { Species, Worldgen } from '../core/data';
 import type {
   ChronicleView,
@@ -12,13 +12,24 @@ import type {
   TimeInfo,
   WorldInfo,
 } from '../core/protocol';
+import type { GameTime } from '../core/time';
 import type { GenerationStage, WorldSizeId } from '../core/world';
 import type { WorldParams } from '../core/worldParams';
 import type { MessageKey } from '../i18n';
+import { effectSettings, type EffectLevel } from './effects';
 import type { SidePanel } from './panels';
 
-/** Temps de la partie, inconnu avant le premier instantané. */
+/**
+ * Temps du dernier état reçu du worker, avec la pause et la vitesse, inconnu avant le
+ * premier instantané.
+ */
 export const time = signal<TimeInfo | undefined>(undefined);
+
+/**
+ * Jour en cours à l'instant que montre la carte (GameClock, ADR 0013) : la date affichée
+ * suit la carte et ses saisons, et non le dernier état reçu, qui la devance un peu.
+ */
+export const shownDay = signal<GameTime | undefined>(undefined);
 
 /** Contenu chargé depuis data/, pour le panneau de débogage. */
 export const content = signal<{ readonly biomes: number } | undefined>(undefined);
@@ -37,9 +48,75 @@ export const generationMs = signal<number | undefined>(undefined);
 /** Mesures du panneau de débogage, rafraîchies quelques fois par seconde. */
 export interface DebugInfo {
   readonly fps: number;
+  /** Images dessinées par seconde : le rendu à la demande ne dessine que celles qui changent. */
+  readonly drawnFps: number;
   readonly worstFrameMs: number;
-  readonly stepMs: number | undefined;
-  readonly worstStepMs: number | undefined;
+  /** Durée moyenne d'un jour, du pas mensuel et du plus long des pas mensuels récents. */
+  readonly dayMs: number | undefined;
+  readonly monthMs: number | undefined;
+  readonly worstMonthMs: number | undefined;
+  /** Jours par lot, en moyenne, et marcheurs au dernier lot (ADR 0014). */
+  readonly batchDays: number | undefined;
+  readonly walkers: number | undefined;
+  /** Gibier (ADR 0018) : animaux au dernier lot, et durée moyenne de son jour. */
+  readonly animals?: number | undefined;
+  readonly faunaDayMs?: number | undefined;
+  /** Étapes et octets de positions reçus par seconde. */
+  readonly legsPerSecond: number | undefined;
+  readonly positionBytesPerSecond: number | undefined;
+  /**
+   * Durée moyenne par image, en millisecondes : sa mise à jour et son rendu par PixiJS ;
+   * l'instant affiché de la chronologie des individus et les messages qu'elle reçoit ; les
+   * positions des individus, leur tri et la mise à jour de leurs sprites. À la dernière image,
+   * sprites dessinés, textures distinctes et gardées, appels de dessin.
+   */
+  readonly main: { readonly update: number; readonly render: number };
+  readonly timeline: { readonly show: number; readonly receive: number };
+  readonly crowd: { readonly positions: number; readonly sort: number; readonly sprites: number };
+  readonly drawn: number | undefined;
+  /**
+   * Positions et poses calculées à la dernière image : des seuls individus des groupes visibles,
+   * et des seuls qui peuvent se voir (ADR 0022, § 1).
+   */
+  readonly placed: number | undefined;
+  readonly posed: number | undefined;
+  readonly textures: number | undefined;
+  readonly cachedTextures: number | undefined;
+  readonly pages: number | undefined;
+  readonly drawCalls: number | undefined;
+  /** Niveau de motifs et densité des individus (−1 de loin), octets de leurs textures. */
+  readonly level: number | undefined;
+  readonly k: number | undefined;
+  readonly textureBytes: number | undefined;
+  /**
+   * Décor (ADR 0017) : ses objets posés à l'écran à la dernière image, durée moyenne de sa mise à
+   * jour par image, blocs posés depuis le début de la partie et leur durée totale.
+   */
+  readonly decorObjects: number | undefined;
+  readonly decorMs: number;
+  readonly decorChunks?: number;
+  readonly decorBuildMs?: number;
+  /**
+   * Gibier (ADR 0018) : animaux dont un pixel au moins tombait dans la vue à la dernière image,
+   * et durée moyenne de sa mise à jour dans le calque commun, par image (relecture 2b.6,
+   * problème 20 : elle se comptait avec celle du décor).
+   */
+  readonly faunaDrawn?: number;
+  readonly faunaLayerMs: number;
+  /**
+   * Portraits (ADR 0024, § 3) : état du moteur (idle, offline, loading, ready, failed ; un échec
+   * est acquis pour la session), portraits gardés et leurs octets, durée du chargement, portraits
+   * de la chauffe et leur durée totale (relecture 2b.9, problème 5), durée du dernier portrait.
+   */
+  readonly portraits?: {
+    readonly status: 'idle' | 'offline' | 'loading' | 'ready' | 'failed';
+    readonly cached: number;
+    readonly bytes: number;
+    readonly loadMs: number | undefined;
+    readonly lastMs: number | undefined;
+    readonly warmed: number;
+    readonly warmMs: number;
+  };
   readonly memoryMb: number | undefined;
   /** Moteur de rendu (webgl, webgpu) et densité de pixels de l'écran. */
   readonly renderer: { readonly name: string; readonly resolution: number };
@@ -54,6 +131,19 @@ export const determinismOk = signal<boolean | undefined>(undefined);
 
 /** Panneau de débogage ouvert ou fermé. */
 export const debugOpen = signal(false);
+
+/**
+ * Le cran du réglage des effets (tâche 2b.7, ADR 0020 ; src/ui/effects.ts) : pleins, atténués ou
+ * coupés. La carte en tire à chaque image la force de la mer animée et les couleurs de la saison ;
+ * main.ts le lit au démarrage dans les préférences de l'appareil et l'y garde à chaque choix.
+ */
+export const effectsLevel = signal<EffectLevel>('full');
+
+/**
+ * Force de la mer animée, de 0 (immobile) à 1 (ADR 0015) : celle du cran du réglage des effets
+ * (effectSettings). Une demande de mouvement réduit l'emporte sur elle (src/app/cadence.ts).
+ */
+export const seaMotion = computed(() => effectSettings(effectsLevel.value, false).sea);
 
 /**
  * Avis passager à montrer au joueur, comme « Partie sauvegardée. ». Chaque avis a son
@@ -75,6 +165,8 @@ export interface UiActions {
   send(message: MainMessage): void;
   /** Change de mode de carte. */
   setMapMode(mode: MapModeId): void;
+  /** Change le cran du réglage des effets, et le garde dans les préférences de l'appareil. */
+  setEffects(level: EffectLevel): void;
   save(): Promise<void>;
   load(): Promise<void>;
   exportFile(): Promise<void>;

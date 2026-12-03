@@ -86,6 +86,7 @@ function prospect(state: SimState, content: GroupsContent, x: number, y: number)
       state.food,
       state.world,
       size,
+      state.calendars,
       row * size.width + column,
       state.tick,
       content,
@@ -99,7 +100,7 @@ function prospect(state: SimState, content: GroupsContent, x: number, y: number)
  * qui rapproche le plus du but, la moins coûteuse à égalité. Un pas en diagonale demande
  * que les deux cases qu'il enjambe soient franchissables : les eaux se touchent par les
  * coins (elles se rangent en 8-connexité), et on ne passe pas entre deux d'entre elles.
- * Renvoie la case atteinte.
+ * Renvoie la case atteinte : le camp que choisit un guide (ADR 0014), sans chemin noté.
  */
 export function walk(
   cost: Float32Array,
@@ -412,7 +413,14 @@ export function walkBudget(
   return content.nomads.walk * (0.8 + 0.4 * endurance(people, members, tick, content));
 }
 
-/** Déplace un groupe pour le mois. */
+/**
+ * Le guide d'un groupe choisit son camp pour le mois (ADR 0014), comme le groupe choisissait
+ * sa destination : parmi quelques cases tirées autour du lieu du groupe, celle où la
+ * nourriture abonde le plus, l'aire pénalisant celles qui s'en écartent. Le camp est la case
+ * qu'atteint walk dans le budget de marche du mois ; s'il reste, le camp ne change pas, et
+ * personne ne bouge. Le lieu du groupe, lui, reste celui de ses membres : chacun s'y rend à
+ * pied (movement.ts).
+ */
 export function moveGroup(
   state: SimState,
   group: Group,
@@ -439,17 +447,20 @@ export function moveGroup(
       bestValue = score;
     }
   }
-  const reached = walk(cost, size, group, best, walkBudget(people, members, tick, content));
-  group.x = reached.x;
-  group.y = reached.y;
+  if (best.x !== group.x || best.y !== group.y) {
+    const budget = walkBudget(people, members, tick, content);
+    const reached = walk(cost, size, group, best, budget);
+    group.campX = reached.x;
+    group.campY = reached.y;
+  }
   group.targetX = best.x;
   group.targetY = best.y;
-  // Le centre de l'aire suit lentement le groupe, au plus court à travers la couture.
-  let dx = group.x - group.homeX;
+  // Le centre de l'aire suit lentement le camp, au plus court à travers la couture.
+  let dx = group.campX - group.homeX;
   if (dx > width / 2) dx -= width;
   if (dx < -width / 2) dx += width;
   group.homeX = ((Math.round(group.homeX + dx * HOME_DRIFT) % width) + width) % width;
-  group.homeY = Math.round(group.homeY + (group.y - group.homeY) * HOME_DRIFT);
+  group.homeY = Math.round(group.homeY + (group.campY - group.homeY) * HOME_DRIFT);
 }
 
 /**
@@ -574,6 +585,8 @@ export function splitGroup(
     leader: people.get('id', eldest),
     x: group.x,
     y: group.y,
+    campX: group.x,
+    campY: group.y,
     homeX,
     homeY,
     targetX: homeX,
@@ -594,17 +607,13 @@ export function splitGroup(
     otherLeader: child.leader,
     count: leaving.length,
   });
-  // Le nouveau groupe se met en route aussitôt : c'est sa marche du mois (step ne le
-  // déplace plus), avec le budget de ses adultes.
-  const start = walk(
-    cost,
-    size,
-    group,
-    { x: homeX, y: homeY },
-    walkBudget(people, leaving, tick, content),
-  );
-  child.x = start.x;
-  child.y = start.y;
+  // Le nouveau groupe part du lieu de son groupe d'origine : son camp est la case qu'atteint
+  // walk vers sa nouvelle aire, avec le budget de ses adultes (step ne le déplace plus ce
+  // mois-ci). Ses membres s'y rendent à pied (movement.ts).
+  const budget = walkBudget(people, leaving, tick, content);
+  const camp = walk(cost, size, group, { x: homeX, y: homeY }, budget);
+  child.campX = camp.x;
+  child.campY = camp.y;
   return child;
 }
 

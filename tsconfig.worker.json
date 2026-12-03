@@ -2,11 +2,20 @@
   // Code du worker et code partagé avec lui (src/core, src/sim, src/worldgen, src/gen,
   // src/worker), tests compris : la bibliothèque WebWorker y remplace celle du DOM. La
   // clé « files » vide évite l'erreur TS18003 si ces dossiers ne contiennent aucun fichier.
+  // Les tests du compositeur des portraits lisent l'atlas par son module virtuel, déclaré
+  // dans src/render (ADR 0023).
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2023", "WebWorker"],
     "types": ["vite/client"]
   },
   "files": [],
-  "include": ["src/core", "src/sim", "src/worldgen", "src/gen", "src/worker"]
+  "include": [
+    "src/core",
+    "src/sim",
+    "src/worldgen",
+    "src/gen",
+    "src/worker",
+    "src/render/portrait-atlas.d.ts"
+  ]
 }

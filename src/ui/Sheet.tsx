@@ -5,10 +5,17 @@
  * en haut, son titre au focus (U-8, U-14) ; Échap la ferme, même quand le focus a quitté la
  * fiche, après un glisser sur la carte (escape.ts).
  */
-import type { Appearance, Genetics, Species } from '../core/data';
+import { DRAWN_TRAIT_ROLES } from '../core/data/people';
 import { isMinor } from '../core/life';
-import type { GroupSummary, GroupView, PersonSummary, PersonView } from '../core/protocol';
+import type {
+  GroupSummary,
+  GroupView,
+  Intention,
+  PersonSummary,
+  PersonView,
+} from '../core/protocol';
 import { ofName, t, tKey, type MessageKey } from '../i18n';
+import type { PortraitContent } from '../render/portraitLooks';
 import { formatDate } from './calendar';
 import { DialogFocus } from './dialog';
 import { Portrait } from './Portrait';
@@ -18,11 +25,11 @@ import { sheet, type Sheet, type UiActions } from './store';
  * Ce que les fiches et les portraits lisent des données : espèces et sous-espèces, leurs
  * âges, la génétique et ses rôles, les couleurs des portraits.
  */
-export interface SheetContent {
-  readonly species: readonly Species[];
-  readonly genetics: Genetics;
-  readonly appearance: Appearance;
-}
+/**
+ * Les données que lit la fiche : espèces, génétique, apparence, et la configuration des portraits
+ * (data/portraits.json, ADR 0024), celles du portrait d'un individu.
+ */
+export type SheetContent = PortraitContent;
 
 /**
  * « femme, 24 ans », « garçon, 6 ans », « nourrisson, 1 an » : selon la classe d'âge que
@@ -143,6 +150,14 @@ const CAUSES: Readonly<Record<string, MessageKey>> = {
   heat: 'person.cause.heat',
 };
 
+/** Ce que fait un vivant, de son intention (ADR 0014). */
+const INTENTIONS: Readonly<Record<Intention, MessageKey>> = {
+  rest: 'person.intention.rest',
+  leave: 'person.intention.leave',
+  walk: 'person.intention.walk',
+  carried: 'person.intention.carried',
+};
+
 const NAMING: Readonly<Record<string, MessageKey>> = {
   father: 'group.naming.father',
   mother: 'group.naming.mother',
@@ -233,16 +248,37 @@ function PersonSheet({
         })}
         {person.traits.map((entry) => {
           const trait = content.genetics.traits.find((item) => item.id === entry.trait);
-          // Un trait qui tient un rôle se montre autrement : le teint au portrait, la taille
-          // en centimètres.
-          if (trait === undefined || trait.role !== undefined) return null;
+          // Le teint se montre au portrait, la taille en centimètres ; les autres traits,
+          // rapidité comprise, en niveaux.
+          if (trait === undefined) return null;
+          if (trait.role !== undefined && DRAWN_TRAIT_ROLES.includes(trait.role)) return null;
           return (
             <Row key={entry.trait} label={tKey(trait.name)}>
               {t(level(entry.value))}
             </Row>
           );
         })}
+        {/* Un trait de caractère, acquis et non hérité (IND-07, ADR 0014). */}
+        <Row label={t('person.gregariousness')}>{t(level(person.gregariousness))}</Row>
         {person.alive && <Row label={t('person.food')}>{t(food)}</Row>}
+        {person.intention !== undefined && (
+          <Row label={t('person.intention')}>
+            {t(INTENTIONS[person.intention], {
+              gender: person.sex === 0 ? 'feminine' : 'masculine',
+            })}
+          </Row>
+        )}
+        {/*
+          Son activité (ADR 0021, § 6) : celle de qui le porte pour un porté, qui n'en a pas
+          lui-même (point 13 de l'ADR 0021).
+        */}
+        {person.activity !== undefined && (
+          <Row label={t('person.activity')}>
+            {person.intention === 'carried'
+              ? t('person.activity.carried', { activity: tKey(person.activity) })
+              : tKey(person.activity)}
+          </Row>
+        )}
         {person.pregnant && <Row label={t('person.pregnant')}>✓</Row>}
         <Row label={t('person.mother')}>
           {person.mother === undefined ? (

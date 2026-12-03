@@ -304,3 +304,16 @@ export function pow(x: number, y: number): number {
   }
   return x < 0 && isOddInteger(y) ? -result : result;
 }
+
+/**
+ * round() de Python sur un flottant : l'entier le plus proche, et à égalité l'entier pair
+ * (« arrondi du banquier »), comme le fait Portrait64 partout où il arrondit (tâche 2b.9,
+ * ADR 0023). Le plancher et la soustraction sont exacts en IEEE 754 : la partie fractionnaire
+ * de `value` ne se perd jamais. Rend 0, jamais −0, comme l'entier de Python.
+ */
+export function roundHalfEven(value: number): number {
+  const floor = Math.floor(value);
+  const rest = value - floor;
+  const result = rest > 0.5 || (rest === 0.5 && floor % 2 !== 0) ? floor + 1 : floor;
+  return result === 0 ? 0 : result;
+}
